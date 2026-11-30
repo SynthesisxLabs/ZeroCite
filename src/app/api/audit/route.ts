@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAuditRunById, listAuditRuns, saveAuditRun } from "@/lib/db";
+import {
+  consumeSubscriberCredits,
+  listAuditRuns,
+  saveAuditRun,
+} from "@/lib/db";
 import { executeAuditPipeline } from "@/lib/geo";
 import {
   authenticateRequest,
+  checkPaidQuotaAvailability,
   enforceRateLimit,
   extractClientIp,
+  resolveAuditReportForActor,
 } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -32,28 +38,17 @@ export async function GET(request: Request) {
   const limitParam = Number(searchParams.get("limit") ?? "20");
 
   if (auditId) {
-    const record = await getAuditRunById(auditId);
-    if (!record) {
+    const resolved = await resolveAuditReportForActor({ auditId, actor });
+    if (!resolved.ok) {
       return NextResponse.json(
-        { error: "Audit run not found." },
-        { status: 404 },
+        { error: resolved.error },
+        { status: resolved.status },
       );
     }
-
-    const ownsUser = Boolean(record.userId) && record.userId === actor.userId;
-    const ownsWorkspace =
-      Boolean(record.workspaceId) && record.workspaceId === actor.workspaceId;
-    if (!ownsUser && !ownsWorkspace) {
-      return NextResponse.json(
-        { error: "Forbidden: audit run belongs to another workspace." },
-        { status: 403 },
-      );
-    }
-
-    return NextResponse.json(record, {
-      status: 200,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return NextResponse.json(
+      { auditId, report: resolved.report },
+      { status: 200, headers: { "Cache-Control": "no-store" } },
+    );
   }
 
   const runs = await listAuditRuns({
@@ -105,22 +100,36 @@ export async function POST(request: Request) {
     );
   }
 
-  const requireAuthForLive =
+  const enforceQuota =
     process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE === "true" &&
     parsedInput.data.mode === "live";
 
   const auth = await authenticateRequest(request, {
-    requireAuth: requireAuthForLive,
-    consumeCredits: parsedInput.data.mode === "live" ? 37 : 0,
-    requirePaidQuota: requireAuthForLive,
+    requireAuth: enforceQuota,
   });
   if (!auth.ok) return auth.response;
+
+  if (enforceQuota && auth.actor) {
+    const quotaError = await checkPaidQuotaAvailability(auth.actor, 1);
+    if (quotaError) return quotaError;
+  }
 
   const outcome = await executeAuditPipeline(parsedInput.data);
   if (!outcome.ok) {
     return NextResponse.json(
       { error: outcome.error },
       { status: outcome.status },
+    );
+  }
+
+  if (
+    enforceQuota &&
+    auth.actor &&
+    outcome.report.totalEstimatedCredits > 0
+  ) {
+    await consumeSubscriberCredits(
+      auth.actor.subscriberKey,
+      outcome.report.totalEstimatedCredits,
     );
   }
 

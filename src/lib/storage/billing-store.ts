@@ -140,20 +140,43 @@ export async function applyBillingWebhookUpdate(params: {
   const effectivePlan: Exclude<SubscriptionPlan, "free"> =
     order?.plan ?? params.planHint ?? "pro";
 
-  if (supabase && order) {
-    const { error: updateErr } = await supabase
-      .from("billing_orders")
-      .update({
-        status: params.status,
-        razorpay_payment_id: params.paymentId ?? null,
-        razorpay_event_id: params.eventId,
-        raw_payload: params.rawPayload ?? null,
-        updated_at: nowIso,
-      })
-      .eq("payment_link_id", params.paymentLinkId);
+  if (supabase) {
+    if (order) {
+      const { error: updateErr } = await supabase
+        .from("billing_orders")
+        .update({
+          status: params.status,
+          razorpay_payment_id: params.paymentId ?? null,
+          razorpay_event_id: params.eventId,
+          raw_payload: params.rawPayload ?? null,
+          updated_at: nowIso,
+        })
+        .eq("payment_link_id", params.paymentLinkId);
 
-    if (updateErr) {
-      throw new Error(`Failed to update billing order: ${updateErr.message}`);
+      if (updateErr) {
+        throw new Error(`Failed to update billing order: ${updateErr.message}`);
+      }
+    } else {
+      const { error: upsertErr } = await supabase.from("billing_orders").upsert(
+        {
+          payment_link_id: params.paymentLinkId,
+          reference_id: params.referenceId ?? `rzp_${params.paymentLinkId}`,
+          plan: effectivePlan,
+          amount: PLAN_MONTHLY_QUOTA[effectivePlan] === 10_000 ? 799900 : 199900,
+          currency: "INR",
+          status: params.status,
+          razorpay_payment_id: params.paymentId ?? null,
+          razorpay_event_id: params.eventId,
+          raw_payload: params.rawPayload ?? null,
+          created_at: nowIso,
+          updated_at: nowIso,
+        },
+        { onConflict: "payment_link_id" },
+      );
+
+      if (upsertErr) {
+        throw new Error(`Failed to persist webhook billing order: ${upsertErr.message}`);
+      }
     }
   }
 

@@ -6,24 +6,21 @@ import {
   markMonitorExecuted,
   saveAuditRun,
 } from "@/lib/db";
+import { extractBearerToken, isConfiguredValue } from "@/lib/env";
 import { executeAuditPipeline } from "@/lib/geo";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function isAuthorizedCron(request: Request): boolean {
-  const secret = process.env.CRON_SECRET?.trim();
-  if (!secret || secret.includes("your_")) {
+  const secret = process.env.CRON_SECRET;
+  if (!isConfiguredValue(secret)) {
     return false;
   }
 
-  const authHeader = request.headers.get("authorization")?.trim() ?? "";
-  const token = authHeader.toLowerCase().startsWith("bearer ")
-    ? authHeader.slice(7).trim()
-    : "";
-
+  const token = extractBearerToken(request) ?? "";
   const a = Buffer.from(token, "utf8");
-  const b = Buffer.from(secret, "utf8");
+  const b = Buffer.from(secret.trim(), "utf8");
   return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 

@@ -9,6 +9,11 @@ import { GET as getBillingVerify } from "@/app/api/billing/verify/route";
 import { GET as getCronMonitors } from "@/app/api/cron/monitors/route";
 import { POST as postExport } from "@/app/api/export/route";
 import { GET as getHealth } from "@/app/api/health/route";
+import {
+  DELETE as deleteKey,
+  GET as getKeys,
+  POST as postKey,
+} from "@/app/api/keys/route";
 import { GET as getMediaImages } from "@/app/api/media/images/route";
 import { GET as getMediaVideos } from "@/app/api/media/videos/route";
 import { GET as getMonitors, POST as postMonitor } from "@/app/api/monitors/route";
@@ -180,18 +185,55 @@ describe("Production Supabase backend: Auth, RBAC/IDOR, SSRF, Quotas, Cron, Expo
     );
     expect(forbiddenExport.status).toBe(403);
 
-    // Revoking an API key blocks subsequent requests immediately
-    const issued = await issueWorkspaceApiKey({
-      workspaceId: wsAcmeId,
-      name: "Ephemeral",
-    });
-    expect(await revokeWorkspaceApiKey(issued.record.id, wsAcmeId)).toBe(true);
+    // Creating, listing & revoking API keys via /api/keys HTTP handlers
+    const createdKeyRes = await postKey(
+      new Request("http://localhost:3000/api/keys", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
+        body: JSON.stringify({ name: "CLI Integration Key" }),
+      }),
+    );
+    expect(createdKeyRes.status).toBe(201);
+    const createdKeyJson = (await createdKeyRes.json()) as {
+      apiKey: string;
+      record: { id: string; keyPrefix: string };
+    };
+    expect(createdKeyJson.apiKey.startsWith("zc_live_")).toBe(true);
+
+    const listKeysRes = await getKeys(
+      new Request("http://localhost:3000/api/keys", {
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
+      }),
+    );
+    expect(listKeysRes.status).toBe(200);
+    const listedKeys = (await listKeysRes.json()) as {
+      keys: Array<{ id: string; keyHash?: string }>;
+    };
+    expect(listedKeys.keys.some((k) => k.id === createdKeyJson.record.id)).toBe(true);
+    expect(listedKeys.keys.every((k) => k.keyHash === undefined)).toBe(true);
+
+    const delKeyRes = await deleteKey(
+      new Request("http://localhost:3000/api/keys", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
+        body: JSON.stringify({ id: createdKeyJson.record.id }),
+      }),
+    );
+    expect(delKeyRes.status).toBe(200);
+
     const revokedAttempt = await getMonitors(
       new Request("http://localhost:3000/api/monitors", {
-        headers: { Authorization: `Bearer ${issued.plaintextKey}` },
+        headers: { Authorization: `Bearer ${createdKeyJson.apiKey}` },
       }),
     );
     expect(revokedAttempt.status).toBe(401);
+
+    // Explicitly verify helper revoke path stays tested too
+    const extraKey = await issueWorkspaceApiKey({
+      workspaceId: wsAcmeId,
+      name: "Direct Helper Key",
+    });
+    expect(await revokeWorkspaceApiKey(extraKey.record.id, wsAcmeId)).toBe(true);
   });
 
   it("blocks SSRF internal/metadata URLs in /api/studio/scrape and caches Scrapingdog Studio calls", async () => {
@@ -384,11 +426,11 @@ describe("Production Supabase backend: Auth, RBAC/IDOR, SSRF, Quotas, Cron, Expo
     expect(sub.plan).toBe("pro");
     expect(sub.monthlyCreditQuota).toBe(2000);
 
-    const consumed = await consumeSubscriberCredits(`workspace:${wsAcmeId}`, 1980);
+    const consumed = await consumeSubscriberCredits(`workspace:${wsAcmeId}`, 2000);
     expect(consumed.allowed).toBe(true);
-    expect(consumed.remainingCredits).toBe(20);
+    expect(consumed.remainingCredits).toBe(0);
 
-    // Enforced live audit returns 402 when insufficient quota remains (needs 37 cr, has 20)
+    // Enforced live audit returns 402 pre-flight when 0 quota remains (without calling upstream)
     process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE = "true";
     const overQuotaRes = await postAudit(
       new Request("http://localhost:3000/api/audit", {

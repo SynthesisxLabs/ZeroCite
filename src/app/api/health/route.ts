@@ -1,13 +1,9 @@
 import { NextResponse } from "next/server";
+import { isConfiguredValue } from "@/lib/env";
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function isNonPlaceholderEnv(key: string): boolean {
-  const val = process.env[key]?.trim();
-  return Boolean(val && !val.includes("your_") && !val.endsWith("_here"));
-}
 
 export async function GET() {
   const supabaseConfigured = isSupabaseServerConfigured();
@@ -51,13 +47,13 @@ export async function GET() {
           ...(supabaseError ? { error: supabaseError } : {}),
         },
         scrapingdog: {
-          configured: isNonPlaceholderEnv("SCRAPINGDOG_API_KEY"),
+          configured: isConfiguredValue(process.env.SCRAPINGDOG_API_KEY),
         },
         razorpay: {
           configured:
-            isNonPlaceholderEnv("RAZORPAY_KEY_ID") &&
-            isNonPlaceholderEnv("RAZORPAY_KEY_SECRET") &&
-            isNonPlaceholderEnv("RAZORPAY_WEBHOOK_SECRET"),
+            isConfiguredValue(process.env.RAZORPAY_KEY_ID) &&
+            isConfiguredValue(process.env.RAZORPAY_KEY_SECRET) &&
+            isConfiguredValue(process.env.RAZORPAY_WEBHOOK_SECRET),
         },
       },
     },

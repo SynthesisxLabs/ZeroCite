@@ -1,5 +1,4 @@
-import { fetchStudioGoogleImages } from "@/lib/scrapingdog";
-import { handleStudioMediaGet } from "@/lib/security";
+import { fetchStudioGoogleImages, handleStudioMediaGet } from "@/lib/scrapingdog";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -7,7 +7,7 @@
   },
   "crons": [
     {
-      "path": "/api/cron/monitors",
+      "path": "/api/cron/monitors?mode=live",
       "schedule": "0 3 * * *"
     }
   ]

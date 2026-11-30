@@ -87,10 +87,13 @@ export async function verifyApiKeyToken(
     }
 
     if (data) {
-      void supabase
+      const { error: touchErr } = await supabase
         .from("api_keys")
         .update({ last_used_at: new Date().toISOString() })
         .eq("id", data.id);
+      if (touchErr) {
+        console.warn("[ZeroCite] Failed to update api_keys.last_used_at:", touchErr.message);
+      }
 
       return {
         id: data.id,

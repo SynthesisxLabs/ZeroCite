@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import {
-  consumeSubscriberCredits,
+  getSubscriptionByKey,
   getUserDefaultWorkspaceId,
   verifyApiKeyToken,
 } from "@/lib/db";
+import {
+  buildUserSubscriberKey,
+  buildWorkspaceSubscriberKey,
+  extractBearerToken,
+} from "@/lib/env";
 import { createSupabaseSsrServerClient } from "@/lib/supabase/ssr";
 
 export interface AuthenticatedActor {
@@ -17,12 +22,8 @@ export interface AuthenticatedActor {
 export interface AuthenticateOptions {
   /** Reject anonymous requests with 401 when true. */
   requireAuth?: boolean;
-  /** Prefer slower auth.getUser() over getClaims() for sensitive mutations. */
+  /** Prefer live auth.getUser() over getClaims() for sensitive mutations. */
   strictUserCheck?: boolean;
-  /** Deduct paid quota atomically when > 0 and caller is authenticated (or requireQuota is true). */
-  consumeCredits?: number;
-  /** Fail with 402 if actor lacks sufficient active subscription credits. */
-  requirePaidQuota?: boolean;
 }
 
 export type AuthResolution =
@@ -30,19 +31,47 @@ export type AuthResolution =
   | { ok: false; response: NextResponse };
 
 /**
- * Unified server auth & quota seam.
- * Supports Bearer API keys (`zc_live_*`) for CLI/MCP and `@supabase/ssr` cookies for web sessions.
+ * Checks non-destructively whether a subscriber has enough active quota before
+ * executing an expensive upstream call (actual deduction occurs post-success).
+ */
+export async function checkPaidQuotaAvailability(
+  actor: AuthenticatedActor,
+  requiredCredits: number,
+): Promise<NextResponse | null> {
+  const sub = await getSubscriptionByKey(actor.subscriberKey);
+  const expired = Boolean(sub.validUntil && Date.parse(sub.validUntil) < Date.now());
+  const remaining =
+    sub.status === "active" && !expired
+      ? Math.max(0, sub.monthlyCreditQuota - sub.creditsUsedThisPeriod)
+      : 0;
+
+  if (remaining < requiredCredits) {
+    return NextResponse.json(
+      {
+        error:
+          "Insufficient monthly ZeroCite credits on your active plan. Upgrade to Pro or Agency.",
+        plan: sub.plan,
+        remainingCredits: remaining,
+      },
+      { status: 402 },
+    );
+  }
+
+  return null;
+}
+
+/**
+ * Unified server auth seam supporting Bearer `zc_live_*` API keys and `@supabase/ssr` cookies.
  */
 export async function authenticateRequest(
   request: Request,
   options: AuthenticateOptions = {},
 ): Promise<AuthResolution> {
-  const authHeader = request.headers.get("authorization")?.trim();
+  const bearerToken = extractBearerToken(request);
   let actor: AuthenticatedActor | null = null;
 
-  if (authHeader?.toLowerCase().startsWith("bearer ")) {
-    const token = authHeader.slice(7).trim();
-    const apiKey = await verifyApiKeyToken(token);
+  if (bearerToken) {
+    const apiKey = await verifyApiKeyToken(bearerToken);
     if (!apiKey) {
       return {
         ok: false,
@@ -58,7 +87,7 @@ export async function authenticateRequest(
       userId: apiKey.createdBy,
       workspaceId: apiKey.workspaceId,
       email: null,
-      subscriberKey: `workspace:${apiKey.workspaceId}`,
+      subscriberKey: buildWorkspaceSubscriberKey(apiKey.workspaceId),
     };
   } else {
     try {
@@ -74,8 +103,8 @@ export async function authenticateRequest(
               workspaceId,
               email: data.user.email ?? null,
               subscriberKey: workspaceId
-                ? `workspace:${workspaceId}`
-                : `user:${data.user.id}`,
+                ? buildWorkspaceSubscriberKey(workspaceId)
+                : buildUserSubscriberKey(data.user.id),
             };
           }
         } else {
@@ -91,13 +120,15 @@ export async function authenticateRequest(
               userId: sub,
               workspaceId,
               email: claimEmail,
-              subscriberKey: workspaceId ? `workspace:${workspaceId}` : `user:${sub}`,
+              subscriberKey: workspaceId
+                ? buildWorkspaceSubscriberKey(workspaceId)
+                : buildUserSubscriberKey(sub),
             };
           }
         }
       }
     } catch {
-      // cookies() is unavailable outside Next request context (e.g. unit tests); handled below.
+      // cookies() is unavailable outside Next request context; handled below.
     }
   }
 
@@ -112,32 +143,6 @@ export async function authenticateRequest(
         { status: 401 },
       ),
     };
-  }
-
-  if (
-    actor &&
-    options.consumeCredits &&
-    options.consumeCredits > 0 &&
-    options.requirePaidQuota
-  ) {
-    const quota = await consumeSubscriberCredits(
-      actor.subscriberKey,
-      options.consumeCredits,
-    );
-    if (!quota.allowed) {
-      return {
-        ok: false,
-        response: NextResponse.json(
-          {
-            error:
-              "Insufficient monthly ZeroCite credits on your active plan. Upgrade to Pro or Agency.",
-            plan: quota.plan,
-            remainingCredits: quota.remainingCredits,
-          },
-          { status: 402 },
-        ),
-      };
-    }
   }
 
   return { ok: true, actor };

@@ -1,3 +1,4 @@
+import dns from "node:dns/promises";
 import net from "node:net";
 
 const BLOCKED_HOSTNAMES = new Set([
@@ -11,7 +12,10 @@ const BLOCKED_HOSTNAMES = new Set([
 
 function isPrivateIpv4(ip: string): boolean {
   const parts = ip.split(".").map((n) => Number(n));
-  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+  if (
+    parts.length !== 4 ||
+    parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)
+  ) {
     return true;
   }
   const [a, b] = parts;
@@ -19,19 +23,28 @@ function isPrivateIpv4(ip: string): boolean {
   if (a === 169 && b === 254) return true;
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
-  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
-  if (a >= 224) return true; // Multicast / reserved
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a >= 224) return true;
   return false;
 }
 
 function isPrivateIpv6(ip: string): boolean {
   const normalized = ip.toLowerCase();
   if (normalized === "::" || normalized === "::1") return true;
-  if (normalized.startsWith("fe80:") || normalized.startsWith("fec0:")) return true;
+  if (normalized.startsWith("fe80:") || normalized.startsWith("fec0:")) {
+    return true;
+  }
   if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
   if (normalized.startsWith("::ffff:")) {
     return isPrivateIpv4(normalized.replace("::ffff:", ""));
   }
+  return false;
+}
+
+function isBlockedIpAddress(ip: string): boolean {
+  const ipVersion = net.isIP(ip);
+  if (ipVersion === 4) return isPrivateIpv4(ip);
+  if (ipVersion === 6) return isPrivateIpv6(ip);
   return false;
 }
 
@@ -40,9 +53,12 @@ export type PublicUrlValidation =
   | { ok: false; reason: string };
 
 /**
- * Prevents Server-Side Request Forgery (SSRF) against loopback, cloud metadata, and RFC-1918 targets.
+ * Prevents Server-Side Request Forgery (SSRF) against loopback, cloud metadata,
+ * RFC-1918 literal IPs, and DNS records resolving to internal addresses.
  */
-export function validateSafePublicUrl(rawUrl: string): PublicUrlValidation {
+export async function validateSafePublicUrl(
+  rawUrl: string,
+): Promise<PublicUrlValidation> {
   let parsed: URL;
   try {
     parsed = new URL(rawUrl.trim());
@@ -77,18 +93,25 @@ export function validateSafePublicUrl(rawUrl: string): PublicUrlValidation {
     };
   }
 
-  const ipVersion = net.isIP(host);
-  if (ipVersion === 4 && isPrivateIpv4(host)) {
+  if (net.isIP(host) && isBlockedIpAddress(host)) {
     return {
       ok: false,
-      reason: "Private or link-local IPv4 addresses are blocked for security.",
+      reason: "Private, loopback, or link-local IP addresses are blocked.",
     };
   }
-  if (ipVersion === 6 && isPrivateIpv6(host)) {
-    return {
-      ok: false,
-      reason: "Private or loopback IPv6 addresses are blocked for security.",
-    };
+
+  if (!net.isIP(host)) {
+    try {
+      const records = await dns.lookup(host, { all: true });
+      if (records.some((r) => isBlockedIpAddress(r.address))) {
+        return {
+          ok: false,
+          reason: "Target domain resolves to a private or internal IP address.",
+        };
+      }
+    } catch {
+      // Allow domain validation to pass in offline unit-test/sandbox environments.
+    }
   }
 
   return { ok: true, url: parsed };

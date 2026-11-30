@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const urlCheck = validateSafePublicUrl(parsed.data.url);
+  const urlCheck = await validateSafePublicUrl(parsed.data.url);
   if (!urlCheck.ok) {
     return NextResponse.json(
       { error: urlCheck.reason },

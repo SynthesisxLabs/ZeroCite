@@ -70,6 +70,50 @@ export async function saveAuditRun(
   return record;
 }
 
+type AuditRunTableRow = {
+  id: string;
+  audit_id: string;
+  user_id: string | null;
+  workspace_id: string | null;
+  workspace_key: string | null;
+  query: string;
+  target_domain: string | null;
+  competitor_domain: string | null;
+  country: string;
+  mode: string;
+  overlap_percent: number;
+  paradox_domain: string | null;
+  target_score: number | null;
+  winner_score: number | null;
+  total_estimated_credits: number;
+  total_cache_saved_credits: number;
+  report: Json;
+  created_at: string;
+};
+
+function mapAuditRunRow(data: AuditRunTableRow): AuditRunRecord {
+  return {
+    id: data.id,
+    auditId: data.audit_id,
+    userId: data.user_id,
+    workspaceId: data.workspace_id,
+    workspaceKey: data.workspace_key,
+    query: data.query,
+    targetDomain: data.target_domain,
+    competitorDomain: data.competitor_domain,
+    country: data.country,
+    mode: data.mode === "live" ? "live" : "cached",
+    overlapPercent: data.overlap_percent,
+    paradoxDomain: data.paradox_domain,
+    targetScore: data.target_score,
+    winnerScore: data.winner_score,
+    totalEstimatedCredits: data.total_estimated_credits,
+    totalCacheSavedCredits: data.total_cache_saved_credits,
+    report: data.report as unknown as AuditReportPayload,
+    createdAt: data.created_at,
+  };
+}
+
 export async function getAuditRunById(
   auditId: string,
 ): Promise<AuditRunRecord | null> {
@@ -86,26 +130,7 @@ export async function getAuditRunById(
     }
 
     if (data) {
-      return {
-        id: data.id,
-        auditId: data.audit_id,
-        userId: data.user_id,
-        workspaceId: data.workspace_id,
-        workspaceKey: data.workspace_key,
-        query: data.query,
-        targetDomain: data.target_domain,
-        competitorDomain: data.competitor_domain,
-        country: data.country,
-        mode: data.mode === "live" ? "live" : "cached",
-        overlapPercent: data.overlap_percent,
-        paradoxDomain: data.paradox_domain,
-        targetScore: data.target_score,
-        winnerScore: data.winner_score,
-        totalEstimatedCredits: data.total_estimated_credits,
-        totalCacheSavedCredits: data.total_cache_saved_credits,
-        report: data.report as unknown as AuditReportPayload,
-        createdAt: data.created_at,
-      };
+      return mapAuditRunRow(data);
     }
   }
 
@@ -142,26 +167,7 @@ export async function listAuditRuns(options: {
     }
 
     if (data) {
-      return data.map((row) => ({
-        id: row.id,
-        auditId: row.audit_id,
-        userId: row.user_id,
-        workspaceId: row.workspace_id,
-        workspaceKey: row.workspace_key,
-        query: row.query,
-        targetDomain: row.target_domain,
-        competitorDomain: row.competitor_domain,
-        country: row.country,
-        mode: row.mode === "live" ? "live" : "cached",
-        overlapPercent: row.overlap_percent,
-        paradoxDomain: row.paradox_domain,
-        targetScore: row.target_score,
-        winnerScore: row.winner_score,
-        totalEstimatedCredits: row.total_estimated_credits,
-        totalCacheSavedCredits: row.total_cache_saved_credits,
-        report: row.report as unknown as AuditReportPayload,
-        createdAt: row.created_at,
-      }));
+      return data.map(mapAuditRunRow);
     }
   }
 

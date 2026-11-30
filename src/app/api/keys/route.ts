@@ -18,22 +18,36 @@ const DeleteKeySchema = z.object({
   id: z.string().uuid(),
 });
 
-export async function GET(request: Request) {
+async function resolveWorkspaceContext(request: Request) {
   const auth = await authenticateRequest(request, {
     requireAuth: true,
     strictUserCheck: true,
   });
-  if (!auth.ok) return auth.response;
+  if (!auth.ok) return { ok: false as const, response: auth.response };
 
   const workspaceId = auth.actor?.workspaceId;
   if (!workspaceId) {
-    return NextResponse.json(
-      { error: "Authenticated account has no active workspace." },
-      { status: 400 },
-    );
+    return {
+      ok: false as const,
+      response: NextResponse.json(
+        { error: "Authenticated account has no active workspace." },
+        { status: 400 },
+      ),
+    };
   }
 
-  const keys = await listWorkspaceApiKeys(workspaceId);
+  return {
+    ok: true as const,
+    workspaceId,
+    userId: auth.actor?.userId ?? null,
+  };
+}
+
+export async function GET(request: Request) {
+  const ctx = await resolveWorkspaceContext(request);
+  if (!ctx.ok) return ctx.response;
+
+  const keys = await listWorkspaceApiKeys(ctx.workspaceId);
   return NextResponse.json(
     { keys },
     { status: 200, headers: { "Cache-Control": "no-store" } },
@@ -41,19 +55,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await authenticateRequest(request, {
-    requireAuth: true,
-    strictUserCheck: true,
-  });
-  if (!auth.ok) return auth.response;
-
-  const workspaceId = auth.actor?.workspaceId;
-  if (!workspaceId) {
-    return NextResponse.json(
-      { error: "Authenticated account has no active workspace." },
-      { status: 400 },
-    );
-  }
+  const ctx = await resolveWorkspaceContext(request);
+  if (!ctx.ok) return ctx.response;
 
   let body: unknown;
   try {
@@ -74,8 +77,8 @@ export async function POST(request: Request) {
   }
 
   const issued = await issueWorkspaceApiKey({
-    workspaceId,
-    createdBy: auth.actor?.userId ?? null,
+    workspaceId: ctx.workspaceId,
+    createdBy: ctx.userId,
     name: parsed.data.name,
   });
 
@@ -95,19 +98,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const auth = await authenticateRequest(request, {
-    requireAuth: true,
-    strictUserCheck: true,
-  });
-  if (!auth.ok) return auth.response;
-
-  const workspaceId = auth.actor?.workspaceId;
-  if (!workspaceId) {
-    return NextResponse.json(
-      { error: "Authenticated account has no active workspace." },
-      { status: 400 },
-    );
-  }
+  const ctx = await resolveWorkspaceContext(request);
+  if (!ctx.ok) return ctx.response;
 
   let body: unknown;
   try {
@@ -127,7 +119,7 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const revoked = await revokeWorkspaceApiKey(parsed.data.id, workspaceId);
+  const revoked = await revokeWorkspaceApiKey(parsed.data.id, ctx.workspaceId);
   if (!revoked) {
     return NextResponse.json(
       { error: "API key not found or already revoked." },

@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import type { ScrapingdogCallResult } from "@/lib/scrapingdog";
-import { authenticateRequest } from "./auth";
-import { enforceRateLimit, extractClientIp } from "./rate-limit";
+import { authenticateRequest, enforceRateLimit, extractClientIp } from "@/lib/security";
+import type { ScrapingdogCallResult } from "./types";
 
 const MediaQuerySchema = z.object({
   query: z.string().trim().min(2).max(240),
@@ -11,7 +10,7 @@ const MediaQuerySchema = z.object({
 });
 
 /**
- * Shared hardened Next.js GET handler for Scrapingdog Studio media endpoints (/google_images, /google_videos).
+ * Shared hardened Next.js GET controller for Scrapingdog Studio media endpoints (/google_images, /google_videos).
  */
 export async function handleStudioMediaGet<T>(
   request: Request,

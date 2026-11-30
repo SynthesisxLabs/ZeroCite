@@ -1,5 +1,6 @@
 export {
   authenticateRequest,
+  checkPaidQuotaAvailability,
   type AuthResolution,
   type AuthenticateOptions,
   type AuthenticatedActor,
@@ -13,7 +14,6 @@ export {
   resolveAuditReportForActor,
   type ResolvedReportOutcome,
 } from "./report-resolver";
-export { handleStudioMediaGet } from "./media-route";
 export {
   validateSafePublicUrl,
   type PublicUrlValidation,

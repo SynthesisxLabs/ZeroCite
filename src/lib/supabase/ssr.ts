@@ -1,26 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { isConfiguredValue } from "@/lib/env";
 import type { Database } from "./database.types";
 
-function isPublicConfigured(value: string | undefined): value is string {
-  if (!value) return false;
-  const trimmed = value.trim();
-  return (
-    trimmed.length > 0 &&
-    !trimmed.includes("your_") &&
-    !trimmed.endsWith("_here")
-  );
-}
-
-/**
- * Creates a cookie-backed Supabase SSR client for Route Handlers & Server Components.
- * Returns null gracefully when public Supabase env vars are absent.
- */
 export async function createSupabaseSsrServerClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!isPublicConfigured(url) || !isPublicConfigured(anonKey)) {
+  if (!isConfiguredValue(url) || !isConfiguredValue(anonKey)) {
     return null;
   }
 
@@ -37,7 +24,7 @@ export async function createSupabaseSsrServerClient() {
             cookieStore.set(name, value, options);
           }
         } catch {
-          // Server Components cannot mutate response headers; middleware handles refresh.
+          // Middleware refreshes cookies on Server Component reads.
         }
       },
     },
