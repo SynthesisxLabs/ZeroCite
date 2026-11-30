@@ -82,7 +82,14 @@ export function PricingSection() {
               <div>
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-[#1a0e08]">
-                    {plan.name}
+                    {plan.name.startsWith("ZeroCite ") ? (
+                      <>
+                        <span className="zerocite-gradient-text">ZeroCite</span>{" "}
+                        {plan.name.slice("ZeroCite ".length)}
+                      </>
+                    ) : (
+                      plan.name
+                    )}
                   </h3>
                   {plan.highlighted && (
                     <span className="rounded-full bg-[#ff5b14] px-2.5 py-0.5 text-[10px] font-semibold text-white">

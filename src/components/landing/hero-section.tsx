@@ -27,7 +27,7 @@ export function HeroSection() {
       >
         <ZeroCiteMark className="h-4 w-4 shrink-0" />
         <span>
-          <b className="font-semibold text-white">ZeroCite</b> · Open-Source GEO
+          <b className="zerocite-gradient-text font-semibold">ZeroCite</b> · Open-Source GEO
           Citation Debugger
         </span>
         <ArrowRight className="h-3.5 w-3.5 text-white/80" aria-hidden="true" />

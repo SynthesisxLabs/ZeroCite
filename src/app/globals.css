@@ -384,18 +384,20 @@ body {
   transform: scaleX(0);
 }
 
-.ts-nav-links a:hover {
-  color: #ffffff;
-}
-
+.ts-nav-links a:hover,
 .ts-nav.on-light .ts-nav-links a:hover {
-  color: #1a0e08;
+  color: #ff7a2e;
 }
 
 .ts-nav-links a:hover::after {
   transform-origin: 0;
   transition-duration: 0.14s;
   transform: scaleX(1);
+}
+
+.ts-nav-links a:active,
+.ts-nav.on-light .ts-nav-links a:active {
+  color: #ffffff;
 }
 
 .ts-nav-cta {
@@ -761,6 +763,22 @@ dialog.cloud-hub-dialog::backdrop {
   width: min(1240px, 100% - 32px);
   margin-inline: auto;
   container-type: inline-size;
+}
+
+.zerocite-gradient-text {
+  display: inline-block;
+  background: linear-gradient(
+    180deg,
+    #4a1606 0%,
+    #a83209 22%,
+    #ff5b14 48%,
+    #ff985a 74%,
+    #fff6ef 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 
 .ts-fs-word {

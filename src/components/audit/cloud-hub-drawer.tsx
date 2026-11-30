@@ -415,7 +415,7 @@ export function CloudHubDrawer({
             </span>
             <div>
               <h1 id="cloud-hub-title" className="text-sm font-semibold text-[#18181b]">
-                ZeroCite Cloud Hub
+                <span className="zerocite-gradient-text">ZeroCite</span> Cloud Hub
               </h1>
               <p className="text-[11px] text-[#52525b]">
                 Supabase Workspaces, API Keys, Monitors, Billing &amp; URL Studio

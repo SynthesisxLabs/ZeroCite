@@ -94,7 +94,9 @@ export function LandingFooter() {
             Open-Source GEO Citation Debugger
           </div>
           <div className="flex items-center gap-5">
-            <span>© 2026 ZeroCite</span>
+            <span>
+              © 2026 <span className="zerocite-gradient-text font-medium">ZeroCite</span>
+            </span>
             <span>MIT license</span>
           </div>
         </div>

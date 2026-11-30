@@ -35,7 +35,9 @@ export function LandingNavbar({ authenticated = false }: { authenticated?: boole
         >
           <ZeroCiteMark className="h-4 w-4" />
         </span>
-        <span>ZeroCite</span>
+        <span>
+          Zero<span className="zerocite-gradient-text">Cite</span>
+        </span>
       </Link>
 
       <nav aria-label="Primary Navigation" className="ts-nav-links hidden md:flex">
@@ -51,8 +53,8 @@ export function LandingNavbar({ authenticated = false }: { authenticated?: boole
             href="/login"
             className={`hidden rounded-[10px] px-3 py-1.5 text-[13.5px] font-medium transition sm:inline-flex ${
               onLight
-                ? "text-[#1a0e08]/80 hover:bg-[#1a0e08]/5 hover:text-[#1a0e08]"
-                : "text-[#fff0e4]/85 hover:bg-white/10 hover:text-white"
+                ? "text-[#1a0e08]/80 hover:bg-[#1a0e08]/5 hover:text-[#ff7a2e] active:text-white"
+                : "text-[#fff0e4]/85 hover:bg-white/10 hover:text-[#ff7a2e] active:text-white"
             }`}
           >
             Sign In

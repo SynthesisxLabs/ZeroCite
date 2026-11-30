@@ -48,7 +48,7 @@ export function BeforeAfterShowcase() {
           {/* Left: Without ZeroCite */}
           <div className="flex flex-col items-center">
             <span className="mb-3 inline-flex rounded-full border border-[#1a0e08]/10 bg-[#f2ebe1] px-3.5 py-1 text-xs font-medium text-[#5c4a40]">
-              Without ZeroCite
+              Without&nbsp;<span className="zerocite-gradient-text font-semibold">ZeroCite</span>
             </span>
             <div className="w-full rounded-2xl border border-[#1a0e08]/10 bg-white p-5 shadow-[0_12px_32px_-16px_rgba(20,10,5,0.14)]">
               <div className="flex items-center justify-between border-b border-[#1a0e08]/10 pb-3">
@@ -79,7 +79,7 @@ export function BeforeAfterShowcase() {
           {/* Right: With ZeroCite */}
           <div className="flex flex-col items-center">
             <span className="mb-3 inline-flex rounded-full bg-[#1a0e08] px-3.5 py-1 text-xs font-semibold text-[#fff6ef]">
-              With ZeroCite Patch
+              With&nbsp;<span className="zerocite-gradient-text">ZeroCite</span>&nbsp;Patch
             </span>
             <div className="w-full rounded-2xl border border-[#ff5b14]/35 bg-white p-5 shadow-[0_12px_32px_-16px_rgba(255,91,20,0.18)]">
               <div className="flex items-center justify-between border-b border-[#1a0e08]/10 pb-3">

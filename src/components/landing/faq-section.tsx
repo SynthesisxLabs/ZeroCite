@@ -9,11 +9,19 @@ const FAQS = [
   },
   {
     q: "Do I need an OpenAI or Anthropic API key to run the 6-Signal Diff?",
-    a: "No. ZeroCite scores scraped Markdown deterministically in <10ms using rules calibrated on GEO-bench (arXiv:2311.09735) with zero external LLM key required.",
+    a: (
+      <>
+        No. <span className="zerocite-gradient-text font-semibold">ZeroCite</span> scores scraped Markdown deterministically in &lt;10ms using rules calibrated on GEO-bench (arXiv:2311.09735) with zero external LLM key required.
+      </>
+    ),
   },
   {
     q: "How does the Cursor / Claude Code Agent Prompt work?",
-    a: "After scoring your page, ZeroCite compiles the target URL, score gap (X/6 -> 6/6), missing signals, uncovered People Also Ask questions, Markdown patch, and Schema.org JSON-LD into one copyable prompt.",
+    a: (
+      <>
+        After scoring your page, <span className="zerocite-gradient-text font-semibold">ZeroCite</span> compiles the target URL, score gap (X/6 -&gt; 6/6), missing signals, uncovered People Also Ask questions, Markdown patch, and Schema.org JSON-LD into one copyable prompt.
+      </>
+    ),
   },
   {
     q: "Can I preview Google All, AI Mode, and ChatGPT separately?",

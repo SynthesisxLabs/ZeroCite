@@ -7,12 +7,13 @@ export function CapabilitiesSection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-3xl font-semibold tracking-[-0.035em] text-[#1a0e08] sm:text-5xl">
-            How ZeroCite works
+            How <span className="zerocite-gradient-text">ZeroCite</span> works
           </h2>
           <p className="mt-4 text-base leading-relaxed text-[#5c4a40] sm:text-[17px]">
-            Legacy rank checkers stop at blue links. ZeroCite audits four live
-            AI discovery surfaces, previews what users actually see, and writes
-            the fix.
+            Legacy rank checkers stop at blue links.{" "}
+            <span className="zerocite-gradient-text font-semibold">ZeroCite</span>{" "}
+            audits four live AI discovery surfaces, previews what users actually
+            see, and writes the fix.
           </p>
         </div>
 

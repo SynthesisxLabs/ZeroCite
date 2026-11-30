@@ -152,7 +152,7 @@ export function WelcomeLanding({
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#140a05]/60 ring-1 ring-white/15">
               <ZeroCiteMark className="h-4 w-4" />
             </span>
-            <span>ZeroCite</span>
+            <span className="zerocite-gradient-text">ZeroCite</span>
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-6 text-[14.5px] sm:flex">
@@ -229,10 +229,10 @@ export function WelcomeLanding({
             <div className="flex flex-col justify-between space-y-6 md:col-span-5">
               <div>
                 <p className="font-mono text-xs text-[#7a2306]">
-                  ZeroCite Cloud · {supabaseConfigured ? "Connected" : "Demo Mode"}
+                  <span className="zerocite-gradient-text font-semibold">ZeroCite</span> Cloud · {supabaseConfigured ? "Connected" : "Demo Mode"}
                 </p>
                 <h1 className="mt-2.5 text-3xl font-semibold tracking-[-0.04em] text-[#1a0e08] sm:text-[36px] sm:leading-[1.08]">
-                  Sign in to ZeroCite Cloud
+                  Sign in to <span className="zerocite-gradient-text">ZeroCite</span> Cloud
                 </h1>
                 <p className="mt-3 text-[15px] leading-relaxed text-[#57443a]">
                   Save audit history, manage{" "}

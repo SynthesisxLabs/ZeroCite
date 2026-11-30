@@ -16,7 +16,7 @@ export default function ErrorBoundary({
           <AlertCircle className="h-5 w-5" aria-hidden="true" />
         </div>
         <h1 className="mt-4 text-base font-semibold text-[#18181b]">
-          ZeroCite encountered an unexpected error
+          <span className="zerocite-gradient-text">ZeroCite</span> encountered an unexpected error
         </h1>
         <p className="mt-1.5 text-xs leading-relaxed text-[#52525b]">
           {error.message || "Unable to render the GEO workbench."}
