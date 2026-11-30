@@ -135,13 +135,17 @@ export function CiteDiffWorkbench({
           report={wb.report}
         />
 
-        {/* Live Honest Line-by-Line Progress while running */}
+        {/* Live Honest Centered Step-by-Step Progress while running */}
         {wb.loading && (
           <AuditLoadingState
             query={wb.query}
+            country={wb.country}
             mode={wb.mode}
+            auditStage={wb.auditStage}
             activeLens={wb.activeLens}
             previewSurface={wb.previewSurface}
+            surfacesMeta={wb.report?.surfacesMeta}
+            onCancel={wb.cancelAudit}
           />
         )}
 

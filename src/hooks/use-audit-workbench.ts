@@ -6,6 +6,11 @@ import type { SanitizedAccountTelemetry } from "@/lib/scrapingdog/types";
 
 export type ActiveLens = "diagnosis" | "preview" | "raw";
 export type PreviewSurface = "google" | "ai_mode" | "chatgpt";
+export type AuditStage =
+  | "idle"
+  | "auditing"
+  | "syncing_telemetry"
+  | "completing";
 
 export interface PresetDefinition {
   id: string;
@@ -82,6 +87,7 @@ export function useAuditWorkbench({
     useState<PreviewSurface>("ai_mode");
 
   const [loading, setLoading] = useState(false);
+  const [auditStage, setAuditStage] = useState<AuditStage>("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<number | null>(null);
   const [report, setReport] = useState<AuditReportPayload | null>(initialReport);
@@ -95,10 +101,12 @@ export function useAuditWorkbench({
 
   const abortRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef(0);
+  const handoffTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      if (handoffTimerRef.current) clearTimeout(handoffTimerRef.current);
     };
   }, []);
 
@@ -131,7 +139,12 @@ export function useAuditWorkbench({
   const cancelAudit = useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    if (handoffTimerRef.current) {
+      clearTimeout(handoffTimerRef.current);
+      handoffTimerRef.current = null;
+    }
     requestSeqRef.current += 1;
+    setAuditStage("idle");
     setLoading(false);
   }, []);
 
@@ -152,6 +165,10 @@ export function useAuditWorkbench({
       }
 
       abortRef.current?.abort();
+      if (handoffTimerRef.current) {
+        clearTimeout(handoffTimerRef.current);
+        handoffTimerRef.current = null;
+      }
       const controller = new AbortController();
       abortRef.current = controller;
       const reqId = ++requestSeqRef.current;
@@ -168,6 +185,7 @@ export function useAuditWorkbench({
       };
 
       setLoading(true);
+      setAuditStage("auditing");
       setErrorMsg(null);
       setErrorCode(null);
 
@@ -188,11 +206,23 @@ export function useAuditWorkbench({
         if (!res.ok) {
           setErrorCode(res.status);
           setErrorMsg(data.error ?? `Audit failed with HTTP ${res.status}.`);
+          setAuditStage("idle");
+          setLoading(false);
           return;
         }
 
         setReport(data);
+        setAuditStage("syncing_telemetry");
         await refreshTelemetry(nextMode === "live");
+        if (reqId !== requestSeqRef.current) return;
+
+        setAuditStage("completing");
+        handoffTimerRef.current = setTimeout(() => {
+          if (reqId !== requestSeqRef.current) return;
+          setAuditStage("idle");
+          setLoading(false);
+          handoffTimerRef.current = null;
+        }, 380);
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
@@ -204,12 +234,11 @@ export function useAuditWorkbench({
             ? err.message
             : "Network failure calling /api/audit.",
         );
+        setAuditStage("idle");
+        setLoading(false);
       } finally {
-        if (reqId === requestSeqRef.current) {
-          setLoading(false);
-          if (abortRef.current === controller) {
-            abortRef.current = null;
-          }
+        if (reqId === requestSeqRef.current && abortRef.current === controller) {
+          abortRef.current = null;
         }
       }
     },
@@ -287,6 +316,7 @@ export function useAuditWorkbench({
     previewSurface,
     setPreviewSurface,
     loading,
+    auditStage,
     errorMsg,
     errorCode,
     report,

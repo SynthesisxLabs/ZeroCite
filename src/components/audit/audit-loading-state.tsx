@@ -1,40 +1,71 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Globe, Mic, Plus, Sparkles } from "lucide-react";
-import type { ActiveLens, PreviewSurface } from "@/hooks/use-audit-workbench";
+import {
+  CheckCircle2,
+  Circle,
+  Globe,
+  Loader2,
+  Mic,
+  Plus,
+  Sparkles,
+} from "lucide-react";
+import type {
+  ActiveLens,
+  AuditStage,
+  PreviewSurface,
+} from "@/hooks/use-audit-workbench";
+import type { SupportedCountry, SurfaceExecutionMeta } from "@/lib/geo/types";
 
 interface AuditLoadingStateProps {
   query: string;
+  country: SupportedCountry;
   mode: "cached" | "live";
+  auditStage: AuditStage;
   activeLens: ActiveLens;
   previewSurface: PreviewSurface;
+  surfacesMeta?: SurfaceExecutionMeta[];
+  onCancel: () => void;
 }
 
-const PIPELINE_STEPS = [
-  {
-    surface: "Google Search & AI Overview",
-    detail: "Checking organic Top 10, forums, PAA & 2-min AI Overview link",
-  },
-  {
-    surface: "Google AI Mode",
-    detail: "Checking synthesized text blocks, hidden references & shopping",
-  },
-  {
-    surface: "ChatGPT",
-    detail: "Checking assistant conversation turns & brand mentions",
-  },
-  {
-    surface: "2-URL Page Scrape",
-    detail: "Waiting to extract Markdown for top skipped & AI-cited URLs",
-  },
-];
+function StepIndicator({
+  state,
+}: {
+  state: "pending" | "active" | "done";
+}) {
+  if (state === "done") {
+    return (
+      <CheckCircle2
+        className="h-4 w-4 shrink-0 text-[#047857]"
+        aria-hidden="true"
+      />
+    );
+  }
+  if (state === "active") {
+    return (
+      <Loader2
+        className="h-4 w-4 shrink-0 animate-spin text-[#4f46e5]"
+        aria-hidden="true"
+      />
+    );
+  }
+  return (
+    <Circle
+      className="h-4 w-4 shrink-0 text-[#d4d4d8]"
+      aria-hidden="true"
+    />
+  );
+}
 
 export function AuditLoadingState({
   query,
+  country,
   mode,
+  auditStage,
   activeLens,
   previewSurface,
+  surfacesMeta,
+  onCancel,
 }: AuditLoadingStateProps) {
   const [elapsedTenths, setElapsedTenths] = useState(0);
 
@@ -85,7 +116,11 @@ export function AuditLoadingState({
                 className="h-3 w-3 animate-pulse rounded-full bg-[#0d0d0d]"
                 aria-hidden="true"
               />
-              <span>Searching the web and drafting response...</span>
+              <span>
+                {auditStage === "auditing"
+                  ? "Searching the web and drafting response..."
+                  : "Finalizing sources..."}
+              </span>
             </div>
 
             <div className="space-y-2.5 pt-1">
@@ -109,7 +144,7 @@ export function AuditLoadingState({
     );
   }
 
-  // 2. Google AI Mode Preview Loading State (Slim nav + query pill + staggered shimmer lines)
+  // 2. Google AI Mode Preview Loading State
   if (activeLens === "preview" && previewSurface === "ai_mode") {
     return (
       <section
@@ -143,7 +178,11 @@ export function AuditLoadingState({
                     className="h-3.5 w-3.5 animate-pulse text-[#1a73e8]"
                     aria-hidden="true"
                   />
-                  <span>Searching &amp; synthesizing sources...</span>
+                  <span>
+                    {auditStage === "auditing"
+                      ? "Searching & synthesizing sources..."
+                      : "Opening AI Mode results..."}
+                  </span>
                 </span>
                 <span className="font-mono text-[11px] tabular-nums">
                   {elapsedLabel}
@@ -170,66 +209,124 @@ export function AuditLoadingState({
     );
   }
 
-  // 3. Default / Diagnosis / Raw / Google All Line-by-Line Honest Search Feed
+  // 3. Centered Honest Step-by-Step Audit Card (tracks real client phases)
+  const step1State: "pending" | "active" | "done" =
+    auditStage === "auditing" ? "active" : "done";
+  const step2State: "pending" | "active" | "done" =
+    auditStage === "auditing"
+      ? "pending"
+      : auditStage === "syncing_telemetry"
+        ? "active"
+        : "done";
+
+  const coreSurfaces =
+    surfacesMeta?.filter(
+      (s) =>
+        s.surface === "google" ||
+        s.surface === "ai_overview" ||
+        s.surface === "ai_mode" ||
+        s.surface === "chatgpt",
+    ) ?? [];
+
   return (
-    <section
-      role="status"
-      aria-live="polite"
-      aria-label="Running GEO audit"
-      className="no-print rounded-xl border border-[#e4e4e7] bg-white p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4e4e7] pb-3.5">
-        <div className="flex items-center gap-2.5">
-          <span
-            className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#4f46e5]"
-            aria-hidden="true"
-          />
-          <span className="text-xs font-semibold text-[#18181b]">
-            {mode === "live"
-              ? "Running parallel 4-surface search & 2-URL Markdown pass..."
-              : "Hydrating cached snapshot..."}
+    <div className="no-print flex justify-center py-6">
+      <section
+        role="status"
+        aria-live="polite"
+        aria-label="Running ZeroCite audit"
+        className="w-full max-w-lg rounded-xl border border-[#e4e4e7] bg-white p-5"
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-[#e4e4e7] pb-3.5">
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-semibold text-[#18181b]">
+              Auditing &ldquo;{query}&rdquo;
+            </h2>
+            <p className="mt-0.5 text-[11px] text-[#71717a]">
+              {mode === "live" ? "Live Run" : "Cached Demo"} ·{" "}
+              {country.toUpperCase()}
+            </p>
+          </div>
+          <span className="shrink-0 font-mono text-xs font-medium text-[#52525b] tabular-nums">
+            {elapsedLabel}
           </span>
         </div>
-        <span className="font-mono text-xs text-[#71717a] tabular-nums">
-          Elapsed {elapsedLabel}
-        </span>
-      </div>
 
-      <ul className="mt-4 divide-y divide-[#e4e4e7]">
-        {PIPELINE_STEPS.map((step, idx) => (
-          <li
-            key={step.surface}
-            className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex items-center gap-2.5">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                  idx < 3
-                    ? "animate-pulse bg-[#4f46e5]"
-                    : "bg-[#a1a1aa]"
-                }`}
-                aria-hidden="true"
-              />
-              <div>
-                <div className="text-xs font-medium text-[#18181b]">
-                  {step.surface}
-                </div>
-                <div className="text-[11px] text-[#71717a]">{step.detail}</div>
-              </div>
+        <ol className="mt-4 space-y-4">
+          <li className="flex items-start gap-3">
+            <div className="mt-0.5">
+              <StepIndicator state={step1State} />
             </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold text-[#18181b]">
+                4-Surface Search, 2-URL Scrape &amp; GEO Diff
+              </div>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-[#71717a]">
+                {step1State === "active"
+                  ? "Running Google Search, AI Overview, AI Mode, ChatGPT & Markdown extraction via /api/audit"
+                  : "Audit pipeline completed"}
+              </p>
 
-            <div className="w-full sm:w-44">
-              <div
-                className="line-shimmer h-2.5 rounded-full"
-                style={{
-                  width: `${88 - idx * 10}%`,
-                  animationDelay: `${idx * 180}ms`,
-                }}
-              />
+              {auditStage === "completing" && coreSurfaces.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {coreSurfaces.map((s) => (
+                    <span
+                      key={s.surface}
+                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-medium ${
+                        s.status === "OK"
+                          ? "bg-[#ecfdf5] text-[#047857]"
+                          : s.status === "NOT_PRESENT"
+                            ? "bg-[#f4f4f5] text-[#52525b]"
+                            : "bg-[#fff1f2] text-[#be123c]"
+                      }`}
+                    >
+                      {s.surface}: {s.status}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </li>
-        ))}
-      </ul>
-    </section>
+
+          <li className="flex items-start gap-3">
+            <div className="mt-0.5">
+              <StepIndicator state={step2State} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div
+                className={`text-xs font-semibold ${
+                  step2State === "pending"
+                    ? "text-[#71717a]"
+                    : "text-[#18181b]"
+                }`}
+              >
+                Syncing Account Credits &amp; Telemetry Log
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#71717a]">
+                {step2State === "pending"
+                  ? "Waiting for audit response"
+                  : step2State === "active"
+                    ? "Fetching /api/account and /api/telemetry in parallel"
+                    : "Credits & audit log synced"}
+              </p>
+            </div>
+          </li>
+        </ol>
+
+        <div className="mt-5 flex items-center justify-between border-t border-[#e4e4e7] pt-3">
+          <span className="text-[11px] text-[#71717a]">
+            {auditStage === "completing"
+              ? "Opening results..."
+              : "In progress"}
+          </span>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg border border-[#e4e4e7] bg-white px-3 py-1 text-xs font-medium text-[#52525b] transition hover:bg-[#f4f4f5] hover:text-[#18181b]"
+          >
+            Cancel Run
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
