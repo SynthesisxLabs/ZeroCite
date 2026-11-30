@@ -5,13 +5,13 @@ import { ArrowRight, CheckCircle2, XCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 /* ─── timing constants (seconds from inView) ─────────────────────────── */
-const T_QUERY_IN    = 1.3;   // Audit Query card fully faded in
-const T_LINE_START  = 2.8;   // orange line begins (stem + split together)
-const T_LINE_END    = 3.5;   // line animation done
-const T_LABELS_IN   = 3.6;   // labels appear at line tips
-const T_CARDS_IN    = 4.0;   // card boxes scale up
-const T_TEXT_LEFT   = 4.6;   // left typewriter starts
-const T_TEXT_RIGHT  = 5.2;   // right typewriter starts
+const T_QUERY_IN    = 0.35;  // Audit Query card fades in
+const T_LINE_START  = 0.75;  // orange line begins (stem + split together)
+const T_LINE_END    = 1.05;  // line animation done
+const T_LABELS_IN   = 1.15;  // labels appear at line tips
+const T_CARDS_IN    = 1.35;  // card boxes scale up
+const T_TEXT_LEFT   = 1.55;  // left typewriter starts
+const T_TEXT_RIGHT  = 1.75;  // right typewriter starts
 
 const LEFT_LINES = [
   "Missing 35–80 word direct-answer lead in opening 180 words",
@@ -24,7 +24,7 @@ const RIGHT_LINES = [
   "1-click Cursor / Claude Code prompt + PDF & JSON export",
 ];
 
-function useTypewriter(text: string, startAt: boolean, speed = 18) {
+function useTypewriter(text: string, startAt: boolean, speed = 9) {
   const [displayed, setDisplayed] = useState("");
   useEffect(() => {
     if (!startAt) { setDisplayed(""); return; }
@@ -48,7 +48,7 @@ function useInView() {
     if (!el) return;
     const obs = new IntersectionObserver(
       ([e]) => { if (e.isIntersecting) { setInView(true); obs.disconnect(); } },
-      { threshold: 0.15 },
+      { threshold: 0.1 },
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -129,9 +129,8 @@ export function BeforeAfterShowcase() {
                 maxWidth: inView ? "400px" : "2ch",
                 overflow: "hidden",
                 whiteSpace: "nowrap",
-                /* 1.2 s expansion as requested */
                 transition: inView
-                  ? "max-width 1.2s cubic-bezier(0.22,1,0.36,1)"
+                  ? "max-width 0.6s cubic-bezier(0.22,1,0.36,1)"
                   : "none",
               }}
             >
@@ -142,7 +141,7 @@ export function BeforeAfterShowcase() {
             className="mt-2 text-sm text-[#5c4a40]"
             style={{
               opacity: inView ? 1 : 0,
-              transition: "opacity 0.6s 1s ease",
+              transition: "opacity 0.35s 0.4s ease",
             }}
           >
             Real 4-surface diagnosis &amp; patch output
@@ -155,8 +154,7 @@ export function BeforeAfterShowcase() {
           style={{
             opacity: queryVisible ? 1 : 0,
             transform: queryVisible ? "translateY(0)" : "translateY(16px)",
-            /* 0.7 s fade */
-            transition: "opacity 0.7s ease, transform 0.7s cubic-bezier(0.22,1,0.36,1)",
+            transition: "opacity 0.45s ease, transform 0.45s cubic-bezier(0.22,1,0.36,1)",
           }}
         >
           <div className="text-[11px] font-medium text-[#71717a]">Audit Query</div>
@@ -191,7 +189,7 @@ export function BeforeAfterShowcase() {
             transform: "translateX(-50%)",
             /* stem + arms start together, stem just runs first 0.3 s */
             transition: lineGrowing
-              ? "height 0.3s cubic-bezier(0.22,1,0.36,1)"
+              ? "height 0.18s cubic-bezier(0.22,1,0.36,1)"
               : "none",
           }} />
 
@@ -200,10 +198,10 @@ export function BeforeAfterShowcase() {
             position: "absolute", right: "50%", top: 20,
             height: 2, borderRadius: 2,
             backgroundColor: "#ff5b14",
-            /* arms grow simultaneously with stem (0.1 s delay so stem starts first) */
+            /* arms grow simultaneously with stem */
             width: lineGrowing ? "50%" : 0,
             transition: lineGrowing
-              ? "width 0.5s 0.1s cubic-bezier(0.22,1,0.36,1)"
+              ? "width 0.28s 0.06s cubic-bezier(0.22,1,0.36,1)"
               : "none",
           }} />
 
@@ -214,7 +212,7 @@ export function BeforeAfterShowcase() {
             backgroundColor: "#ff5b14",
             width: lineGrowing ? "50%" : 0,
             transition: lineGrowing
-              ? "width 0.5s 0.1s cubic-bezier(0.22,1,0.36,1)"
+              ? "width 0.28s 0.06s cubic-bezier(0.22,1,0.36,1)"
               : "none",
           }} />
 
@@ -225,7 +223,7 @@ export function BeforeAfterShowcase() {
             backgroundColor: "#ff5b14",
             height: linesDone ? 18 : 0,
             transition: linesDone
-              ? "height 0.25s 0.1s cubic-bezier(0.22,1,0.36,1)"
+              ? "height 0.15s 0.05s cubic-bezier(0.22,1,0.36,1)"
               : "none",
           }} />
 
@@ -236,7 +234,7 @@ export function BeforeAfterShowcase() {
             backgroundColor: "#ff5b14",
             height: linesDone ? 18 : 0,
             transition: linesDone
-              ? "height 0.25s 0.1s cubic-bezier(0.22,1,0.36,1)"
+              ? "height 0.15s 0.05s cubic-bezier(0.22,1,0.36,1)"
               : "none",
           }} />
 
@@ -247,7 +245,7 @@ export function BeforeAfterShowcase() {
               ? "translateX(-50%) translateY(0)"
               : "translateX(-50%) translateY(6px)",
             opacity: labelsVisible ? 1 : 0,
-            transition: "opacity 0.35s ease, transform 0.35s ease",
+            transition: "opacity 0.22s ease, transform 0.22s ease",
           }}>
             <span className="inline-flex rounded-full border border-[#1a0e08]/10 bg-[#f2ebe1] px-3.5 py-1 text-xs font-medium text-[#5c4a40] whitespace-nowrap">
               Without&nbsp;<span className="zerocite-gradient-text font-semibold">ZeroCite</span>
@@ -261,7 +259,7 @@ export function BeforeAfterShowcase() {
               ? "translateX(-50%) translateY(0)"
               : "translateX(-50%) translateY(6px)",
             opacity: labelsVisible ? 1 : 0,
-            transition: "opacity 0.35s 0.08s ease, transform 0.35s 0.08s ease",
+            transition: "opacity 0.22s 0.05s ease, transform 0.22s 0.05s ease",
           }}>
             <span className="inline-flex rounded-full bg-[#1a0e08] px-3.5 py-1 text-xs font-semibold text-[#fff6ef] whitespace-nowrap">
               With&nbsp;<span className="zerocite-gradient-text">ZeroCite</span>&nbsp;Patch
@@ -279,7 +277,7 @@ export function BeforeAfterShowcase() {
               opacity: cardsVisible ? 1 : 0,
               transform: cardsVisible ? "scaleY(1)" : "scaleY(0.65)",
               transformOrigin: "top center",
-              transition: "opacity 0.45s ease, transform 0.5s cubic-bezier(0.22,1,0.36,1)",
+              transition: "opacity 0.28s ease, transform 0.3s cubic-bezier(0.22,1,0.36,1)",
             }}
           >
             <div className="flex items-center justify-between border-b border-[#1a0e08]/10 pb-3">
@@ -296,7 +294,7 @@ export function BeforeAfterShowcase() {
                   key={i}
                   text={line}
                   startAt={textLeft}
-                  delay={i * 650}
+                  delay={i * 260}
                   icon={<XCircle className="h-3.5 w-3.5 text-[#be123c]" />}
                 />
               ))}
@@ -310,7 +308,7 @@ export function BeforeAfterShowcase() {
               opacity: cardsVisible ? 1 : 0,
               transform: cardsVisible ? "scaleY(1)" : "scaleY(0.65)",
               transformOrigin: "top center",
-              transition: "opacity 0.45s 0.1s ease, transform 0.5s 0.1s cubic-bezier(0.22,1,0.36,1)",
+              transition: "opacity 0.28s 0.05s ease, transform 0.3s 0.05s cubic-bezier(0.22,1,0.36,1)",
             }}
           >
             <div className="flex items-center justify-between border-b border-[#1a0e08]/10 pb-3">
@@ -327,7 +325,7 @@ export function BeforeAfterShowcase() {
                   key={i}
                   text={line}
                   startAt={textRight}
-                  delay={i * 650}
+                  delay={i * 260}
                   icon={<CheckCircle2 className="h-3.5 w-3.5 text-[#047857]" />}
                 />
               ))}
@@ -338,7 +336,7 @@ export function BeforeAfterShowcase() {
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#c2410c] hover:underline"
                 style={{
                   opacity: textRight ? 1 : 0,
-                  transition: "opacity 0.4s 2s ease",
+                  transition: "opacity 0.3s 0.7s ease",
                 }}
               >
                 <span>Inspect live in Workbench</span>
