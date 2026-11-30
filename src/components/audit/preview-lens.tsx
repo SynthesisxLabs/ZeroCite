@@ -1,7 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import {
   AlertTriangle,
+  ChevronDown,
+  ChevronUp,
   Globe,
   Link2,
   Mic,
@@ -23,16 +26,43 @@ interface PreviewLensProps {
   onJumpToFix: () => void;
 }
 
+interface RawCitationLink {
+  anchor?: string;
+  title?: string;
+  snippet?: string;
+  favicon?: string;
+  link?: string;
+  source?: string;
+}
+
+interface RawListItem {
+  type?: string;
+  snippet?: string;
+  title?: string;
+  text?: string;
+  links?: RawCitationLink[];
+  items?: RawListItem[];
+}
+
 interface RawTextBlock {
   type?: string;
   snippet?: string;
   text?: string;
   reference_indexes?: number[];
-  list?: Array<{ snippet?: string; title?: string; text?: string }>;
-  items?: Array<string | { snippet?: string; title?: string; text?: string }>;
+  links?: RawCitationLink[];
+  citation_links?: RawCitationLink[];
+  list?: RawListItem[];
+  items?: Array<string | RawListItem>;
 }
 
 interface RawSitelink {
+  title?: string;
+  link?: string;
+}
+
+interface RawInlineImage {
+  image?: string;
+  thumbnail?: string;
   title?: string;
   link?: string;
 }
@@ -90,6 +120,15 @@ function extractTextBlocks(raw: unknown): RawTextBlock[] {
   return [];
 }
 
+function extractInlineImages(raw: unknown): RawInlineImage[] {
+  if (!raw || typeof raw !== "object") return [];
+  const obj = raw as Record<string, unknown>;
+  if (!Array.isArray(obj.inline_images)) return [];
+  return (obj.inline_images as RawInlineImage[])
+    .filter((img) => Boolean(img.image || img.thumbnail))
+    .slice(0, 4);
+}
+
 function extractSitelinksByRank(
   rawGoogle: unknown,
 ): Map<number, RawSitelink[]> {
@@ -125,32 +164,79 @@ function extractSitelinksByRank(
   return map;
 }
 
-function InlineCitationPills({
-  indexes,
-  refs,
-}: {
-  indexes?: number[];
-  refs: PreviewRefItem[];
-}) {
-  if (!indexes || indexes.length === 0 || refs.length === 0) return null;
-  const matched = indexes
-    .map((idx) => refs.find((r) => r.index === idx) ?? refs[idx])
-    .filter((r): r is PreviewRefItem => Boolean(r));
-  if (matched.length === 0) return null;
+function hostnameFromUrl(url?: string): string {
+  if (!url) return "";
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
 
-  const primary = matched[0];
-  const extraCount = matched.length - 1;
+function stripGluedTrailingDomain(
+  text: string,
+  citations: RawCitationLink[],
+): string {
+  let cleaned = text.trim();
+  for (const c of citations) {
+    const src = (c.source ?? "").trim();
+    if (src && cleaned.endsWith(src)) {
+      cleaned = cleaned.slice(0, cleaned.length - src.length).trimEnd();
+    }
+  }
+  return cleaned;
+}
+
+function resolveBlockCitations(
+  block: RawTextBlock,
+  refs: PreviewRefItem[],
+): RawCitationLink[] {
+  if (Array.isArray(block.citation_links) && block.citation_links.length > 0) {
+    return block.citation_links;
+  }
+  if (Array.isArray(block.reference_indexes) && block.reference_indexes.length > 0) {
+    const matched = block.reference_indexes
+      .map((idx) => refs.find((r) => r.index === idx) ?? refs[idx])
+      .filter((r): r is PreviewRefItem => Boolean(r));
+    if (matched.length > 0) {
+      return matched.map((r) => ({
+        title: r.title,
+        link: r.link,
+        source: r.source || r.domain,
+      }));
+    }
+  }
+  if (Array.isArray(block.links) && block.links.length > 0) {
+    return block.links
+      .filter((l) => Boolean(l.link))
+      .map((l) => ({
+        title: l.title || l.anchor || hostnameFromUrl(l.link),
+        link: l.link,
+        source: l.source || hostnameFromUrl(l.link),
+      }));
+  }
+  return [];
+}
+
+function InlineCitationPill({ citations }: { citations: RawCitationLink[] }) {
+  if (citations.length === 0) return null;
+  const primary = citations[0];
+  const label = primary.source || hostnameFromUrl(primary.link) || "Source";
+  const extraCount = citations.length - 1;
+
   return (
     <a
       href={primary.link}
       target="_blank"
       rel="noreferrer"
-      title={matched.map((m) => m.title || m.domain).join(" · ")}
-      className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-[#e8f0fe] px-2 py-0.5 align-middle text-[11px] font-medium text-[#1967d2] transition hover:bg-[#d2e3fc]"
+      title={citations
+        .map((c) => c.title || c.source || hostnameFromUrl(c.link))
+        .join(" · ")}
+      className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-[#e8f0fe] px-2 py-0.5 align-middle text-[11px] font-medium text-[#1f1f1f] transition hover:bg-[#d2e3fc]"
     >
-      <Link2 className="h-2.5 w-2.5" aria-hidden="true" />
-      <span>{primary.source || primary.domain}</span>
-      {extraCount > 0 && <span>+{extraCount}</span>}
+      <Link2 className="h-2.5 w-2.5 text-[#1967d2]" aria-hidden="true" />
+      <span>{label}</span>
+      {extraCount > 0 && <span className="text-[#5f6368]">+{extraCount}</span>}
     </a>
   );
 }
@@ -161,18 +247,22 @@ function renderHighlightedText(text: string): React.ReactNode {
     return text.replace(/\[Highlight (?:start|end)\]/gi, "");
   }
   return parts.map((part, idx) => {
-    const match = part.match(/^\[Highlight start\]([\s\S]*?)\[Highlight end\]$/i);
+    const match = part.match(
+      /^\[Highlight start\]([\s\S]*?)\[Highlight end\]$/i,
+    );
     if (match) {
       return (
         <mark
           key={idx}
-          className="rounded bg-[#d2e3fc]/70 px-1 py-0.5 text-[#1f1f1f]"
+          className="rounded-sm bg-[#d2e3fc] px-1 py-0.5 text-[#1f1f1f]"
         >
           {match[1].trim()}
         </mark>
       );
     }
-    return <span key={idx}>{part.replace(/\[Highlight (?:start|end)\]/gi, "")}</span>;
+    return (
+      <span key={idx}>{part.replace(/\[Highlight (?:start|end)\]/gi, "")}</span>
+    );
   });
 }
 
@@ -208,16 +298,17 @@ function StructuredAiBlocks({
   return (
     <div className="space-y-3.5 text-[15px] leading-[1.6] text-[#1f1f1f]">
       {blocks.map((block, idx) => {
-        const text = block.snippet ?? block.text ?? "";
+        const rawText = block.snippet ?? block.text ?? "";
         const type = block.type ?? "paragraph";
+        const citations = resolveBlockCitations(block, refs);
 
         if (type === "heading") {
           return (
             <h3
               key={idx}
-              className="pt-1 text-[16px] font-semibold tracking-tight text-[#1f1f1f]"
+              className="pt-2 text-[18px] font-medium tracking-tight text-[#1f1f1f]"
             >
-              {renderHighlightedText(text)}
+              {renderHighlightedText(rawText)}
             </h3>
           );
         }
@@ -225,17 +316,42 @@ function StructuredAiBlocks({
         const listItems = block.list ?? block.items ?? [];
         if (type === "list" || listItems.length > 0) {
           return (
-            <ul key={idx} className="list-disc space-y-2 pl-5">
+            <ul key={idx} className="list-disc space-y-2.5 pl-5">
               {listItems.map((li, j) => {
-                const lineText =
-                  typeof li === "string"
-                    ? li
-                    : [li.title, li.snippet ?? li.text]
-                        .filter(Boolean)
-                        .join(" — ");
+                if (typeof li === "string") {
+                  return (
+                    <li key={j} className="text-[14.5px] leading-[1.58]">
+                      {renderHighlightedText(li)}
+                    </li>
+                  );
+                }
+                const lineText = [li.title, li.snippet ?? li.text]
+                  .filter(Boolean)
+                  .join(" — ");
+                const liLinks: RawCitationLink[] = (li.links ?? [])
+                  .filter((l) => Boolean(l.link))
+                  .map((l) => ({
+                    title: l.title || hostnameFromUrl(l.link),
+                    link: l.link,
+                    source: l.source || hostnameFromUrl(l.link),
+                  }));
+                const subItems = li.items ?? [];
+
                 return (
                   <li key={j} className="text-[14.5px] leading-[1.58]">
-                    {renderHighlightedText(lineText)}
+                    <span>{renderHighlightedText(lineText)}</span>
+                    <InlineCitationPill citations={liLinks} />
+                    {subItems.length > 0 && (
+                      <ul className="mt-1.5 list-circle space-y-1 pl-5 text-[13.5px] text-[#3c4043]">
+                        {subItems.map((sub, k) => (
+                          <li key={k}>
+                            {renderHighlightedText(
+                              sub.snippet ?? sub.text ?? sub.title ?? "",
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 );
               })}
@@ -243,10 +359,11 @@ function StructuredAiBlocks({
           );
         }
 
+        const cleanText = stripGluedTrailingDomain(rawText, citations);
         return (
           <p key={idx}>
-            {renderHighlightedText(text)}
-            <InlineCitationPills indexes={block.reference_indexes} refs={refs} />
+            {renderHighlightedText(cleanText)}
+            <InlineCitationPill citations={citations} />
           </p>
         );
       })}
@@ -254,35 +371,96 @@ function StructuredAiBlocks({
   );
 }
 
-function GoogleSearchHeader({
-  query,
-  activeTab,
-  onSelectTab,
+function SourceCardsRail({
+  refs,
+  targetDomain,
+  competitorDomain,
 }: {
-  query: string;
-  activeTab: "all" | "ai_mode";
-  onSelectTab: (tab: PreviewSurface) => void;
+  refs: PreviewRefItem[];
+  targetDomain?: string;
+  competitorDomain?: string;
 }) {
-  const navItems: Array<{
-    label: string;
-    active: boolean;
-    targetSurface?: PreviewSurface;
-  }> = [
-    { label: "AI Mode", active: activeTab === "ai_mode", targetSurface: "ai_mode" },
-    { label: "All", active: activeTab === "all", targetSurface: "google" },
-    { label: "Images", active: false },
-    { label: "Shopping", active: false },
-    { label: "Videos", active: false },
-    { label: "News", active: false },
-    { label: "Forums", active: false },
-  ];
+  const [expanded, setExpanded] = useState(false);
+
+  if (refs.length === 0) {
+    return (
+      <div className="rounded-2xl border border-[#dadce0] bg-white p-4 text-xs text-[#5f6368]">
+        No source cards extracted for this surface.
+      </div>
+    );
+  }
+
+  const visibleRefs = expanded ? refs : refs.slice(0, 3);
 
   return (
-    <div className="border-b border-[#dadce0] bg-white px-5 pt-4 sm:px-8">
+    <div className="rounded-2xl border border-[#dadce0] bg-white p-3">
+      <div className="divide-y divide-[#eef0f3]">
+        {visibleRefs.map((ref) => {
+          const role = getDomainRole(ref.domain, targetDomain, competitorDomain);
+          return (
+            <a
+              key={`${ref.index}-${ref.link}`}
+              href={ref.link}
+              target="_blank"
+              rel="noreferrer"
+              className="block py-3 first:pt-1 last:pb-1 hover:opacity-85"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f1f3f4] text-[10px] font-semibold text-[#3c4043]">
+                    {(ref.domain[0] ?? "S").toUpperCase()}
+                  </span>
+                  <span className="truncate text-[12px] font-medium text-[#202124]">
+                    {ref.source || ref.domain}
+                  </span>
+                </div>
+                <RoleBadge role={role} />
+              </div>
+
+              <div className="mt-1.5 line-clamp-2 text-[14px] leading-snug font-medium text-[#1f1f1f]">
+                {ref.title}
+              </div>
+
+              {ref.snippet && (
+                <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-[#5f6368]">
+                  {ref.snippet}
+                </p>
+              )}
+            </a>
+          );
+        })}
+      </div>
+
+      {refs.length > 3 && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="mt-2 flex w-full items-center justify-center gap-1 rounded-full bg-[#f1f3f4] py-2 text-xs font-medium text-[#1f1f1f] transition hover:bg-[#e8eaed]"
+        >
+          <span>{expanded ? "Show fewer" : `Show all (${refs.length})`}</span>
+          {expanded ? (
+            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function GoogleAllHeader({
+  query,
+  onSelectAiMode,
+}: {
+  query: string;
+  onSelectAiMode: () => void;
+}) {
+  return (
+    <div className="border-b border-[#dadce0] bg-white px-4 pt-4 sm:px-8">
       <div className="flex flex-wrap items-center gap-4 sm:gap-7">
-        {/* Authentic multi-color Google wordmark */}
         <div
-          aria-label="Google Search Preview"
+          aria-label="Google Search"
           className="text-[22px] font-semibold tracking-tight select-none"
         >
           <span className="text-[#4285f4]">G</span>
@@ -298,33 +476,69 @@ function GoogleSearchHeader({
           <div className="ml-3 flex shrink-0 items-center gap-2.5 text-[#4285f4]">
             <X className="h-4 w-4 text-[#70757a]" aria-hidden="true" />
             <span className="h-5 w-px bg-[#dfe1e5]" aria-hidden="true" />
+            <Mic className="h-4 w-4" aria-hidden="true" />
             <Search className="h-4 w-4" aria-hidden="true" />
           </div>
         </div>
       </div>
 
       <nav
-        aria-label="Google surface tabs"
+        aria-label="Google All tabs"
         className="mt-3 flex items-center gap-5 overflow-x-auto text-[13px] sm:pl-[98px]"
       >
-        {navItems.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            disabled={!item.targetSurface}
-            onClick={() => item.targetSurface && onSelectTab(item.targetSurface)}
-            className={`shrink-0 border-b-[3px] pb-2.5 font-medium transition ${
-              item.active
-                ? "border-[#1a73e8] text-[#1a73e8]"
-                : item.targetSurface
-                  ? "border-transparent text-[#5f6368] hover:text-[#202124]"
-                  : "cursor-default border-transparent text-[#70757a]"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+        <button
+          type="button"
+          onClick={onSelectAiMode}
+          className="shrink-0 border-b-[3px] border-transparent pb-2.5 font-medium text-[#5f6368] hover:text-[#202124]"
+        >
+          AI Mode
+        </button>
+        <span className="shrink-0 border-b-[3px] border-[#1a73e8] pb-2.5 font-medium text-[#1a73e8]">
+          All
+        </span>
+        <span className="shrink-0 pb-2.5 text-[#5f6368]">Videos</span>
+        <span className="shrink-0 pb-2.5 text-[#5f6368]">Images</span>
+        <span className="shrink-0 pb-2.5 text-[#5f6368]">Forums</span>
+        <span className="shrink-0 pb-2.5 text-[#5f6368]">Shopping</span>
+        <span className="shrink-0 pb-2.5 text-[#5f6368]">Tools</span>
       </nav>
+    </div>
+  );
+}
+
+function GoogleAiModeHeader({
+  query,
+  onSelectAll,
+}: {
+  query: string;
+  onSelectAll: () => void;
+}) {
+  return (
+    <div className="border-b border-[#dadce0] bg-white px-4 pt-3 sm:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <nav
+          aria-label="Google AI Mode tabs"
+          className="flex items-center gap-5 overflow-x-auto text-[13px]"
+        >
+          <span className="shrink-0 border-b-[3px] border-[#1f1f1f] pb-2.5 font-semibold text-[#1f1f1f]">
+            AI Mode
+          </span>
+          <button
+            type="button"
+            onClick={onSelectAll}
+            className="shrink-0 border-b-[3px] border-transparent pb-2.5 font-medium text-[#5f6368] hover:text-[#202124]"
+          >
+            All
+          </button>
+          <span className="shrink-0 pb-2.5 text-[#5f6368]">Videos</span>
+          <span className="shrink-0 pb-2.5 text-[#5f6368]">Images</span>
+          <span className="shrink-0 pb-2.5 text-[#5f6368]">Forums</span>
+        </nav>
+
+        <div className="mb-2 max-w-full truncate rounded-2xl bg-[#f1f3f4] px-3.5 py-1.5 text-[13px] font-medium text-[#202124]">
+          {query}
+        </div>
+      </div>
     </div>
   );
 }
@@ -358,14 +572,20 @@ function ChatGptMarkdownBody({
         if (!line) return null;
         if (line.startsWith("### ")) {
           return (
-            <h4 key={idx} className="pt-2 text-[16px] font-semibold text-[#0d0d0d]">
+            <h4
+              key={idx}
+              className="pt-2 text-[16px] font-semibold text-[#0d0d0d]"
+            >
               {line.slice(4)}
             </h4>
           );
         }
         if (line.startsWith("## ")) {
           return (
-            <h3 key={idx} className="pt-2 text-[17px] font-semibold text-[#0d0d0d]">
+            <h3
+              key={idx}
+              className="pt-2 text-[17px] font-semibold text-[#0d0d0d]"
+            >
               {line.slice(3)}
             </h3>
           );
@@ -408,7 +628,13 @@ export function PreviewLens({
   const aiOverviewBlocks = extractTextBlocks(
     report.rawPayloads?.aiOverview ?? report.rawPayloads?.google,
   );
+  const hasInlineAiOverview =
+    Boolean(report.aiOverviewAnswer) ||
+    report.preview.aiOverviewRefs.length > 0 ||
+    aiOverviewBlocks.length > 0;
+
   const aiModeBlocks = extractTextBlocks(report.rawPayloads?.aiMode);
+  const aiModeImages = extractInlineImages(report.rawPayloads?.aiMode);
   const sitelinksMap = extractSitelinksByRank(report.rawPayloads?.google);
 
   const surfaces: Array<{
@@ -418,18 +644,10 @@ export function PreviewLens({
   }> = [
     {
       id: "google",
-      label: "Google Organic",
-      countLabel: `${report.preview.organicResults.length}`,
-    },
-    {
-      id: "ai_overview",
-      label: "AI Overview",
-      countLabel:
-        report.preview.aiOverviewRefs.length > 0
-          ? `${report.preview.aiOverviewRefs.length} refs`
-          : report.aiOverviewAnswer
-            ? "Answer"
-            : "0",
+      label: "Google All",
+      countLabel: hasInlineAiOverview
+        ? `${report.preview.organicResults.length} + AI Overview`
+        : `${report.preview.organicResults.length}`,
     },
     {
       id: "ai_mode",
@@ -446,13 +664,13 @@ export function PreviewLens({
       label: "ChatGPT",
       countLabel: report.chatGptAnswer
         ? `${report.preview.chatGptMatches.length} matched`
-        : "0",
+        : "Empty",
     },
   ];
 
   return (
     <div className="space-y-4">
-      {/* ZeroCite Controls (Kept strictly separate from the preview chrome) */}
+      {/* ZeroCite Controls (Kept strictly separate from preview chrome) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           {surfaces.map((item) => {
@@ -510,20 +728,19 @@ export function PreviewLens({
 
       {/* Preview Viewport */}
       <section className="overflow-hidden rounded-xl border border-[#e4e4e7] bg-white">
-        {/* Clear Simulation Disclaimer Bar */}
+        {/* Simulation Disclaimer Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4e4e7] bg-[#fafafa] px-4 py-1.5 text-[11px] text-[#71717a]">
           <span>
             Simulated Preview · Reconstructed from Scrapingdog{" "}
             <code className="font-mono text-[#52525b]">
               {surface === "google"
-                ? "/google"
-                : surface === "ai_overview"
-                  ? "/google/ai_overview"
-                  : surface === "ai_mode"
-                    ? "/google/ai_mode"
-                    : "/chatgpt"}
-            </code>{" "}
-            response
+                ? hasInlineAiOverview
+                  ? "/google + /google/ai_overview"
+                  : "/google"
+                : surface === "ai_mode"
+                  ? "/google/ai_mode"
+                  : "/chatgpt"}
+            </code>
           </span>
           <span className="font-mono">
             {surface === "chatgpt"
@@ -536,15 +753,67 @@ export function PreviewLens({
           </span>
         </div>
 
-        {/* 1. GOOGLE ORGANIC SERP (Borderless authentic Google layout) */}
+        {/* 1. GOOGLE ALL TAB (Inline AI Overview when present + Organic Results below) */}
         {surface === "google" && (
           <div className="bg-white">
-            <GoogleSearchHeader
+            <GoogleAllHeader
               query={report.query}
-              activeTab="all"
-              onSelectTab={onChangeSurface}
+              onSelectAiMode={() => onChangeSurface("ai_mode")}
             />
-            <div className="px-5 py-6 sm:px-8 sm:pl-[126px]">
+
+            {/* Inline AI Overview Band */}
+            {hasInlineAiOverview && (
+              <div
+                id="inline-ai-overview"
+                className="border-b border-[#e8eaed] bg-[#f8f9ff]/60 px-4 py-6 sm:px-8 sm:pl-[126px]"
+              >
+                <div className="grid max-w-[1040px] grid-cols-1 gap-6 lg:grid-cols-12">
+                  <div className="lg:col-span-7">
+                    <div className="mb-3 flex items-center gap-2 text-[14px] font-medium text-[#1f1f1f]">
+                      <Sparkles
+                        className="h-4 w-4 text-[#1a73e8]"
+                        aria-hidden="true"
+                      />
+                      <span>AI Overview</span>
+                      <Volume2
+                        className="ml-1 h-4 w-4 text-[#5f6368]"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <StructuredAiBlocks
+                      blocks={aiOverviewBlocks}
+                      fallbackText={report.aiOverviewAnswer}
+                      refs={report.preview.aiOverviewRefs}
+                    />
+                  </div>
+
+                  <aside className="lg:col-span-5">
+                    <SourceCardsRail
+                      refs={report.preview.aiOverviewRefs}
+                      targetDomain={targetDomain}
+                      competitorDomain={competitorDomain}
+                    />
+                  </aside>
+                </div>
+
+                {targetDomain && !targetRow?.aiOverviewCited && (
+                  <div className="mt-5 flex max-w-[1040px] items-center gap-2 rounded-lg border border-rose-200 bg-[#fff1f2] px-3.5 py-2 text-xs text-[#be123c]">
+                    <AlertTriangle
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      <strong>Target Omitted in AI Overview:</strong>{" "}
+                      <code className="font-mono">{targetDomain}</code> was not
+                      cited above the organic results.
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Organic SERP List */}
+            <div className="px-4 py-6 sm:px-8 sm:pl-[126px]">
               <div className="max-w-[652px] space-y-7">
                 {report.preview.organicResults.length === 0 ? (
                   <p className="text-sm text-[#5f6368]">
@@ -566,7 +835,7 @@ export function PreviewLens({
                           </span>
                           <div className="min-w-0 leading-tight">
                             <div className="flex items-center gap-2">
-                              <span className="truncate text-[13px] font-normal text-[#202124]">
+                              <span className="truncate text-[13px] text-[#202124]">
                                 {item.domain}
                               </span>
                               <RoleBadge role={role} />
@@ -618,101 +887,44 @@ export function PreviewLens({
           </div>
         )}
 
-        {/* 2. GOOGLE AI OVERVIEW (Tinted Google AI Overview block + inline citations) */}
-        {surface === "ai_overview" && (
-          <div className="bg-white">
-            <GoogleSearchHeader
-              query={report.query}
-              activeTab="all"
-              onSelectTab={onChangeSurface}
-            />
-            <div className="border-b border-[#e8eaed] bg-[#f8f9ff] px-5 py-6 sm:px-8 sm:pl-[126px]">
-              <div className="grid max-w-[960px] grid-cols-1 gap-6 lg:grid-cols-12">
-                <div className="lg:col-span-8">
-                  <div className="mb-3 flex items-center gap-2 text-[14px] font-medium text-[#1f1f1f]">
-                    <Sparkles
-                      className="h-4 w-4 text-[#1a73e8]"
-                      aria-hidden="true"
-                    />
-                    <span>AI Overview</span>
-                    <Volume2
-                      className="ml-1 h-4 w-4 text-[#5f6368]"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <StructuredAiBlocks
-                    blocks={aiOverviewBlocks}
-                    fallbackText={report.aiOverviewAnswer}
-                    refs={report.preview.aiOverviewRefs}
-                  />
-                </div>
-
-                <aside className="space-y-2.5 lg:col-span-4">
-                  <div className="text-[12px] font-medium text-[#5f6368]">
-                    Cited Sources ({report.preview.aiOverviewRefs.length})
-                  </div>
-                  {report.preview.aiOverviewRefs.map((ref) => {
-                    const role = getDomainRole(
-                      ref.domain,
-                      targetDomain,
-                      competitorDomain,
-                    );
-                    return (
-                      <a
-                        key={`${ref.index}-${ref.link}`}
-                        href={ref.link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="block rounded-xl border border-[#dadce0] bg-white p-3 transition hover:bg-[#f8f9fa]"
-                      >
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-[#5f6368]">
-                          <span className="truncate font-medium">
-                            {ref.source || ref.domain}
-                          </span>
-                          <RoleBadge role={role} />
-                        </div>
-                        <div className="mt-1 line-clamp-2 text-[13px] font-medium text-[#1f1f1f]">
-                          {ref.title}
-                        </div>
-                      </a>
-                    );
-                  })}
-                </aside>
-              </div>
-
-              {targetDomain && !targetRow?.aiOverviewCited && (
-                <div className="mt-5 flex max-w-[960px] items-center gap-2 rounded-lg border border-rose-200 bg-[#fff1f2] px-3.5 py-2 text-xs text-[#be123c]">
-                  <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>
-                    <strong>Target Omitted:</strong>{" "}
-                    <code className="font-mono">{targetDomain}</code> was not
-                    cited in this AI Overview.
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* 3. GOOGLE AI MODE (2-Column AI Mode Split + Cited Sources Rail) */}
+        {/* 2. GOOGLE AI MODE (Dedicated AI Mode Layout — No Search Input Bar, Query Pill, 2-Column + Ask Anything) */}
         {surface === "ai_mode" && (
           <div className="bg-white">
-            <GoogleSearchHeader
+            <GoogleAiModeHeader
               query={report.query}
-              activeTab="ai_mode"
-              onSelectTab={onChangeSurface}
+              onSelectAll={() => onChangeSurface("google")}
             />
-            <div className="px-5 py-6 sm:px-8 sm:pl-[126px]">
-              <div className="grid max-w-[960px] grid-cols-1 gap-8 lg:grid-cols-12">
-                <div className="space-y-4 lg:col-span-8">
-                  <h2 className="text-[20px] font-medium text-[#1f1f1f]">
-                    {report.query}
-                  </h2>
+
+            <div className="px-4 py-6 sm:px-8">
+              <div className="mx-auto grid max-w-[1040px] grid-cols-1 gap-8 lg:grid-cols-12">
+                <div className="space-y-5 lg:col-span-7">
+                  {aiModeImages.length > 0 && (
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {aiModeImages.map((img, i) => (
+                        <a
+                          key={i}
+                          href={img.link ?? "#"}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="overflow-hidden rounded-xl border border-[#dadce0] bg-[#f8f9fa]"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={img.thumbnail || img.image}
+                            alt={img.title || "AI Mode visual"}
+                            className="h-24 w-full object-cover"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+
                   <StructuredAiBlocks
                     blocks={aiModeBlocks}
                     fallbackText={report.aiModeAnswer}
                     refs={report.preview.aiModeRefs}
                   />
+
                   {targetDomain && !targetRow?.aiModeCited && (
                     <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-[#fff1f2] px-3.5 py-2 text-xs text-[#be123c]">
                       <AlertTriangle
@@ -720,60 +932,42 @@ export function PreviewLens({
                         aria-hidden="true"
                       />
                       <span>
-                        <strong>Target Omitted:</strong>{" "}
+                        <strong>Target Omitted in AI Mode:</strong>{" "}
                         <code className="font-mono">{targetDomain}</code> was not
-                        cited in Google AI Mode.
+                        cited.
                       </span>
                     </div>
                   )}
+
+                  {/* Muted AI Mode Follow-up Composer */}
+                  <div className="pt-2">
+                    <div className="flex items-center justify-between rounded-2xl border border-[#dadce0] bg-[#f8f9fa] px-4 py-3 text-sm text-[#5f6368]">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#1f1f1f] shadow-2xs">
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <span>Ask anything</span>
+                      </div>
+                      <Mic className="h-4 w-4 text-[#5f6368]" aria-hidden="true" />
+                    </div>
+                  </div>
                 </div>
 
-                <aside className="space-y-2.5 lg:col-span-4">
-                  <div className="text-[12px] font-medium text-[#5f6368]">
-                    AI Mode References ({report.preview.aiModeRefs.length})
-                  </div>
-                  {report.preview.aiModeRefs.length === 0 ? (
-                    <p className="text-xs text-[#70757a]">
-                      No hidden references extracted.
-                    </p>
-                  ) : (
-                    report.preview.aiModeRefs.map((ref) => {
-                      const role = getDomainRole(
-                        ref.domain,
-                        targetDomain,
-                        competitorDomain,
-                      );
-                      return (
-                        <a
-                          key={`${ref.index}-${ref.link}`}
-                          href={ref.link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block rounded-xl border border-[#dadce0] bg-[#f8f9fa] p-3 transition hover:bg-white"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-[11px] text-[#5f6368]">
-                            <span className="truncate font-medium">
-                              {ref.domain || ref.source}
-                            </span>
-                            <RoleBadge role={role} />
-                          </div>
-                          <div className="mt-1 line-clamp-2 text-[13px] font-medium text-[#1f1f1f]">
-                            {ref.title}
-                          </div>
-                        </a>
-                      );
-                    })
-                  )}
+                <aside className="lg:col-span-5">
+                  <SourceCardsRail
+                    refs={report.preview.aiModeRefs}
+                    targetDomain={targetDomain}
+                    competitorDomain={competitorDomain}
+                  />
                 </aside>
               </div>
             </div>
           </div>
         )}
 
-        {/* 4. CHATGPT (Centered Conversation Layout — No Search Chrome, Unboxed Assistant) */}
+        {/* 3. CHATGPT (Centered Conversation Layout — No Search Chrome, Unboxed Assistant) */}
         {surface === "chatgpt" && (
           <div className="bg-white">
-            {/* Minimal ChatGPT Top Header */}
             <div className="flex items-center justify-between border-b border-[#ececec] px-5 py-3">
               <div className="flex items-center gap-2">
                 <span className="text-[15px] font-semibold text-[#0d0d0d]">
@@ -787,14 +981,12 @@ export function PreviewLens({
             </div>
 
             <div className="mx-auto max-w-[768px] space-y-6 px-5 py-7">
-              {/* Right-aligned User Bubble */}
               <div className="flex justify-end">
                 <div className="max-w-[75%] rounded-3xl bg-[#f4f4f4] px-5 py-3 text-[15px] leading-[1.5] text-[#0d0d0d]">
                   {report.query}
                 </div>
               </div>
 
-              {/* Unboxed Assistant Response */}
               <div className="space-y-4">
                 <ChatGptMarkdownBody
                   text={report.chatGptAnswer}
@@ -804,7 +996,6 @@ export function PreviewLens({
                   }
                 />
 
-                {/* Bottom Sources Pill */}
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e5e5] bg-[#fafafa] px-3 py-1 text-xs font-medium text-[#0d0d0d]">
                     <Globe className="h-3.5 w-3.5 text-[#5d5d5d]" aria-hidden="true" />
@@ -831,7 +1022,6 @@ export function PreviewLens({
                 </div>
               </div>
 
-              {/* Muted Read-only ChatGPT Composer */}
               <div className="pt-2">
                 <div className="flex items-center justify-between rounded-3xl border border-[#e5e5e5] bg-white px-4 py-2.5 text-sm text-[#8e8ea0] shadow-[0_2px_6px_rgba(0,0,0,0.03)]">
                   <div className="flex items-center gap-2.5">

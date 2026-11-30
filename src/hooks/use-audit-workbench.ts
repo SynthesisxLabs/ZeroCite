@@ -5,7 +5,7 @@ import type { AuditReportPayload, SupportedCountry } from "@/lib/geo/types";
 import type { SanitizedAccountTelemetry } from "@/lib/scrapingdog/types";
 
 export type ActiveLens = "diagnosis" | "preview" | "raw";
-export type PreviewSurface = "google" | "ai_overview" | "ai_mode" | "chatgpt";
+export type PreviewSurface = "google" | "ai_mode" | "chatgpt";
 
 export interface PresetDefinition {
   id: string;
@@ -243,10 +243,23 @@ export function useAuditWorkbench({
     [mode, executeAudit],
   );
 
-  const jumpToPreview = useCallback((surface: PreviewSurface = "ai_mode") => {
-    setPreviewSurface(surface);
-    setActiveLens("preview");
-  }, []);
+  const jumpToPreview = useCallback(
+    (surface: PreviewSurface | "ai_overview" = "ai_mode") => {
+      if (surface === "ai_overview") {
+        setPreviewSurface("google");
+        setActiveLens("preview");
+        requestAnimationFrame(() => {
+          document
+            .getElementById("inline-ai-overview")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        return;
+      }
+      setPreviewSurface(surface);
+      setActiveLens("preview");
+    },
+    [],
+  );
 
   const jumpToPatchFix = useCallback(() => {
     setActiveLens("diagnosis");
