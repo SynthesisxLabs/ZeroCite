@@ -1,54 +1,36 @@
-"use client";
-
 import Link from "next/link";
-import { Check, Copy } from "lucide-react";
-import { useState } from "react";
-
-const INSTALL_CMD = "npx tsx scripts/seed-demo.ts && npm run dev";
+import { ArrowRight } from "lucide-react";
 
 export function LandingFooter() {
-  const [copied, setCopied] = useState(false);
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(INSTALL_CMD);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   return (
     <footer className="ts-site-footer bg-[#140a05] pt-20 text-[#fff0e4]">
       <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
-        {/* Top Row: Install CTA + 2 Link Columns */}
+        {/* Top Row: Workbench CTA + 2 Link Columns */}
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_max-content_max-content] lg:gap-20">
           <div>
             <h2 className="text-3xl font-semibold tracking-[-0.045em] text-[#fff6ef] sm:text-5xl">
-              Run ZeroCite
+              Debug your citations
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#b9a69a]">
-              Seed the offline demo snapshots or launch the local GEO workbench
-              in seconds.
+              Compare your page against cited rivals across Search, AI Overview,
+              AI Mode, and Perplexity—and export a ready-to-paste fix.
             </p>
 
-            <div className="mt-6 inline-flex max-w-full items-center gap-2 rounded-xl bg-[#fff3e9] p-1.5 pl-4 text-[#1a0e08]">
-              <code className="truncate font-mono text-xs sm:text-[13px]">
-                $ {INSTALL_CMD}
-              </code>
-              <button
-                type="button"
-                onClick={handleCopy}
-                aria-label="Copy ZeroCite run command"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1a0e08]/10 text-[#1a0e08] transition hover:bg-[#1a0e08]/15"
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/audit"
+                className="ts-btn ts-btn-light h-12 px-[23px] text-[15.5px]"
               >
-                {copied ? (
-                  <Check className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </button>
+                <span>Open GEO Workbench</span>
+                <ArrowRight className="arrow h-4 w-4" aria-hidden="true" />
+              </Link>
+
+              <Link
+                href="/login"
+                className="ts-btn h-12 bg-white/10 px-[23px] text-[15.5px] text-[#fff6ef] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] backdrop-blur-md hover:bg-white/20"
+              >
+                <span>Sign in to Cloud</span>
+              </Link>
             </div>
           </div>
 

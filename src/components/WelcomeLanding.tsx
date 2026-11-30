@@ -8,12 +8,11 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
-  GitCompareArrows,
   Loader2,
   Mail,
   Menu,
-  ShieldCheck,
 } from "lucide-react";
+import { ZeroCiteMark } from "@/components/ui/zerocite-mark";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 type AuthMode = "signin" | "signup" | "magic";
@@ -150,8 +149,8 @@ export function WelcomeLanding({
             href="/"
             className="inline-flex items-center gap-2 text-[15.5px] font-semibold tracking-[-0.03em] text-white"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-white/15">
-              <GitCompareArrows className="h-3.5 w-3.5 text-white" aria-hidden="true" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#140a05]/60 ring-1 ring-white/15">
+              <ZeroCiteMark className="h-4 w-4" />
             </span>
             <span>ZeroCite</span>
           </Link>
@@ -219,72 +218,52 @@ export function WelcomeLanding({
         </ul>
       </header>
 
-      {/* Focused Above-the-Fold Obsidian Auth Card */}
-      <main className="mx-auto flex min-h-screen max-w-4xl flex-col items-center justify-center px-4 pt-24 pb-12 sm:px-6">
+      {/* Focused Landing-Aligned Auth Card */}
+      <main className="mx-auto flex min-h-screen max-w-5xl flex-col items-center justify-center px-4 pt-28 pb-16 sm:px-6">
         <div
           id="zerocite-auth-card"
-          className="w-full overflow-hidden rounded-[22px] border border-white/15 bg-[#16100d] text-left text-[#fff6ef] shadow-[0_28px_70px_-18px_rgba(20,10,5,0.65)]"
+          className="w-full rounded-[28px] bg-white p-6 text-left text-[#1a0e08] shadow-[0_24px_60px_-24px_rgba(20,10,5,0.24)] ring-1 ring-[#1a0e08]/8 sm:p-10"
         >
-          {/* Dark Chrome Header Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#120c09] px-5 py-3.5">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#ff5b14]" />
-              <span className="font-mono text-xs text-white/75">
-                zerocite.app / login → {nextPath}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-white/60">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-              <span>
-                Supabase Auth · {supabaseConfigured ? "Connected" : "Demo Fallback"}
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-12 md:p-8">
-            {/* Left Column: Workspace Benefits */}
-            <div className="flex flex-col justify-between space-y-5 md:col-span-5">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-10">
+            {/* Left Column: ZeroCite Cloud Overview */}
+            <div className="flex flex-col justify-between space-y-6 md:col-span-5">
               <div>
-                <span className="inline-flex rounded-full border border-[#ff7a2e40] bg-[#ff5b141a] px-2.5 py-0.5 text-[11px] font-medium text-[#ffc9a3]">
-                  Workspace Sign In
-                </span>
-                <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white">
+                <p className="font-mono text-xs text-[#7a2306]">
+                  ZeroCite Cloud · {supabaseConfigured ? "Connected" : "Demo Mode"}
+                </p>
+                <h1 className="mt-2.5 text-3xl font-semibold tracking-[-0.04em] text-[#1a0e08] sm:text-[36px] sm:leading-[1.08]">
                   Sign in to ZeroCite Cloud
                 </h1>
-                <p className="mt-2 text-sm leading-relaxed text-white/70">
-                  Access your private Supabase Postgres workspace, API keys (
-                  <code className="text-[#ffc9a3]">zc_live_*</code>), audit history, and live Scrapingdog runs.
+                <p className="mt-3 text-[15px] leading-relaxed text-[#57443a]">
+                  Save audit history, manage{" "}
+                  <code className="rounded bg-[#f8f4ee] px-1.5 py-0.5 font-mono text-xs text-[#1a0e08]">
+                    zc_live_*
+                  </code>{" "}
+                  API keys, and run live Scrapingdog captures across all four
+                  surfaces.
                 </p>
               </div>
 
-              <ul className="space-y-2.5 text-xs text-white/75">
-                <li className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#ff7a2e]" />
-                  5 free cached GEO audits/month included
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#ff7a2e]" />
-                  Pro (₹1,999/mo) &amp; Agency (₹7,999/mo) Razorpay billing
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#ff7a2e]" />
-                  Saved workspace monitors &amp; PDF/JSON/Agent exports
-                </li>
-              </ul>
+              <div className="space-y-2.5 border-t border-[#1a0e08]/10 pt-5 text-sm text-[#57443a]">
+                <p>5 free cached GEO audits/month included</p>
+                <p>Pro (₹1,999/mo) &amp; Agency (₹7,999/mo) plans</p>
+                <p>Saved workspace monitors &amp; Markdown / JSON-LD exports</p>
+              </div>
 
-              <div className="pt-1">
+              <div>
                 <Link
                   href="/audit"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#ffc9a3] hover:text-white"
+                  className="ts-btn ts-btn-light h-11 px-4 text-[14.5px]"
                 >
-                  <span>Or jump straight into Cached Workbench →</span>
+                  <span>Open GEO Workbench</span>
+                  <ArrowRight className="arrow h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
             </div>
 
             {/* Right Column: Accessible Supabase Auth Form */}
-            <div className="rounded-2xl border border-white/10 bg-[#1e1511] p-5 md:col-span-7">
-              <div className="mb-4 flex gap-1.5 rounded-xl bg-[#140a05] p-1 text-xs">
+            <div className="rounded-[20px] border border-[#1a0e08]/8 bg-[#f8f4ee] p-5 sm:p-6 md:col-span-7">
+              <div className="mb-5 flex gap-1 rounded-xl bg-[#ede5da] p-1 text-xs">
                 {(
                   [
                     { id: "signin", label: "Sign In" },
@@ -302,8 +281,8 @@ export function WelcomeLanding({
                     }}
                     className={`flex-1 rounded-lg py-2 font-medium transition ${
                       authMode === m.id
-                        ? "bg-[#ff5b14] text-white"
-                        : "text-white/70 hover:text-white"
+                        ? "bg-white text-[#1a0e08] shadow-xs"
+                        : "text-[#57443a] hover:text-[#1a0e08]"
                     }`}
                   >
                     {m.label}
@@ -311,11 +290,11 @@ export function WelcomeLanding({
                 ))}
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-3.5">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label
                     htmlFor="email"
-                    className="mb-1.5 block text-xs font-medium text-white/80"
+                    className="mb-1.5 block text-xs font-medium text-[#1a0e08]"
                   >
                     Work Email
                   </label>
@@ -330,7 +309,7 @@ export function WelcomeLanding({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="founder@startup.in"
-                    className="h-11 w-full rounded-xl border border-white/15 bg-[#140a05] px-3.5 text-sm text-white placeholder:text-white/35"
+                    className="h-11 w-full rounded-xl border border-[#1a0e08]/12 bg-white px-3.5 text-sm text-[#1a0e08] placeholder:text-[#8c7a70] focus:ring-2 focus:ring-[#1a0e08]/20 focus:outline-none"
                   />
                 </div>
 
@@ -342,7 +321,7 @@ export function WelcomeLanding({
                           ? "new-password"
                           : "current-password"
                       }
-                      className="mb-1.5 block text-xs font-medium text-white/80"
+                      className="mb-1.5 block text-xs font-medium text-[#1a0e08]"
                     >
                       Password
                     </label>
@@ -370,7 +349,7 @@ export function WelcomeLanding({
                             ? "Minimum 6 characters"
                             : "Enter your password"
                         }
-                        className="h-11 w-full rounded-xl border border-white/15 bg-[#140a05] pr-11 pl-3.5 text-sm text-white placeholder:text-white/35"
+                        className="h-11 w-full rounded-xl border border-[#1a0e08]/12 bg-white pr-11 pl-3.5 text-sm text-[#1a0e08] placeholder:text-[#8c7a70] focus:ring-2 focus:ring-[#1a0e08]/20 focus:outline-none"
                       />
                       <button
                         type="button"
@@ -378,7 +357,7 @@ export function WelcomeLanding({
                         aria-label={
                           showPassword ? "Hide password" : "Show password"
                         }
-                        className="absolute inset-y-0 right-1.5 flex items-center px-2 text-white/60 hover:text-white"
+                        className="absolute inset-y-0 right-1.5 flex items-center px-2 text-[#57443a] hover:text-[#1a0e08]"
                       >
                         {showPassword ? (
                           <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -393,7 +372,7 @@ export function WelcomeLanding({
                 {errorMsg && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-rose-400/30 bg-rose-950/60 px-3 py-2 text-xs text-rose-200"
+                    className="rounded-xl border border-rose-500/25 bg-rose-50 px-3 py-2 text-xs text-rose-800"
                   >
                     {errorMsg}
                   </div>
@@ -402,7 +381,7 @@ export function WelcomeLanding({
                 {statusMsg && (
                   <div
                     role="status"
-                    className="rounded-xl border border-emerald-400/30 bg-emerald-950/50 px-3 py-2 text-xs text-emerald-200"
+                    className="rounded-xl border border-emerald-600/25 bg-emerald-50 px-3 py-2 text-xs text-emerald-900"
                   >
                     {statusMsg}
                   </div>
@@ -411,7 +390,7 @@ export function WelcomeLanding({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#ff5b14] px-4 text-sm font-semibold text-white shadow-md transition hover:bg-[#ff7a2e] disabled:opacity-60"
+                  className="ts-btn ts-btn-dark h-11 w-full justify-center disabled:opacity-60"
                 >
                   {loading ? (
                     <>
@@ -419,9 +398,15 @@ export function WelcomeLanding({
                       <span>Authenticating…</span>
                     </>
                   ) : authMode === "signin" ? (
-                    <span>Sign In to Workspace</span>
+                    <>
+                      <span>Sign In to Workspace</span>
+                      <ArrowRight className="arrow h-4 w-4" aria-hidden="true" />
+                    </>
                   ) : authMode === "signup" ? (
-                    <span>Create Free Account</span>
+                    <>
+                      <span>Create Free Account</span>
+                      <ArrowRight className="arrow h-4 w-4" aria-hidden="true" />
+                    </>
                   ) : (
                     <>
                       <Mail className="h-4 w-4" aria-hidden="true" />
@@ -431,18 +416,18 @@ export function WelcomeLanding({
                 </button>
               </form>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3.5 text-xs">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#1a0e08]/10 pt-4">
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
                   disabled={loading}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-white/85 hover:bg-white/10"
+                  className="ts-btn ts-btn-light h-10 px-4 text-[13.5px]"
                 >
                   <span>Continue with Google</span>
                 </button>
                 <Link
                   href="/audit?demo=1"
-                  className="font-medium text-[#ffc9a3] hover:text-white"
+                  className="text-[13.5px] font-medium text-[#7a2306] underline-offset-4 hover:underline"
                 >
                   Open Workbench Demo →
                 </Link>
