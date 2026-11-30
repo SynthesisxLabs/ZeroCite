@@ -5,7 +5,7 @@
 
 **CiteDiff** solves a critical 2026 search visibility gap: **why pages ranking #1 organically on Google still receive zero citations inside Google AI Overviews, Google AI Mode, and ChatGPT**—and produces the exact structural Markdown + JSON-LD patch needed to flip the AI citation.
 
-Independent cross-engine GEO research (*Profound*, *Ahrefs*, *BrightEdge*, *5W AI Citation Index*) shows only ~11% of ChatGPT-cited domains overlap with Perplexity, and Google AI Overview citations matching Google's organic Top 10 dropped from ~76% (mid-2025) to ≤38% (2026). Traditional SEO rank checkers stop at blue links; **CiteDiff debugs AI passage attribution.**
+Independent cross-engine GEO research (*Profound*, *Ahrefs*, *Josh Blyskal*, *5WPR AI Citation Index*) shows only **11.0%** of ChatGPT-cited domains overlap with Perplexity, Google AI Overview citations matching Google's organic Top 10 dropped from **76.1% (mid-2025) to ~38% (early 2026)**, and classic SEO metrics explain only **4%–7%** of AI citation variance. Traditional SEO rank checkers stop at blue links; **CiteDiff debugs AI passage attribution.**
 
 ---
 
@@ -67,10 +67,11 @@ cp .env.example .env.local
 # Add SCRAPINGDOG_API_KEY=... inside .env.local
 ```
 
-### Run
+### Run & Verify
 ```bash
-npx tsx scripts/seed-demo.ts   # Optional: cache curated demo snapshots once
-npm run dev                    # Open http://localhost:3000
+npx tsx scripts/seed-demo.ts   # Verify offline demo snapshots (pass --live with .env.local key to capture fresh scrapes)
+npx vitest run                 # Run all 4 deterministic unit & API route test suites
+npm run build && npm run dev   # Open http://localhost:3000
 ```
 
 > **Stage / Offline Safety:** Switch seamlessly between **Cached Demo** (`data/demo-snapshots.json` + SQLite, zero credits) and **Live API** (real Scrapingdog requests logged to `credit_audit_log`).

@@ -81,4 +81,21 @@ describe("Next.js App Router API routes (/api/account, /api/telemetry, /api/audi
     expect(json.topParadoxDomain?.domain).toBe("razorpay.com");
     expect(json.passageDiff.simulatedAfterScore).toBe(6);
   });
+
+  it("POST /api/audit returns clean 401 notice when Live Run is clicked without SCRAPINGDOG_API_KEY", async () => {
+    const res = await postAudit(
+      new Request("http://localhost:3000/api/audit", {
+        method: "POST",
+        body: JSON.stringify({
+          query: "best payment gateway for Indian startups",
+          country: "in",
+          mode: "live",
+        }),
+      }),
+    );
+
+    expect(res.status).toBe(401);
+    const json = (await res.json()) as { error?: string };
+    expect(json.error).toContain("SCRAPINGDOG_API_KEY");
+  });
 });

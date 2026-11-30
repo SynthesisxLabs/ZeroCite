@@ -113,6 +113,28 @@ export async function executeAuditPipeline(
       sessionId,
       bypassCache: input.forceRefresh,
     });
+
+    const coreSurfaces = collected.surfacesMeta.filter(
+      (s) =>
+        s.surface === "google" ||
+        s.surface === "ai_mode" ||
+        s.surface === "chatgpt",
+    );
+    const allCoreFailed =
+      coreSurfaces.length === 3 &&
+      coreSurfaces.every((s) => s.status === "ERROR");
+
+    if (allCoreFailed) {
+      const hasUnauthorized = coreSurfaces.some((s) => s.httpStatus === 401);
+      const firstNote = coreSurfaces.find((s) => s.note)?.note;
+      return {
+        ok: false,
+        status: hasUnauthorized ? 401 : 502,
+        error:
+          firstNote ??
+          "All live Scrapingdog surfaces failed. Verify SCRAPINGDOG_API_KEY in .env.local or switch to Cached Demo.",
+      };
+    }
   }
 
   const { matrix, overlapPercent, topParadoxDomain, topAiWinnerDomain } =

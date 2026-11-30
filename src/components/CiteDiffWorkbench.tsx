@@ -280,8 +280,8 @@ export function CiteDiffWorkbench({
         <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs">
           <search aria-label="GEO Citation Audit Controls">
             <form onSubmit={handleFormSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-                <div className="md:col-span-5">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+                <div className="sm:col-span-2 lg:col-span-4">
                   <label
                     htmlFor={`${baseId}-query`}
                     className="mb-1 block text-xs font-semibold text-stone-700"
@@ -303,7 +303,7 @@ export function CiteDiffWorkbench({
                   />
                 </div>
 
-                <div className="md:col-span-3">
+                <div className="lg:col-span-3">
                   <label
                     htmlFor={`${baseId}-target`}
                     className="mb-1 block text-xs font-semibold text-stone-700"
@@ -324,7 +324,7 @@ export function CiteDiffWorkbench({
                   />
                 </div>
 
-                <div className="md:col-span-2">
+                <div className="lg:col-span-3">
                   <label
                     htmlFor={`${baseId}-competitor`}
                     className="mb-1 block text-xs font-semibold text-stone-700"
@@ -345,7 +345,7 @@ export function CiteDiffWorkbench({
                   />
                 </div>
 
-                <div className="md:col-span-2">
+                <div className="lg:col-span-2">
                   <label
                     htmlFor={`${baseId}-country`}
                     className="mb-1 block text-xs font-semibold text-stone-700"
@@ -359,9 +359,9 @@ export function CiteDiffWorkbench({
                     onChange={(e) => setCountry(e.target.value as SupportedCountry)}
                     className="min-h-[42px] w-full rounded-xl border border-stone-300 bg-white px-3 text-sm text-stone-900"
                   >
-                    <option value="in">India (google.co.in)</option>
-                    <option value="us">United States (google.com)</option>
-                    <option value="uk">United Kingdom (google.co.uk)</option>
+                    <option value="in">India (.co.in)</option>
+                    <option value="us">US (.com)</option>
+                    <option value="uk">UK (.co.uk)</option>
                   </select>
                 </div>
               </div>
@@ -453,6 +453,29 @@ export function CiteDiffWorkbench({
             </div>
           </div>
         )}
+
+        {report &&
+          report.surfacesMeta.some((s) => s.status === "ERROR") && (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+            >
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
+                aria-hidden="true"
+              />
+              <div>
+                <strong>Partial Upstream Surface Degradation:</strong>{" "}
+                {report.surfacesMeta
+                  .filter((s) => s.status === "ERROR")
+                  .map(
+                    (s) =>
+                      `${s.endpoint} (HTTP ${s.httpStatus}${s.note ? `: ${s.note}` : ""})`,
+                  )
+                  .join(" · ")}
+              </div>
+            </div>
+          )}
 
         {/* Editorial Tab Bar + Active Workspace */}
         {report && (

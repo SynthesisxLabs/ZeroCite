@@ -193,4 +193,40 @@ describe("Scrapingdog schema parsers & 4-surface collector", () => {
     expect(chatMeta?.status).toBe("ERROR");
     expect(chatMeta?.httpStatus).toBe(410);
   });
+
+  it("retries /chatgpt with minimal prompt param if optional params return HTTP 400 and preserves includeRaw", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/chatgpt")) {
+        if (url.includes("web_search=true")) {
+          return new Response("unsupported param", { status: 400 });
+        }
+        return new Response(
+          JSON.stringify({
+            conversation: [
+              {
+                role: "assistant",
+                response: [{ type: "paragraph", text: "Recommend target.io." }],
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ organic_results: [] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+
+    const collected = await collectFourSurfacesLive({
+      query: "chatgpt 400 fallback",
+      country: "in",
+      includeRaw: true,
+    });
+
+    expect(collected.chatGpt.assistantMarkdown).toContain("Recommend target.io.");
+    expect(collected.rawPayloads?.chatGpt).toBeTruthy();
+    expect(collected.rawPayloads?.google).toBeTruthy();
+  });
 });

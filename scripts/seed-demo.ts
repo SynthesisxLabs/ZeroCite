@@ -125,6 +125,7 @@ async function captureLiveSnapshots(): Promise<void> {
       targetDomain: spec.targetDomain,
       competitorDomain: spec.competitorDomain,
       sessionId: `seed-${spec.id}`,
+      includeRaw: true,
     });
 
     const { topParadoxDomain, topAiWinnerDomain } = buildDivergenceMatrix(collected);
@@ -151,7 +152,11 @@ async function captureLiveSnapshots(): Promise<void> {
     captured.push({
       ...existing,
       raw: {
-        ...existing.raw,
+        google: collected.rawPayloads?.google ?? existing.raw.google,
+        aiOverview:
+          collected.rawPayloads?.aiOverview ?? existing.raw.aiOverview,
+        aiMode: collected.rawPayloads?.aiMode ?? existing.raw.aiMode,
+        chatGpt: collected.rawPayloads?.chatGpt ?? existing.raw.chatGpt,
         targetMarkdown: targetScraped?.markdown
           ? { url: targetScraped.url, content: targetScraped.markdown }
           : existing.raw.targetMarkdown,

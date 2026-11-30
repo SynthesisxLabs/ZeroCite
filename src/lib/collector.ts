@@ -25,6 +25,12 @@ export interface CollectedFourSurfaces {
   aiMode: ParsedAiSurface;
   chatGpt: ParsedChatGpt;
   surfacesMeta: SurfaceExecutionMeta[];
+  rawPayloads?: {
+    google: unknown;
+    aiOverview: unknown;
+    aiMode: unknown;
+    chatGpt: unknown;
+  };
 }
 
 export interface ScrapedPageResult {
@@ -54,6 +60,7 @@ export async function collectFourSurfacesLive(options: {
   competitorDomain?: string;
   sessionId?: string;
   bypassCache?: boolean;
+  includeRaw?: boolean;
 }): Promise<CollectedFourSurfaces> {
   const locale = resolveCountryConfig(options.country);
   const query = options.query.trim();
@@ -62,7 +69,7 @@ export async function collectFourSurfacesLive(options: {
   const surfacesMeta: SurfaceExecutionMeta[] = [];
 
   // Run primary search, AI Mode, and ChatGPT concurrently (capped at max 3 by client semaphore).
-  const [googleRes, aiModeRes, chatGptRes] = await Promise.all([
+  const [googleRes, aiModeRes, initialChatGptRes] = await Promise.all([
     callScrapingdog({
       endpoint: "/google",
       params: {
@@ -96,6 +103,17 @@ export async function collectFourSurfacesLive(options: {
     }),
   ]);
 
+  // Graceful fallback if optional `/chatgpt` params return HTTP 400.
+  const chatGptRes =
+    !initialChatGptRes.ok && initialChatGptRes.status === 400
+      ? await callScrapingdog({
+          endpoint: "/chatgpt",
+          params: { prompt: query },
+          sessionId: options.sessionId,
+          bypassCache: options.bypassCache,
+        })
+      : initialChatGptRes;
+
   surfacesMeta.push({
     surface: "google",
     endpoint: "/google",
@@ -119,6 +137,7 @@ export async function collectFourSurfacesLive(options: {
 
   // Resolve `/google/ai_overview` immediately in the same request turn (<2 min TTL!).
   let aiOverview: ParsedAiSurface = EMPTY_AI_SURFACE;
+  let rawAiOverview: unknown = null;
   if (parsedGoogle.inlineAiOverview) {
     aiOverview = parsedGoogle.inlineAiOverview;
     surfacesMeta.push({
@@ -145,6 +164,7 @@ export async function collectFourSurfacesLive(options: {
       bypassCache: options.bypassCache,
     });
 
+    rawAiOverview = aioRes.ok ? aioRes.data : null;
     aiOverview = aioRes.ok ? parseAiOverview(aioRes.data) : EMPTY_AI_SURFACE;
     surfacesMeta.push({
       surface: "ai_overview",
@@ -242,6 +262,16 @@ export async function collectFourSurfacesLive(options: {
     aiMode,
     chatGpt,
     surfacesMeta,
+    ...(options.includeRaw
+      ? {
+          rawPayloads: {
+            google: googleRes.data,
+            aiOverview: rawAiOverview,
+            aiMode: aiModeRes.data,
+            chatGpt: chatGptRes.data,
+          },
+        }
+      : {}),
   };
 }
 
