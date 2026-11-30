@@ -112,6 +112,7 @@ export async function executeAuditPipeline(
       competitorDomain: input.competitorDomain,
       sessionId,
       bypassCache: input.forceRefresh,
+      includeRaw: true,
     });
 
     const coreSurfaces = collected.surfacesMeta.filter(
@@ -250,6 +251,28 @@ export async function executeAuditPipeline(
     aiOverviewAnswer: collected.aiOverview.answerText,
     aiModeAnswer: collected.aiMode.answerText,
     chatGptAnswer: collected.chatGpt.assistantMarkdown,
+    preview: {
+      organicResults: collected.google.organicResults.slice(0, 10),
+      aiOverviewRefs: collected.aiOverview.references,
+      aiModeRefs: collected.aiMode.references,
+      chatGptMatches: collected.chatGpt.mentions.map((m) => ({
+        domain: m.domain,
+        matchType: m.matchedBy,
+        matchedTerm: m.matchedTerm,
+      })),
+    },
+    rawPayloads: {
+      google: collected.rawPayloads?.google ?? null,
+      aiOverview: collected.rawPayloads?.aiOverview ?? null,
+      aiMode: collected.rawPayloads?.aiMode ?? null,
+      chatGpt: collected.rawPayloads?.chatGpt ?? null,
+      targetMarkdown: targetMarkdownData
+        ? { url: targetMarkdownData.url, content: targetMarkdownData.content }
+        : null,
+      winnerMarkdown: winnerMarkdownData
+        ? { url: winnerMarkdownData.url, content: winnerMarkdownData.content }
+        : null,
+    },
     passageDiff,
     surfacesMeta,
     totalEstimatedCredits,

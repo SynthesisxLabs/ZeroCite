@@ -171,6 +171,48 @@ export interface PassageDiffResult {
   jsonLdPatch: string;
   jsonLdType: "Product" | "FAQPage";
   jsonLdNote: string;
+  agentPrompt: string;
+}
+
+export interface PreviewSurfaceData {
+  organicResults: Array<{
+    rank: number;
+    title: string;
+    link: string;
+    displayedLink?: string;
+    snippet: string;
+    domain: string;
+  }>;
+  aiOverviewRefs: Array<{
+    index: number;
+    title: string;
+    link: string;
+    source: string;
+    snippet?: string;
+    domain: string;
+  }>;
+  aiModeRefs: Array<{
+    index: number;
+    title: string;
+    link: string;
+    source: string;
+    snippet?: string;
+    domain: string;
+  }>;
+  chatGptMatches: Array<{
+    domain: string;
+    matchType: "url" | "brand";
+    matchedTerm: string;
+  }>;
+}
+
+export interface RawSurfacePayloads {
+  google?: unknown;
+  aiOverview?: unknown;
+  aiMode?: unknown;
+  chatGpt?: unknown;
+  targetMarkdown?: { url: string; content: string } | null;
+  winnerMarkdown?: { url: string; content: string } | null;
 }
 
 export interface AuditReportPayload {
@@ -192,6 +234,8 @@ export interface AuditReportPayload {
   aiOverviewAnswer: string;
   aiModeAnswer: string;
   chatGptAnswer: string;
+  preview: PreviewSurfaceData;
+  rawPayloads?: RawSurfacePayloads;
   passageDiff: PassageDiffResult;
   surfacesMeta: SurfaceExecutionMeta[];
   totalEstimatedCredits: number;

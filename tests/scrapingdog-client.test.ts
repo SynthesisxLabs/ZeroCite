@@ -156,4 +156,38 @@ describe("Scrapingdog client, Supabase cache store, and security guards", () => 
     expect(res.status).toBe(200);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
+
+  it("never caches empty /chatgpt HTTP 200 responses", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ conversation: [], markdown: "" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            conversation: [{ role: "assistant", message: "Recovered answer" }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      );
+
+    const first = await callScrapingdog({
+      endpoint: "/chatgpt",
+      params: { prompt: "empty-chatgpt-guard" },
+    });
+    expect(first.ok).toBe(true);
+    expect(first.cacheHit).toBe(false);
+
+    const second = await callScrapingdog({
+      endpoint: "/chatgpt",
+      params: { prompt: "empty-chatgpt-guard" },
+    });
+    expect(second.ok).toBe(true);
+    expect(second.cacheHit).toBe(false);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
 });

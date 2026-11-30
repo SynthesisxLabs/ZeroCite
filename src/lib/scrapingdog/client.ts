@@ -311,7 +311,22 @@ export async function callScrapingdog<T = unknown>(
           const bodyText = await res.text();
           const latencyMs = Date.now() - startedAt;
 
-          if (canUseCache) {
+          const shouldParseJson =
+            !options.expectText &&
+            (contentType.includes("json") ||
+              bodyText.trimStart().startsWith("{") ||
+              bodyText.trimStart().startsWith("["));
+
+          let parsed: T | null = null;
+          if (shouldParseJson) {
+            try {
+              parsed = JSON.parse(bodyText) as T;
+            } catch {
+              parsed = null;
+            }
+          }
+
+          if (canUseCache && isCacheablePayload(options.endpoint, bodyText, parsed)) {
             await setCachedEntry({
               cache_key: cacheKey,
               endpoint: options.endpoint,
@@ -335,21 +350,6 @@ export async function callScrapingdog<T = unknown>(
               status_code: 200,
               created_at: Date.now(),
             });
-          }
-
-          const shouldParseJson =
-            !options.expectText &&
-            (contentType.includes("json") ||
-              bodyText.trimStart().startsWith("{") ||
-              bodyText.trimStart().startsWith("["));
-
-          let parsed: T | null = null;
-          if (shouldParseJson) {
-            try {
-              parsed = JSON.parse(bodyText) as T;
-            } catch {
-              parsed = null;
-            }
           }
 
           return {
@@ -508,4 +508,30 @@ export async function fetchAccountTelemetry(
   };
 
   return sanitized;
+}
+
+function isCacheablePayload(
+  endpoint: ScrapingdogEndpoint,
+  bodyText: string,
+  parsed: unknown,
+): boolean {
+  if (endpoint === "/chatgpt" && parsed && typeof parsed === "object") {
+    const obj = parsed as Record<string, unknown>;
+    const conv = Array.isArray(obj.conversation) ? obj.conversation : [];
+    const md = typeof obj.markdown === "string" ? obj.markdown.trim() : "";
+    if (conv.length === 0 && !md) {
+      return false;
+    }
+  }
+  if (endpoint === "/scrape" && bodyText.trimStart().startsWith("{")) {
+    try {
+      const errObj = JSON.parse(bodyText) as Record<string, unknown>;
+      if (typeof errObj.message === "string" && errObj.Tryurl) {
+        return false;
+      }
+    } catch {
+      // Ignore parse failure for non-JSON markdown
+    }
+  }
+  return true;
 }
