@@ -141,6 +141,54 @@ export function buildPassageDiffAndPatches(options: {
       "LLM / GEO Machine-Readability Markup: Google deprecated standard SERP FAQPage rich snippets for commercial sites, while clean schema.org Q&A remains high-clarity structure for AI engine crawlers.";
   }
 
+  const jsonLdPatch = JSON.stringify(jsonLdObject, null, 2);
+  const missingLabels =
+    targetPage?.signals
+      .filter((s) => !s.passed)
+      .map((s) => `${s.label} (${s.recommendation})`) ?? [];
+
+  const targetUrlLabel = targetPage?.url || `https://${brandName}/`;
+  const winnerUrlLabel = winnerPage?.url || "N/A";
+  const paaListText =
+    topPaa.length > 0
+      ? topPaa.map((q) => `- ${q.question}`).join("\n")
+      : "- Add 2+ buyer FAQ headings directly answering pricing & SLA tradeoffs.";
+
+  const agentPrompt = [
+    `# GEO Citation Fix Task for ${brandName}`,
+    ``,
+    `Update the page at \`${targetUrlLabel}\` to close a **${targetScore}/6 -> 6/6** AI-search citation gap for the query: **"${collected.query}"** (${locale.country.toUpperCase()}).`,
+    ``,
+    `## Context & Benchmark`,
+    `- **Target URL:** ${targetUrlLabel} (Current GEO score: ${targetScore}/6)`,
+    `- **AI-Cited Winner Benchmark:** ${winnerUrlLabel} (Score: ${winnerScore}/6)`,
+    `- **Missing Signals to Fix:**`,
+    missingLabels.length > 0
+      ? missingLabels.map((m) => `  - ${m}`).join("\n")
+      : `  - Reinforce existing 6/6 signals with 2026 freshness & primary citations.`,
+    ``,
+    `## Uncovered Buyer Questions (from Google peopleAlsoAsk)`,
+    paaListText,
+    ``,
+    `## Instructions for Coding Agent (Cursor / Claude Code)`,
+    `1. Locate the template, MDX/Markdown file, or CMS component rendering \`${targetUrlLabel}\`.`,
+    `2. Add the **Direct-Answer Lead**, **Comparison Table**, and **PAA Q&A headings** below near the top of the main article body (within the opening 180 words for the summary lead).`,
+    `3. Inject the **Schema.org \`${jsonLdType}\` JSON-LD** inside a \`<script type="application/ld+json">\` tag in the page \`<head>\` or Next.js metadata/layout.`,
+    `4. Keep existing brand voice intact and verify all prices/SLAs match official 2026 documentation.`,
+    ``,
+    `## 1. Markdown / Content Patch`,
+    "```markdown",
+    markdownPatch,
+    "```",
+    ``,
+    `## 2. Schema.org ${jsonLdType} JSON-LD`,
+    "```html",
+    `<script type="application/ld+json">`,
+    jsonLdPatch,
+    `</script>`,
+    "```",
+  ].join("\n");
+
   return {
     targetPage,
     winnerPage,
@@ -148,8 +196,9 @@ export function buildPassageDiffAndPatches(options: {
     simulatedAfterScore: 6,
     missingSignalsForTarget: missingSignals,
     markdownPatch,
-    jsonLdPatch: JSON.stringify(jsonLdObject, null, 2),
+    jsonLdPatch,
     jsonLdType,
     jsonLdNote,
+    agentPrompt,
   };
 }

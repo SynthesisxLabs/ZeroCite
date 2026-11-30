@@ -1,47 +1,43 @@
-import { CiteDiffWorkbench } from "@/components/CiteDiffWorkbench";
-import { getRecentTelemetry } from "@/lib/db";
-import { executeAuditPipeline } from "@/lib/geo";
-import { fetchAccountTelemetry } from "@/lib/scrapingdog";
+import { AudienceGrid } from "@/components/landing/audience-grid";
+import { BeforeAfterShowcase } from "@/components/landing/before-after-showcase";
+import { CapabilitiesSection } from "@/components/landing/capabilities-section";
+import { FaqSection } from "@/components/landing/faq-section";
+import { GeoBenchmarks } from "@/components/landing/geo-benchmarks";
+import { HeroSection } from "@/components/landing/hero-section";
+import { LandingFooter } from "@/components/landing/landing-footer";
+import { LandingNavbar } from "@/components/landing/landing-navbar";
+import { PixelDivider } from "@/components/landing/pixel-divider";
+import { PricingSection } from "@/components/landing/pricing-section";
 
-export const dynamic = "force-dynamic";
-
-export default async function HomePage() {
-  const [auditOutcome, initialAccount] = await Promise.all([
-    executeAuditPipeline({
-      query: "best payment gateway for Indian startups",
-      targetDomain: "razorpay.com",
-      competitorDomain: "cashfree.com",
-      country: "in",
-      mode: "cached",
-    }),
-    fetchAccountTelemetry(),
-  ]);
-
-  let initialLogs: Array<{
-    id: number;
-    endpoint: string;
-    cache_hit: number;
-    estimated_credits: number;
-    latency_ms: number;
-    status_code: number;
-    created_at: number;
-  }> = [];
-  let initialSavedCredits = 0;
-
-  try {
-    const telemetry = getRecentTelemetry(30);
-    initialLogs = telemetry.logs;
-    initialSavedCredits = telemetry.totalCreditsSavedByCache;
-  } catch {
-    initialLogs = [];
-  }
-
+export default function HomePage() {
   return (
-    <CiteDiffWorkbench
-      initialReport={auditOutcome.ok ? auditOutcome.report : null}
-      initialAccount={initialAccount}
-      initialLogs={initialLogs}
-      initialSavedCredits={initialSavedCredits}
-    />
+    <main className="min-h-screen overflow-x-hidden bg-[#f8f4ee] text-[#1a0e08]">
+      <LandingNavbar />
+
+      {/* Exact tasteskill.dev atmospheric horizon gradient + solar glow + film grain */}
+      <section className="tasteskill-hero-top flex min-h-screen flex-col justify-between">
+        <div className="tasteskill-hero-glow" aria-hidden="true">
+          <div className="tasteskill-hero-sun">
+            <div className="tasteskill-hero-sun-core" />
+          </div>
+        </div>
+
+        <HeroSection />
+      </section>
+
+      {/* Cream (#F8F4EE) paper + grain transition */}
+      <div className="paper-grain-surface">
+        <div className="paper-grain-overlay" aria-hidden="true" />
+        <GeoBenchmarks />
+        <PixelDivider />
+      </div>
+
+      <CapabilitiesSection />
+      <BeforeAfterShowcase />
+      <AudienceGrid />
+      <PricingSection />
+      <FaqSection />
+      <LandingFooter />
+    </main>
   );
 }

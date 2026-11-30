@@ -103,16 +103,22 @@ export async function collectFourSurfacesLive(options: {
     }),
   ]);
 
-  // Graceful fallback if optional `/chatgpt` params return HTTP 400.
-  const chatGptRes =
-    !initialChatGptRes.ok && initialChatGptRes.status === 400
-      ? await callScrapingdog({
-          endpoint: "/chatgpt",
-          params: { prompt: query },
-          sessionId: options.sessionId,
-          bypassCache: options.bypassCache,
-        })
-      : initialChatGptRes;
+  // Graceful fallback if optional `/chatgpt` params return HTTP 400 or an empty conversation[].
+  const initialChatGptParsed = initialChatGptRes.ok
+    ? parseChatGpt(initialChatGptRes.data, [])
+    : null;
+  const shouldRetryChatGpt =
+    (!initialChatGptRes.ok && initialChatGptRes.status === 400) ||
+    (initialChatGptRes.ok && !initialChatGptParsed?.assistantMarkdown);
+
+  const chatGptRes = shouldRetryChatGpt
+    ? await callScrapingdog({
+        endpoint: "/chatgpt",
+        params: { prompt: query },
+        sessionId: options.sessionId,
+        bypassCache: options.bypassCache,
+      })
+    : initialChatGptRes;
 
   surfacesMeta.push({
     surface: "google",
@@ -249,7 +255,11 @@ export async function collectFourSurfacesLive(options: {
     cacheHit: chatGptRes.cacheHit,
     estimatedCredits: chatGptRes.estimatedCredits,
     latencyMs: chatGptRes.latencyMs,
-    note: chatGptRes.error,
+    note:
+      chatGptRes.error ??
+      (chatGptRes.ok && !chatGpt.assistantMarkdown
+        ? "Upstream /chatgpt returned HTTP 200 with an empty conversation[]."
+        : undefined),
   });
 
   return {
@@ -275,6 +285,26 @@ export async function collectFourSurfacesLive(options: {
   };
 }
 
+function unwrapGoogleRedirectUrl(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (
+      parsed.hostname.includes("google.") &&
+      parsed.pathname === "/url"
+    ) {
+      const target =
+        parsed.searchParams.get("q") ?? parsed.searchParams.get("url");
+      if (target && /^https?:\/\//i.test(target)) {
+        return target;
+      }
+      return null;
+    }
+    return rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
 /**
  * Scrapes clean Markdown for up to 2 URLs using `dynamic=false` (1 credit),
  * escalating once to `dynamic=true` (5 credits) only when static Markdown < 400 chars.
@@ -285,11 +315,31 @@ export async function scrapeMarkdownPageWithFallback(options: {
   sessionId?: string;
   bypassCache?: boolean;
 }): Promise<ScrapedPageResult | null> {
-  const cleanUrl = options.url.trim();
-  if (!cleanUrl) return null;
+  const rawTrimmed = options.url.trim();
+  if (!rawTrimmed) return null;
 
   const surface: SurfaceExecutionMeta["surface"] =
     options.role === "target" ? "scrape_target" : "scrape_winner";
+
+  const cleanUrl = unwrapGoogleRedirectUrl(rawTrimmed);
+  if (!cleanUrl) {
+    return {
+      url: rawTrimmed,
+      domain: normalizeDomain(rawTrimmed),
+      markdown: "",
+      scrapeMode: "static",
+      meta: {
+        surface,
+        endpoint: "/scrape?dynamic=false",
+        status: "SKIPPED",
+        httpStatus: 204,
+        cacheHit: false,
+        estimatedCredits: 0,
+        latencyMs: 0,
+        note: "Skipped opaque google.com/url redirect link.",
+      },
+    };
+  }
 
   const staticRes = await callScrapingdog({
     endpoint: "/scrape",

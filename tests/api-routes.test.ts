@@ -75,11 +75,16 @@ describe("Next.js App Router API routes (/api/account, /api/telemetry, /api/audi
     const json = (await res.json()) as {
       totalEstimatedCredits: number;
       topParadoxDomain: { domain: string } | null;
-      passageDiff: { simulatedAfterScore: number };
+      passageDiff: { simulatedAfterScore: number; agentPrompt: string };
+      preview: { organicResults: unknown[]; aiModeRefs: unknown[] };
+      rawPayloads?: { google?: unknown };
     };
     expect(json.totalEstimatedCredits).toBe(0);
     expect(json.topParadoxDomain?.domain).toBe("razorpay.com");
     expect(json.passageDiff.simulatedAfterScore).toBe(6);
+    expect(json.passageDiff.agentPrompt).toContain("Cursor / Claude Code");
+    expect(json.preview.organicResults.length).toBeGreaterThan(0);
+    expect(json.rawPayloads?.google).toBeTruthy();
   });
 
   it("POST /api/audit returns clean 401 notice when Live Run is clicked without SCRAPINGDOG_API_KEY", async () => {

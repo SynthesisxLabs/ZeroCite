@@ -1,10 +1,23 @@
 import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "ZeroCite — Open-Source GEO Citation Debugger",
   description:
-    "Diagnose why #1 Google organic pages lose AI citations in Google AI Overviews, Google AI Mode, and ChatGPT — and generate structural Markdown + JSON-LD fixes.",
+    "Diagnose why #1 Google organic pages lose AI citations in Google AI Overviews, Google AI Mode, and ChatGPT — and generate structural Markdown, JSON-LD, and Agent fixes.",
 };
 
 export default function RootLayout({
@@ -13,8 +26,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body className="min-h-screen bg-[#fafafa] text-[#18181b] antialiased">
+        {children}
+      </body>
     </html>
   );
 }

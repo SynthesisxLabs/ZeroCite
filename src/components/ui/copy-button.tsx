@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, AlertCircle } from "lucide-react";
+import { AlertCircle, Check, Copy } from "lucide-react";
 
 interface CopyButtonProps {
   text: string;
   label: string;
   ariaLabel?: string;
   className?: string;
+  variant?: "default" | "dark";
 }
 
 function legacyExecCopy(value: string): boolean {
@@ -30,6 +31,7 @@ export function CopyButton({
   label,
   ariaLabel,
   className = "",
+  variant = "default",
 }: CopyButtonProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [announcement, setAnnouncement] = useState("");
@@ -65,20 +67,26 @@ export function CopyButton({
     }, 2200);
   }
 
+  const baseStyles =
+    variant === "dark"
+      ? "border-slate-700 bg-slate-800/90 text-slate-100 hover:border-slate-500 hover:bg-slate-800"
+      : "border-[#e4e4e7] bg-white text-[#18181b] hover:border-zinc-300 hover:bg-[#f4f4f5]";
+
   return (
     <span className="inline-flex items-center gap-2">
       <button
         type="button"
         onClick={handleCopy}
+        disabled={!text}
         aria-label={ariaLabel}
-        className={`inline-flex min-h-[36px] min-w-[36px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-800 shadow-xs transition hover:border-stone-400 hover:bg-stone-50 active:translate-y-px ${className}`}
+        className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition duration-150 active:translate-y-px disabled:opacity-50 ${baseStyles} ${className}`}
       >
         {status === "copied" ? (
-          <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+          <Check className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
         ) : status === "failed" ? (
-          <AlertCircle className="h-3.5 w-3.5 text-rose-600" aria-hidden="true" />
+          <AlertCircle className="h-3.5 w-3.5 text-[#be123c]" aria-hidden="true" />
         ) : (
-          <Copy className="h-3.5 w-3.5 text-stone-500" aria-hidden="true" />
+          <Copy className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
         )}
         <span>
           {status === "copied"
@@ -90,12 +98,12 @@ export function CopyButton({
       </button>
       <span
         role="status"
-        className={`text-xs font-medium ${
+        className={`text-xs font-medium transition-opacity duration-150 ${
           status === "copied"
-            ? "text-emerald-700 opacity-100"
+            ? "text-[#047857] opacity-100"
             : status === "failed"
-              ? "text-rose-700 opacity-100"
-              : "pointer-events-none opacity-0"
+              ? "text-[#be123c] opacity-100"
+              : "pointer-events-none sr-only opacity-0"
         }`}
       >
         {announcement}
