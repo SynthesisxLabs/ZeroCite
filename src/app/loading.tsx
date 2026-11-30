@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-[#fafafa]" aria-busy="true" aria-label="Loading CiteDiff">
+    <div className="min-h-screen bg-[#fafafa]" aria-busy="true" aria-label="Loading ZeroCite">
       <div className="border-b border-[#e4e4e7] bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="h-6 w-36 animate-pulse rounded bg-[#f4f4f5]" />

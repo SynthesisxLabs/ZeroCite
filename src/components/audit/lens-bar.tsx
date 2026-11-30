@@ -122,7 +122,7 @@ export function LensBar({
   function handleExportMarkdown() {
     if (!report) return;
     downloadTextFile(
-      `citediff-${getSlug()}.md`,
+      `zerocite-${getSlug()}.md`,
       report.exportedMarkdown,
       "text/markdown;charset=utf-8",
     );
@@ -134,7 +134,7 @@ export function LensBar({
     const { rawPayloads: _omitRaw, ...structuredReport } = report;
     void _omitRaw;
     downloadTextFile(
-      `citediff-${getSlug()}.json`,
+      `zerocite-${getSlug()}.json`,
       JSON.stringify(structuredReport, null, 2),
       "application/json;charset=utf-8",
     );

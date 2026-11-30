@@ -54,7 +54,7 @@ export function CiteDiffWorkbench({
             </div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-semibold tracking-tight text-[#18181b]">
-                CiteDiff
+                ZeroCite
               </h1>
               <span className="hidden rounded-md border border-[#e4e4e7] bg-[#fafafa] px-2 py-0.5 text-[11px] font-medium text-[#52525b] sm:inline-block">
                 Open-Source GEO Citation Debugger
@@ -95,7 +95,7 @@ export function CiteDiffWorkbench({
         {wb.report && (
           <div className="hidden border-b border-[#e4e4e7] pb-3 print:block">
             <h1 className="text-lg font-semibold text-[#18181b]">
-              CiteDiff GEO Audit Report — &ldquo;{wb.report.query}&rdquo;
+              ZeroCite GEO Audit Report — &ldquo;{wb.report.query}&rdquo;
             </h1>
             <p className="mt-0.5 font-mono text-xs text-[#52525b]">
               Region: {wb.report.country.toUpperCase()} · Target:{" "}
