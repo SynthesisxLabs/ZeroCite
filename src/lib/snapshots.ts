@@ -163,5 +163,11 @@ export function hydrateSnapshotIntoCollected(
     aiMode,
     chatGpt,
     surfacesMeta,
+    rawPayloads: {
+      google: snapshot.raw.google,
+      aiOverview: snapshot.raw.aiOverview,
+      aiMode: snapshot.raw.aiMode,
+      chatGpt: snapshot.raw.chatGpt,
+    },
   };
 }

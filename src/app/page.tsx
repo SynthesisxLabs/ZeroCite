@@ -1,4 +1,4 @@
-import { CiteDiffWorkbench } from "@/components/CiteDiffWorkbench";
+import { CiteDiffWorkbench } from "@/components/audit/cite-diff-workbench";
 import { getRecentTelemetry } from "@/lib/db";
 import { executeAuditPipeline } from "@/lib/geo";
 import { fetchAccountTelemetry } from "@/lib/scrapingdog";
