@@ -1,11 +1,11 @@
-# Research & Development (R&D) Technical Dossier: CiteDiff
+# Research & Development (R&D) Technical Dossier: ZeroCite
 
-> **Purpose:** Primary-source technical validation, scoring calibration, API failure-mode analysis, cloud architecture research, and competitive field synthesis driving CiteDiff's architecture.  
+> **Purpose:** Primary-source technical validation, scoring calibration, API failure-mode analysis, cloud architecture research, and competitive field synthesis driving ZeroCite's architecture.  
 > **Updated:** November 30, 2026 — V1 Cloud SaaS Expansion
 
 ---
 
-## 1. Empirical GEO Research Backing CiteDiff's 6-Signal Model
+## 1. Empirical GEO Research Backing ZeroCite's 6-Signal Model
 
 ### 1.1 Foundational Academic Benchmark: Princeton / Georgia Tech / AllenAI (ACM KDD 2024)
 In *"GEO: Generative Engine Optimization"* (`arXiv:2311.09735`, Aggarwal et al., evaluated across **10,000 queries** on `GEO-bench`), researchers systematically tested content modifications against generative search engines:
@@ -36,7 +36,7 @@ In *"GEO: Generative Engine Optimization"* (`arXiv:2311.09735`, Aggarwal et al.,
 | Enterprise marketers executing GEO | **40.6% actively executing** | eMarketer 2025 |
 | Budget commitment timeline | **>54% planning in 3–6 month windows** | ConvertMate 2025 |
 
-**R&D Takeaway:** The 92% vs 40.6% gap = **51.4% of enterprise marketers who have intent but no tool** — CiteDiff's exact target. At `<₹0.60/audit`, CiteDiff makes GEO diagnostics accessible to Indian D2C, SaaS growth, and agency teams that can't justify `$295–$495/mo` US-priced competitors.
+**R&D Takeaway:** The 92% vs 40.6% gap = **51.4% of enterprise marketers who have intent but no tool** — ZeroCite's exact target. At `<₹0.60/audit`, ZeroCite makes GEO diagnostics accessible to Indian D2C, SaaS growth, and agency teams that can't justify `$295–$495/mo` US-priced competitors.
 
 ---
 
@@ -48,7 +48,7 @@ In *"GEO: Generative Engine Optimization"* (`arXiv:2311.09735`, Aggarwal et al.,
 | **B. `/scrape?dynamic=false&formats=markdown` + Local Deterministic Engine** | **`1 cr` per page (`2 cr` total)** | `< 10ms` local scoring | **100% deterministic**, Vitest-testable, returns raw plain-text Markdown (`res.text()`, not JSON) with zero external LLM key | **Selected** |
 
 * **Cost Reduction & `dynamic=false` Override:** Explicitly setting `dynamic=false` prevents `/scrape` from defaulting to headless Chrome (`5 cr`), achieving an **11x lower credit cost** vs AI extractors (`2 cr` vs `22 cr`) and keeping a full audit at **`~32–37` credits**.
-* **SPA Fallback Rule:** Because static HTML scraping (`1 cr`) misses client-rendered React/Angular sites, `CiteDiff` checks `markdown.trim().length < 400` and escalates once to `dynamic=true` (`5 cr`) only when needed.
+* **SPA Fallback Rule:** Because static HTML scraping (`1 cr`) misses client-rendered React/Angular sites, `ZeroCite` checks `markdown.trim().length < 400` and escalates once to `dynamic=true` (`5 cr`) only when needed.
 
 ---
 
@@ -76,7 +76,7 @@ Verified directly against `developers.google.com/search/docs/appearance/structur
    * **Product Snippet Minimum:** `name` + at least one of (`offers`, `aggregateRating`, `review`).
    * **Merchant Listing Strict Minimum:** `name`, `image`, and direct `Offer` (NOT `AggregateOffer`) containing `price` (`> 0`), `priceCurrency` (e.g., `"INR"`, `"USD"`), `availability` (`https://schema.org/InStock`), and `url`. Enhanced Merchant Listing rich results also recommend `shippingDetails` (`OfferShippingDetails`) and `hasMerchantReturnPolicy` (`MerchantReturnPolicy`).
    * **Nesting Rule for `AggregateRating`:** Requires `ratingValue` + (`ratingCount` or `reviewCount`). When nested inside `Product`, **omit `itemReviewed`** to avoid validation errors.
-3. **`FAQPage` Policy Nuance:** Google deprecated `FAQPage` rich snippets for most standard commercial SERPs, **however** valid `FAQPage` (`mainEntity[]` → `Question` → `acceptedAnswer.Answer`) remains clean machine-readable Q&A structure for LLM crawlers. CiteDiff explicitly labels `FAQPage` patches as **"LLM / GEO Machine-Readability Markup (not Google SERP Rich Snippets)"** for total honesty.
+3. **`FAQPage` Policy Nuance:** Google deprecated `FAQPage` rich snippets for most standard commercial SERPs, **however** valid `FAQPage` (`mainEntity[]` → `Question` → `acceptedAnswer.Answer`) remains clean machine-readable Q&A structure for LLM crawlers. ZeroCite explicitly labels `FAQPage` patches as **"LLM / GEO Machine-Readability Markup (not Google SERP Rich Snippets)"** for total honesty.
 
 ---
 
@@ -85,7 +85,7 @@ Verified directly against `developers.google.com/search/docs/appearance/structur
 Verified against `https://www.scrapingdog.com/documentation/`:
 
 ### 5.1 Upstream Timeout & HTTP Error Handling Matrix
-| Status | Meaning (Verified Docs) | CiteDiff Client Behavior |
+| Status | Meaning (Verified Docs) | ZeroCite Client Behavior |
 |---|---|---|
 | `200` | Success — data returned | Persist in Supabase `cache_entries`; log credits in `credit_audit_log`. |
 | `202` | Accepted & queued for processing | Poll/retry cleanly with bounded backoff; do not cache incomplete body. |
@@ -113,7 +113,7 @@ Verified against `https://www.scrapingdog.com/documentation/`:
 Verified against `vercel.com/docs` and `vercel.com/kb` (2025):
 
 ### 6.1 Bundle Size Limits
-| Constraint | Vercel Limit | CiteDiff Impact |
+| Constraint | Vercel Limit | ZeroCite Impact |
 |---|---|---|
 | Serverless function (uncompressed) | **250 MB max** | `better-sqlite3` (.node binary) + `puppeteer` (~280 MB) **both exceed this** |
 | Large Functions (`VERCEL_SUPPORT_LARGE_FUNCTIONS=1`) | Up to 5 GB (Fluid compute, Enterprise) | Not needed if PDF is client-side |
@@ -171,8 +171,8 @@ Verified against `supabase.com/docs` and **Supabase MCP inspection** (this sessi
 * `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable `sb_publishable_...`) — safe for browser SDK; respects Row Level Security policies.
 * `SUPABASE_SERVICE_ROLE_KEY` (secret `sb_secret_...`) — **bypasses RLS**; must NEVER be `NEXT_PUBLIC_*`; server-only; never committed to git.
 
-### 7.4 Planned CiteDiff Supabase DDL (Phase 2 Blueprint)
-See `supabase/migrations/0001_init_citediff.sql` for full DDL. Tables:
+### 7.4 Planned ZeroCite Supabase DDL (Phase 2 Blueprint)
+See `supabase/migrations/0001_init_zerocite.sql` for full DDL. Tables:
 * **`cache_entries`** — `(id, cache_key TEXT UNIQUE, endpoint TEXT, response JSONB, credits_used INT, created_at, expires_at)`
 * **`credit_audit_log`** — `(id, endpoint TEXT, cache_hit BOOL, credits_used INT, latency_ms INT, status INT, created_at)`
 * **`audit_runs`** — `(id, user_id UUID, query TEXT, target_domain TEXT, competitor_domain TEXT, country TEXT, result JSONB, signal_score INT, created_at)`
@@ -224,7 +224,7 @@ const event = JSON.parse(rawBody); // ← parse AFTER verification
 | `payment_link.cancelled` | Mark order cancelled; optionally notify user |
 | `payment_link.expired` | Mark order expired; optionally prompt re-checkout |
 
-### 8.4 CiteDiff Unit Economics
+### 8.4 ZeroCite Unit Economics
 | Plan | Price | Credits/month | Audits/month (est.) | Cost per audit |
 |---|---|---|---|---|
 | Free | ₹0 | 5 cached demo audits | 5 (offline cache only) | ₹0 |
@@ -238,10 +238,10 @@ const event = JSON.parse(rawBody); // ← parse AFTER verification
 ## 9. Agent-to-Agent Prompt & MCP Handoff Research (Phase 2)
 
 ### 9.1 Cursor `.mdc` Rule Format
-Cursor uses `.cursor/rules/*.mdc` files (or legacy `.cursorrules`) as project-scoped agent instructions. CiteDiff's Agent Handoff Generator will produce:
+Cursor uses `.cursor/rules/*.mdc` files (or legacy `.cursorrules`) as project-scoped agent instructions. ZeroCite's Agent Handoff Generator will produce:
 ```markdown
 ---
-description: CiteDiff GEO Gap Fix — {query}
+description: ZeroCite GEO Gap Fix — {query}
 globs: **/*.md, **/*.json
 alwaysApply: false
 ---
@@ -255,13 +255,13 @@ Missing Signals: {missingSignals}
 ```
 
 ### 9.2 Claude Code Project Instructions Format
-Claude Code projects support a `claude.md` / `CLAUDE.md` project context file and a system prompt override. CiteDiff exports a **copy-to-clipboard block** in `CLAUDE.md`-compatible Markdown format.
+Claude Code projects support a `claude.md` / `CLAUDE.md` project context file and a system prompt override. ZeroCite exports a **copy-to-clipboard block** in `CLAUDE.md`-compatible Markdown format.
 
 ### 9.3 MCP JSON Payload Format
-For agents using CiteDiff as an MCP server (future `/mcp/audit` endpoint):
+For agents using ZeroCite as an MCP server (future `/mcp/audit` endpoint):
 ```json
 {
-  "tool": "citediff_audit",
+  "tool": "zerocite_audit",
   "inputs": {
     "query": "best payment gateway for Indian startups",
     "targetDomain": "razorpay.com",
@@ -282,7 +282,7 @@ For agents using CiteDiff as an MCP server (future `/mcp/audit` endpoint):
 ## 10. Competitive Hackathon Field Insights (`75` Normalized Teams / `163` Registrants)
 
 Analysis of the event registration sheet (`Nov 29, 2026`) confirmed:
-* **`L0QIX` (`CiteDiff`) holds 100% exclusive GEO AI-search debugging whitespace** across all `75` teams.
+* **`L0QIX` (`ZeroCite`) holds 100% exclusive GEO AI-search debugging whitespace** across all `75` teams.
 * **28 teams (`37.3%`)** pitched off-track/non-scraping apps; **17 teams (`22.7%`)** crowded into generic "market/trend/competitor radar" wrappers; only **8 teams (`10.7%`)** explicitly referenced Scrapingdog.
 * **Three targeted prototype upgrades derived directly from the strongest adjacent entrants:**
   1. **Product Visibility Strip** (neutralizes `Synaptic`'s `Cherry` AI-shopping thesis using `ai_mode.shopping_results` + `inline_shopping`).

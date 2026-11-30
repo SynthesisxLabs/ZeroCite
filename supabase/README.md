@@ -1,12 +1,12 @@
 # Supabase Migrations
 
-This folder contains CiteDiff's Supabase SQL migration files.
+This folder contains ZeroCite's Supabase SQL migration files.
 
 ## Migration Files
 
 | File | Description |
 |---|---|
-| `0001_init_citediff.sql` | Initial schema: `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions` |
+| `0001_init_zerocite.sql` | Initial schema: `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions` |
 
 ## Connected Project (MCP-Verified)
 

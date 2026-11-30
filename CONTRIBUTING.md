@@ -1,6 +1,6 @@
-# Contributing to CiteDiff
+# Contributing to ZeroCite
 
-Thank you for contributing to **CiteDiff** (`SynthesisxLabs/CiteDiff`).
+Thank you for contributing to **ZeroCite** (`SynthesisxLabs/CiteDiff`).
 
 ## Workflow
 1. Fork or branch cleanly from `main` (`feat/<topic>`, `fix/<topic>`, `docs/<topic>`).

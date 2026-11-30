@@ -1,11 +1,11 @@
-# CiteDiff — Open-Source GEO Citation Debugger & AI-Search Attribution Workbench
+# ZeroCite — Open-Source GEO Citation Debugger & AI-Search Attribution Workbench
 
 > Built for the **Build With Web Data Hackathon** (JECRC University × Scrapingdog × TechEve · Nov 30 – Dec 1, 2026)  
 > **Track:** Search & Market Insights · **Team:** `L0QIX` · **License:** MIT
 
-**CiteDiff** solves a critical 2026 search visibility gap: **why pages ranking #1 organically on Google still receive zero citations inside Google AI Overviews, Google AI Mode, and ChatGPT**—and produces the exact structural Markdown + JSON-LD patch needed to flip the AI citation.
+**ZeroCite** solves a critical 2026 search visibility gap: **why pages ranking #1 organically on Google still receive zero citations inside Google AI Overviews, Google AI Mode, and ChatGPT**—and produces the exact structural Markdown + JSON-LD patch needed to flip the AI citation.
 
-Independent cross-engine GEO research (*Profound*, *Ahrefs*, *Josh Blyskal*, *5WPR AI Citation Index*) shows only **11.0%** of ChatGPT-cited domains overlap with Perplexity, Google AI Overview citations matching Google's organic Top 10 dropped from **76.1% (mid-2025) to ~38% (early 2026)**, and classic SEO metrics explain only **4%–7%** of AI citation variance. Traditional SEO rank checkers stop at blue links; **CiteDiff debugs AI passage attribution.**
+Independent cross-engine GEO research (*Profound*, *Ahrefs*, *Josh Blyskal*, *5WPR AI Citation Index*) shows only **11.0%** of ChatGPT-cited domains overlap with Perplexity, Google AI Overview citations matching Google's organic Top 10 dropped from **76.1% (mid-2025) to ~38% (early 2026)**, and classic SEO metrics explain only **4%–7%** of AI citation variance. Traditional SEO rank checkers stop at blue links; **ZeroCite debugs AI passage attribution.**
 
 ---
 
@@ -48,7 +48,7 @@ flowchart LR
 
 ## Scrapingdog APIs Chained & Credit Budget
 
-| Endpoint | Role in CiteDiff | Credits / Call |
+| Endpoint | Role in ZeroCite | Credits / Call |
 |---|---|---|
 | `GET /google` (`advance_search=true`) | Organic Top 10, `peopleAlsoAsk`, `discussion_and_forums`, `inline_shopping`, `ai_overview` trigger | `10` (or `5` std) |
 | `GET /google/ai_overview` | Deferred AI Overview text & source citations (fetched immediately before 2-min TTL expiry) | `5` |
@@ -71,7 +71,7 @@ flowchart LR
 ### Local Setup (Phase 1 — Hackathon MVP)
 ```bash
 git clone https://github.com/SynthesisxLabs/CiteDiff.git
-cd CiteDiff
+cd ZeroCite
 npm install
 cp .env.example .env.local
 # Add SCRAPINGDOG_API_KEY=... inside .env.local

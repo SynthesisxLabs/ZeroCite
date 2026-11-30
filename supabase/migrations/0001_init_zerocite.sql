@@ -1,5 +1,5 @@
--- CiteDiff — Supabase Postgres DDL Blueprint
--- Migration: 0001_init_citediff.sql
+-- ZeroCite — Supabase Postgres DDL Blueprint
+-- Migration: 0001_init_zerocite.sql
 -- Project: aebysbidihkrwfsclhnc | Org: citeDiff | Region: ap-northeast-2
 -- Status: BLUEPRINT (not yet applied — see PLAN.md M7)
 --
