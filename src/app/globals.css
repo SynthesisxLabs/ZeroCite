@@ -70,6 +70,11 @@ body {
   outline-offset: 2px;
 }
 
+.zc-input:focus-visible {
+  outline: 2px solid #c2410c;
+  outline-offset: 2px;
+}
+
 /* Accessible non-color tab indicator (WCAG 1.4.1 / Forced Colors safe) */
 [role="tab"] {
   position: relative;

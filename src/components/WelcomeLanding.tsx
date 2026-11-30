@@ -309,7 +309,7 @@ export function WelcomeLanding({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="founder@startup.in"
-                    className="h-11 w-full rounded-xl border border-[#1a0e08]/12 bg-white px-3.5 text-sm text-[#1a0e08] placeholder:text-[#8c7a70] focus:ring-2 focus:ring-[#1a0e08]/20 focus:outline-none"
+                    className="zc-input h-11 w-full rounded-xl border border-[#1a0e08]/12 bg-white px-3.5 text-sm text-[#1a0e08] placeholder:text-[#8c7a70] focus:border-[#c2410c] focus:ring-2 focus:ring-[#c2410c]/25 focus:outline-none"
                   />
                 </div>
 
@@ -349,7 +349,7 @@ export function WelcomeLanding({
                             ? "Minimum 6 characters"
                             : "Enter your password"
                         }
-                        className="h-11 w-full rounded-xl border border-[#1a0e08]/12 bg-white pr-11 pl-3.5 text-sm text-[#1a0e08] placeholder:text-[#8c7a70] focus:ring-2 focus:ring-[#1a0e08]/20 focus:outline-none"
+                        className="zc-input h-11 w-full rounded-xl border border-[#1a0e08]/12 bg-white pr-11 pl-3.5 text-sm text-[#1a0e08] placeholder:text-[#8c7a70] focus:border-[#c2410c] focus:ring-2 focus:ring-[#c2410c]/25 focus:outline-none"
                       />
                       <button
                         type="button"
