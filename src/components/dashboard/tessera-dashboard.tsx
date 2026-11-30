@@ -11,7 +11,6 @@ import {
   Bell,
   Bookmark,
   Briefcase,
-  Check,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -32,11 +31,12 @@ import {
   Loader2,
   LogOut,
   MoreHorizontal,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   Plus,
   Rocket,
   Search,
-  Share2,
   SlidersHorizontal,
   Sparkles,
   Swords,
@@ -153,9 +153,9 @@ export function TesseraDashboard({
   const [activeTab, setActiveTab] = useState<DashboardTab>("summary");
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("all");
   const [composerOpen, setComposerOpen] = useState(true);
+  const [rightRailOpen, setRightRailOpen] = useState(true);
   const [cloudSection, setCloudSection] = useState<CloudSectionTab>("workspaces");
   const [copiedPatch, setCopiedPatch] = useState(false);
-  const [copiedShare, setCopiedShare] = useState(false);
 
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [monitors, setMonitors] = useState<MonitorSummary[]>([]);
@@ -249,17 +249,6 @@ export function TesseraDashboard({
       setTimeout(() => setCopiedPatch(false), 1800);
     } catch {
       setCopiedPatch(false);
-    }
-  }
-
-  async function handleShareWorkspace() {
-    try {
-      const shareUrl = `${window.location.origin}/audit?demo=1`;
-      await navigator.clipboard.writeText(shareUrl);
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 1800);
-    } catch {
-      setCopiedShare(false);
     }
   }
 
@@ -405,13 +394,15 @@ export function TesseraDashboard({
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563eb] shadow-[0_0_16px_rgba(37,99,235,0.45)]"
+            className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#140a05] ring-1 ring-white/15 shadow-[0_0_14px_rgba(255,91,20,0.18)]"
             aria-label="ZeroCite Home"
           >
             <ZeroCiteMark className="h-4 w-4" />
           </Link>
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="font-semibold text-[#f4f4f5]">ZeroCite</span>
+            <span className="font-semibold tracking-[-0.02em] text-[#fff6ef]">
+              Zero<span className="text-[#ff7a2e]">Cite</span>
+            </span>
             <span className="text-[#52525b]">/</span>
             <span className="text-[#a1a1aa]">Dashboard</span>
           </div>
@@ -453,24 +444,23 @@ export function TesseraDashboard({
 
           <button
             type="button"
-            onClick={() => void handleShareWorkspace()}
-            className="hidden items-center gap-1.5 rounded-lg border border-white/[0.09] bg-[#161619] px-2.5 py-1.5 text-xs font-medium text-[#d4d4d8] hover:bg-[#202024] sm:inline-flex"
+            onClick={() => setRightRailOpen((prev) => !prev)}
+            aria-expanded={rightRailOpen}
+            aria-controls="workspace-right-rail"
+            aria-label={
+              rightRailOpen ? "Collapse workspace panel" : "Expand workspace panel"
+            }
+            title={
+              rightRailOpen ? "Collapse workspace panel" : "Expand workspace panel"
+            }
+            className="hidden items-center gap-1.5 rounded-lg border border-white/[0.09] bg-[#161619] px-2.5 py-1.5 text-xs font-medium text-[#d4d4d8] transition hover:bg-[#202024] xl:inline-flex"
           >
-            {copiedShare ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+            {rightRailOpen ? (
+              <PanelRightClose className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
             ) : (
-              <Share2 className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
+              <PanelRightOpen className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
             )}
-            <span>{copiedShare ? "Copied" : "Share"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setComposerOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#f4f4f5] px-3 py-1.5 text-xs font-semibold text-[#0d0d0f] transition hover:bg-white"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>New Audit</span>
+            <span>{rightRailOpen ? "Hide Panel" : "Workspace"}</span>
           </button>
         </div>
       </header>
@@ -1066,19 +1056,25 @@ export function TesseraDashboard({
                   >
                     Region
                   </label>
-                  <select
-                    id={`${baseId}-region`}
-                    aria-label="Region"
-                    value={wb.country}
-                    onChange={(e) =>
-                      wb.setCountry(e.target.value as SupportedCountry)
-                    }
-                    className="h-9 w-full rounded-lg border border-white/10 bg-[#111113] px-2 text-xs text-white"
-                  >
-                    <option value="in">IN</option>
-                    <option value="us">US</option>
-                    <option value="uk">UK</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      id={`${baseId}-region`}
+                      aria-label="Region"
+                      value={wb.country}
+                      onChange={(e) =>
+                        wb.setCountry(e.target.value as SupportedCountry)
+                      }
+                      className="h-9 w-full appearance-none rounded-lg border border-white/10 bg-[#111113] pr-8 pl-3 text-xs text-white focus:border-[#3b82f6] focus:outline-none"
+                    >
+                      <option value="in">IN</option>
+                      <option value="us">US</option>
+                      <option value="uk">UK</option>
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#a1a1aa]"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex items-end">
@@ -1711,7 +1707,7 @@ export function TesseraDashboard({
             report &&
             activeTab !== "summary" &&
             activeTab !== "cloud" && (
-              <div className="tessera-lenses mt-4">
+              <div className={activeTab === "preview" ? "mt-4" : "tessera-lenses mt-4"}>
                 {(activeTab === "matrix" || activeTab === "diff") && (
                   <DiagnosisLens
                     report={report}
@@ -1750,24 +1746,28 @@ export function TesseraDashboard({
             )}
         </main>
 
-        {/* Column 4: Right Profile, Scheduled Monitors & AI Patch Card */}
+        {/* Column 4: Collapsible Right Profile, Scheduled Monitors & AI Patch Card */}
         <aside
+          id="workspace-right-rail"
           aria-label="Workspace profile and monitors"
-          className="no-print hidden w-[296px] shrink-0 flex-col justify-between border-l border-white/[0.08] bg-[#111113] p-4 xl:flex"
+          aria-hidden={!rightRailOpen}
+          className={`no-print hidden shrink-0 overflow-hidden bg-[#111113] transition-[width,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none xl:flex ${
+            rightRailOpen
+              ? "w-[296px] border-l border-white/[0.08]"
+              : "w-0 border-l-0"
+          }`}
         >
+          <div
+            className={`flex h-full w-[296px] shrink-0 flex-col justify-between p-4 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              rightRailOpen
+                ? "translate-x-0 opacity-100"
+                : "pointer-events-none translate-x-4 opacity-0"
+            }`}
+          >
           <div className="space-y-4">
             {/* Aurora Banner + Avatar Profile Card */}
             <div>
-              <div className="tessera-profile-aurora relative h-24 rounded-xl border border-white/10">
-                <button
-                  type="button"
-                  onClick={() => openCloudSection("workspaces")}
-                  aria-label="Edit workspace settings"
-                  className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/80 text-[#18181b] shadow hover:bg-white"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
+              <div className="tessera-profile-aurora relative h-24 rounded-xl border border-white/10" />
 
               <div className="relative z-10 -mt-7 px-1">
                 <div className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-[#111113] bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] text-lg font-bold text-white shadow">
@@ -1986,6 +1986,7 @@ export function TesseraDashboard({
                 Inspect
               </button>
             </div>
+          </div>
           </div>
         </aside>
       </div>

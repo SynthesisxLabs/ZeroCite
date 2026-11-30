@@ -676,8 +676,8 @@ export function PreviewLens({
 
   return (
     <div className="space-y-4">
-      {/* ZeroCite Controls (Kept strictly separate from preview chrome) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* ZeroCite Controls (Dark Tessera controls, kept separate from light preview viewport) */}
+      <div className="tessera-lenses flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           {surfaces.map((item) => {
             const active = surface === item.id;
@@ -732,8 +732,8 @@ export function PreviewLens({
         </div>
       </div>
 
-      {/* Preview Viewport */}
-      <section className="overflow-hidden rounded-xl border border-[#e4e4e7] bg-white">
+      {/* Preview Viewport (always authentic light mode for Google / ChatGPT) */}
+      <section className="overflow-hidden rounded-xl border border-[#e4e4e7] bg-white text-[#18181b]">
         {/* Simulation Disclaimer Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e4e4e7] bg-[#fafafa] px-4 py-1.5 text-[11px] text-[#71717a]">
           <span>
