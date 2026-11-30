@@ -1,47 +1,43 @@
-import { CiteDiffWorkbench } from "@/components/CiteDiffWorkbench";
-import { getRecentTelemetry } from "@/lib/db";
-import { executeAuditPipeline } from "@/lib/geo";
-import { fetchAccountTelemetry } from "@/lib/scrapingdog";
+import { redirect } from "next/navigation";
+import { WelcomeLanding } from "@/components/WelcomeLanding";
+import { sanitizeAuthRedirectPath } from "@/lib/security";
+import { createSupabaseSsrServerClient } from "@/lib/supabase/ssr";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const [auditOutcome, initialAccount] = await Promise.all([
-    executeAuditPipeline({
-      query: "best payment gateway for Indian startups",
-      targetDomain: "razorpay.com",
-      competitorDomain: "cashfree.com",
-      country: "in",
-      mode: "cached",
-    }),
-    fetchAccountTelemetry(),
-  ]);
+interface PageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
 
-  let initialLogs: Array<{
-    id: number;
-    endpoint: string;
-    cache_hit: number;
-    estimated_credits: number;
-    latency_ms: number;
-    status_code: number;
-    created_at: number;
-  }> = [];
-  let initialSavedCredits = 0;
+export default async function WelcomePage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const rawNext = typeof params.next === "string" ? params.next : "/dashboard";
+  const nextPath = sanitizeAuthRedirectPath(
+    rawNext,
+    "https://zerocite.local",
+  );
+  const authError =
+    typeof params.authError === "string" ? params.authError : null;
 
+  let supabaseConfigured = false;
   try {
-    const telemetry = await getRecentTelemetry(30);
-    initialLogs = telemetry.logs;
-    initialSavedCredits = telemetry.totalCreditsSavedByCache;
+    const ssr = await createSupabaseSsrServerClient();
+    if (ssr) {
+      supabaseConfigured = true;
+      const { data, error } = await ssr.auth.getClaims();
+      if (!error && data?.claims?.sub) {
+        redirect(nextPath === "/" ? "/dashboard" : nextPath);
+      }
+    }
   } catch {
-    initialLogs = [];
+    // Render welcome page gracefully when SSR cookies or Supabase auth are unavailable.
   }
 
   return (
-    <CiteDiffWorkbench
-      initialReport={auditOutcome.ok ? auditOutcome.report : null}
-      initialAccount={initialAccount}
-      initialLogs={initialLogs}
-      initialSavedCredits={initialSavedCredits}
+    <WelcomeLanding
+      nextPath={nextPath === "/" ? "/dashboard" : nextPath}
+      initialAuthError={authError}
+      supabaseConfigured={supabaseConfigured}
     />
   );
 }

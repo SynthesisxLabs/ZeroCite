@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Activity,
   GitCompareArrows,
+  LogOut,
   Play,
   Database,
   Radio,
@@ -68,6 +71,8 @@ interface CiteDiffWorkbenchProps {
     created_at: number;
   }>;
   initialSavedCredits: number;
+  userEmail?: string | null;
+  isDemoPreview?: boolean;
 }
 
 export function CiteDiffWorkbench({
@@ -75,8 +80,20 @@ export function CiteDiffWorkbench({
   initialAccount,
   initialLogs,
   initialSavedCredits,
+  userEmail = null,
+  isDemoPreview = false,
 }: CiteDiffWorkbenchProps) {
+  const router = useRouter();
   const baseId = useId();
+  const handleSignOut = useCallback(async () => {
+    try {
+      await fetch("/api/auth/session", { method: "DELETE" });
+    } finally {
+      router.push("/");
+      router.refresh();
+    }
+  }, [router]);
+
   const drawerId = `${baseId}-api-inspector`;
   const [query, setQuery] = useState(STAGE_PRESETS[0].query);
   const [targetDomain, setTargetDomain] = useState(STAGE_PRESETS[0].targetDomain);
@@ -271,6 +288,27 @@ export function CiteDiffWorkbench({
                 </span>
               )}
             </button>
+
+            {isDemoPreview ? (
+              <Link
+                href="/"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#140a05] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#2a1309]"
+              >
+                <span>Sign In</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                title={userEmail ? `Signed in as ${userEmail}` : "Sign out"}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 transition hover:bg-stone-50"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">
+                  {userEmail ? userEmail.split("@")[0] : "Sign Out"}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </header>
