@@ -155,6 +155,27 @@ function InlineCitationPills({
   );
 }
 
+function renderHighlightedText(text: string): React.ReactNode {
+  const parts = text.split(/(\[Highlight start\][\s\S]*?\[Highlight end\])/gi);
+  if (parts.length === 1) {
+    return text.replace(/\[Highlight (?:start|end)\]/gi, "");
+  }
+  return parts.map((part, idx) => {
+    const match = part.match(/^\[Highlight start\]([\s\S]*?)\[Highlight end\]$/i);
+    if (match) {
+      return (
+        <mark
+          key={idx}
+          className="rounded bg-[#d2e3fc]/70 px-1 py-0.5 text-[#1f1f1f]"
+        >
+          {match[1].trim()}
+        </mark>
+      );
+    }
+    return <span key={idx}>{part.replace(/\[Highlight (?:start|end)\]/gi, "")}</span>;
+  });
+}
+
 function StructuredAiBlocks({
   blocks,
   fallbackText,
@@ -178,7 +199,7 @@ function StructuredAiBlocks({
           .split(/\n{2,}/)
           .filter(Boolean)
           .map((para, i) => (
-            <p key={i}>{para}</p>
+            <p key={i}>{renderHighlightedText(para)}</p>
           ))}
       </div>
     );
@@ -196,7 +217,7 @@ function StructuredAiBlocks({
               key={idx}
               className="pt-1 text-[16px] font-semibold tracking-tight text-[#1f1f1f]"
             >
-              {text}
+              {renderHighlightedText(text)}
             </h3>
           );
         }
@@ -214,7 +235,7 @@ function StructuredAiBlocks({
                         .join(" — ");
                 return (
                   <li key={j} className="text-[14.5px] leading-[1.58]">
-                    {lineText}
+                    {renderHighlightedText(lineText)}
                   </li>
                 );
               })}
@@ -224,7 +245,7 @@ function StructuredAiBlocks({
 
         return (
           <p key={idx}>
-            {text}
+            {renderHighlightedText(text)}
             <InlineCitationPills indexes={block.reference_indexes} refs={refs} />
           </p>
         );
@@ -308,12 +329,24 @@ function GoogleSearchHeader({
   );
 }
 
-function ChatGptMarkdownBody({ text }: { text: string }) {
+function ChatGptMarkdownBody({
+  text,
+  statusNote,
+}: {
+  text: string;
+  statusNote?: string;
+}) {
   if (!text) {
     return (
-      <p className="text-[15px] text-[#6b7280]">
-        No ChatGPT assistant response captured for this query.
-      </p>
+      <div className="rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-4 text-[14px] text-[#5d5d5d]">
+        <p className="font-medium text-[#0d0d0d]">
+          No ChatGPT assistant response captured for this query.
+        </p>
+        <p className="mt-1 text-xs text-[#6b7280]">
+          {statusNote ||
+            "Scrapingdog /chatgpt returned an empty conversation[]. Empty responses are not cached — run again with Live Run to retry."}
+        </p>
+      </div>
     );
   }
 
@@ -763,7 +796,13 @@ export function PreviewLens({
 
               {/* Unboxed Assistant Response */}
               <div className="space-y-4">
-                <ChatGptMarkdownBody text={report.chatGptAnswer} />
+                <ChatGptMarkdownBody
+                  text={report.chatGptAnswer}
+                  statusNote={
+                    report.surfacesMeta.find((s) => s.surface === "chatgpt")
+                      ?.note
+                  }
+                />
 
                 {/* Bottom Sources Pill */}
                 <div className="flex flex-wrap items-center gap-2 pt-2">
