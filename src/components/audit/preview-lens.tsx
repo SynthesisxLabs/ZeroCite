@@ -797,27 +797,25 @@ export function PreviewLens({
                 </div>
 
                 {targetDomain && !targetRow?.aiOverviewCited && (
-                  <div className="mt-5 flex max-w-[1040px] flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 border-l-4 border-l-[#be123c] bg-white px-4 py-3 shadow-2xs">
-                    <div className="flex items-center gap-3 text-xs">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#be123c] text-white">
-                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                      </span>
-                      <span className="text-[#3f3f46]">
-                        <strong className="font-semibold text-[#18181b]">
-                          Target Omitted in AI Overview:
-                        </strong>{" "}
-                        <code className="rounded border border-rose-200 bg-[#fff1f2] px-1.5 py-0.5 font-mono font-semibold text-[#9f1239]">
+                  <div className="mt-4 inline-flex max-w-full flex-wrap items-center gap-3 rounded-lg bg-[#be123c] px-3.5 py-2 text-xs text-white">
+                    <div className="flex items-center gap-2">
+                      <AlertTriangle
+                        className="h-3.5 w-3.5 shrink-0 text-white"
+                        aria-hidden="true"
+                      />
+                      <span>
+                        <code className="font-mono font-semibold text-white">
                           {targetDomain}
                         </code>{" "}
-                        was not cited above the organic results.
+                        not cited in AI Overview
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={onJumpToFix}
-                      className="shrink-0 rounded-lg bg-[#be123c] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#9f1239] active:translate-y-px"
+                      className="shrink-0 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[#be123c] transition hover:bg-rose-50 active:translate-y-px"
                     >
-                      Fix Missing Signals &rarr;
+                      Fix &rarr;
                     </button>
                   </div>
                 )}
@@ -938,30 +936,25 @@ export function PreviewLens({
                   />
 
                   {targetDomain && !targetRow?.aiModeCited && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 border-l-4 border-l-[#be123c] bg-white px-4 py-3 shadow-2xs">
-                      <div className="flex items-center gap-3 text-xs">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#be123c] text-white">
-                          <AlertTriangle
-                            className="h-3.5 w-3.5"
-                            aria-hidden="true"
-                          />
-                        </span>
-                        <span className="text-[#3f3f46]">
-                          <strong className="font-semibold text-[#18181b]">
-                            Target Omitted in AI Mode:
-                          </strong>{" "}
-                          <code className="rounded border border-rose-200 bg-[#fff1f2] px-1.5 py-0.5 font-mono font-semibold text-[#9f1239]">
+                    <div className="inline-flex max-w-full flex-wrap items-center gap-3 rounded-lg bg-[#be123c] px-3.5 py-2 text-xs text-white">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle
+                          className="h-3.5 w-3.5 shrink-0 text-white"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          <code className="font-mono font-semibold text-white">
                             {targetDomain}
                           </code>{" "}
-                          was not cited.
+                          not cited in AI Mode
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={onJumpToFix}
-                        className="shrink-0 rounded-lg bg-[#be123c] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#9f1239] active:translate-y-px"
+                        className="shrink-0 rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[#be123c] transition hover:bg-rose-50 active:translate-y-px"
                       >
-                        Fix Missing Signals &rarr;
+                        Fix &rarr;
                       </button>
                     </div>
                   )}
