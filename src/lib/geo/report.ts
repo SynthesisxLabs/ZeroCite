@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { normalizeDomain } from "@/lib/parsers";
 import {
   type CollectedFourSurfaces,
   collectFourSurfacesLive,
@@ -17,10 +18,16 @@ import {
   selectTwoScrapeUrls,
 } from "./matrix";
 import { buildPassageDiffAndPatches } from "./patcher";
-import type { AuditReportPayload, PageGeoAnalysis, SurfaceExecutionMeta } from "./types";
+import type {
+  AuditReportPayload,
+  AuditScope,
+  PageGeoAnalysis,
+  SurfaceExecutionMeta,
+} from "./types";
 
 export interface RunAuditPipelineInput {
   query: string;
+  auditScope?: AuditScope;
   targetDomain?: string;
   competitorDomain?: string;
   country?: "in" | "us" | "uk" | "gb";
@@ -54,6 +61,28 @@ export async function executeAuditPipeline(
     null;
   const extraMetas: SurfaceExecutionMeta[] = [];
 
+  const rawTarget =
+    input.targetDomain !== undefined ? normalizeDomain(input.targetDomain) : undefined;
+  const rawCompetitor =
+    input.competitorDomain !== undefined
+      ? normalizeDomain(input.competitorDomain)
+      : undefined;
+
+  let resolvedTargetInput = rawTarget;
+  let resolvedCompetitorInput = rawCompetitor;
+
+  if (input.auditScope === "query") {
+    resolvedTargetInput = "";
+    resolvedCompetitorInput = "";
+  } else if (input.auditScope === "single") {
+    resolvedTargetInput = rawTarget || rawCompetitor || (rawTarget === undefined ? undefined : "");
+    resolvedCompetitorInput = "";
+  } else if (!rawTarget && rawCompetitor) {
+    // If only the second domain box was filled, promote it to Single-Site Target audit.
+    resolvedTargetInput = rawCompetitor;
+    resolvedCompetitorInput = "";
+  }
+
   if (input.mode === "cached") {
     const snapshot = findMatchingDemoSnapshot(input.query, input.country);
     if (!snapshot) {
@@ -67,8 +96,8 @@ export async function executeAuditPipeline(
 
     collected = hydrateSnapshotIntoCollected(
       snapshot,
-      input.targetDomain,
-      input.competitorDomain,
+      resolvedTargetInput,
+      resolvedCompetitorInput,
     );
 
     if (snapshot.raw.targetMarkdown?.content) {
@@ -108,8 +137,8 @@ export async function executeAuditPipeline(
     collected = await collectFourSurfacesLive({
       query: input.query,
       country: input.country,
-      targetDomain: input.targetDomain,
-      competitorDomain: input.competitorDomain,
+      targetDomain: resolvedTargetInput,
+      competitorDomain: resolvedCompetitorInput,
       sessionId,
       bypassCache: input.forceRefresh,
       includeRaw: true,
@@ -213,7 +242,18 @@ export async function executeAuditPipeline(
     : null;
 
   const shoppingOffers = mergeShoppingOffers(collected);
-  const rivalScorecard = buildRivalScorecard(collected, matrix);
+  const rivalScorecard = buildRivalScorecard(
+    collected,
+    matrix,
+    topAiWinnerDomain,
+    topParadoxDomain,
+  );
+  const resolvedScope: AuditScope =
+    collected.targetDomain && collected.competitorDomain
+      ? "compare"
+      : collected.targetDomain
+        ? "single"
+        : "query";
   const passageDiff = buildPassageDiffAndPatches({
     collected,
     targetPage,
@@ -234,6 +274,7 @@ export async function executeAuditPipeline(
 
   const partialReport: Omit<AuditReportPayload, "exportedMarkdown"> = {
     auditId: sessionId,
+    auditScope: resolvedScope,
     mode: input.mode,
     query: collected.query,
     country: collected.country,

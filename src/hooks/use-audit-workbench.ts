@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AuditReportPayload, SupportedCountry } from "@/lib/geo/types";
+import type {
+  AuditReportPayload,
+  AuditScope,
+  SupportedCountry,
+} from "@/lib/geo/types";
 import type { SanitizedAccountTelemetry } from "@/lib/scrapingdog/types";
 
 export type ActiveLens = "diagnosis" | "preview" | "raw";
@@ -72,6 +76,9 @@ export function useAuditWorkbench({
   initialSavedCredits,
 }: UseAuditWorkbenchOptions) {
   const [query, setQuery] = useState(STAGE_PRESETS[0].query);
+  const [auditScope, setAuditScope] = useState<AuditScope>(
+    initialReport?.auditScope ?? "compare",
+  );
   const [targetDomain, setTargetDomain] = useState(STAGE_PRESETS[0].targetDomain);
   const [competitorDomain, setCompetitorDomain] = useState(
     STAGE_PRESETS[0].competitorDomain,
@@ -151,6 +158,7 @@ export function useAuditWorkbench({
   const executeAudit = useCallback(
     async (override?: {
       query?: string;
+      auditScope?: AuditScope;
       targetDomain?: string;
       competitorDomain?: string;
       country?: SupportedCountry;
@@ -173,11 +181,45 @@ export function useAuditWorkbench({
       abortRef.current = controller;
       const reqId = ++requestSeqRef.current;
 
+      const requestedScope = override?.auditScope ?? auditScope;
+      const candidateTarget = (override?.targetDomain ?? targetDomain).trim();
+      const candidateCompetitor = (
+        override?.competitorDomain ?? competitorDomain
+      ).trim();
+
+      let sentScope: AuditScope = requestedScope;
+      let sentTarget = "";
+      let sentCompetitor = "";
+
+      if (requestedScope === "query") {
+        sentScope = "query";
+      } else if (requestedScope === "single") {
+        const solo = candidateTarget || candidateCompetitor;
+        if (!solo) {
+          sentScope = "query";
+        } else {
+          sentScope = "single";
+          sentTarget = solo;
+        }
+      } else {
+        if (!candidateTarget && !candidateCompetitor) {
+          sentScope = "query";
+        } else if (!candidateCompetitor || !candidateTarget) {
+          sentScope = "single";
+          sentTarget = candidateTarget || candidateCompetitor;
+        } else {
+          sentScope = "compare";
+          sentTarget = candidateTarget;
+          sentCompetitor = candidateCompetitor;
+        }
+      }
+
       const nextMode = override?.mode ?? mode;
       const payload = {
         query: nextQuery,
-        targetDomain: override?.targetDomain ?? targetDomain,
-        competitorDomain: override?.competitorDomain ?? competitorDomain,
+        auditScope: sentScope,
+        targetDomain: sentTarget,
+        competitorDomain: sentCompetitor,
         country: override?.country ?? country,
         mode: nextMode,
         forceRefresh:
@@ -244,12 +286,43 @@ export function useAuditWorkbench({
     },
     [
       query,
+      auditScope,
       targetDomain,
       competitorDomain,
       country,
       mode,
       forceRefresh,
       refreshTelemetry,
+    ],
+  );
+
+  const switchAuditScope = useCallback(
+    (nextScope: AuditScope) => {
+      setAuditScope(nextScope);
+      if (
+        mode === "cached" &&
+        report?.mode === "cached" &&
+        query.trim().toLowerCase() === report.query.trim().toLowerCase()
+      ) {
+        void executeAudit({
+          query: query.trim(),
+          auditScope: nextScope,
+          targetDomain,
+          competitorDomain,
+          country,
+          mode: "cached",
+        });
+      }
+    },
+    [
+      mode,
+      report?.mode,
+      report?.query,
+      query,
+      targetDomain,
+      competitorDomain,
+      country,
+      executeAudit,
     ],
   );
 
@@ -263,13 +336,14 @@ export function useAuditWorkbench({
       if (overrideMode) setMode(overrideMode);
       void executeAudit({
         query: preset.query,
+        auditScope,
         targetDomain: preset.targetDomain,
         competitorDomain: preset.competitorDomain,
         country: preset.country,
         mode: targetMode,
       });
     },
-    [mode, executeAudit],
+    [auditScope, mode, executeAudit],
   );
 
   const jumpToPreview = useCallback(
@@ -301,6 +375,9 @@ export function useAuditWorkbench({
   return {
     query,
     setQuery,
+    auditScope,
+    setAuditScope,
+    switchAuditScope,
     targetDomain,
     setTargetDomain,
     competitorDomain,

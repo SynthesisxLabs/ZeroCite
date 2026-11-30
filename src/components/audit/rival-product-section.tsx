@@ -5,6 +5,8 @@ import type { AuditReportPayload } from "@/lib/geo/types";
 
 export function RivalProductSection({ report }: { report: AuditReportPayload }) {
   const rival = report.rivalScorecard;
+  const isAutoLeader = rival?.benchmarkMode === "auto_ai_leader";
+  const isQueryDiscovery = rival?.benchmarkMode === "query_discovery";
 
   return (
     <section
@@ -17,28 +19,34 @@ export function RivalProductSection({ report }: { report: AuditReportPayload }) 
           <div className="flex items-center gap-2">
             <Swords className="h-4 w-4 text-[#4f46e5]" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-[#18181b]">
-              Head-to-Head Rival Citation Battle
+              {isQueryDiscovery
+                ? "Organic #1 vs AI Winner Citation Battle"
+                : isAutoLeader
+                  ? "Target vs Auto-Detected AI Leader"
+                  : "Head-to-Head Rival Citation Battle"}
             </h2>
           </div>
           {rival && rival.stolenSurfaces.length > 0 && (
             <span className="rounded-full border border-rose-200 bg-[#fff1f2] px-2.5 py-0.5 text-[11px] font-medium text-[#be123c]">
-              Rival stole {rival.stolenSurfaces.length} AI surface
-              {rival.stolenSurfaces.length > 1 ? "s" : ""}
+              {isQueryDiscovery
+                ? `AI Leader won ${rival.stolenSurfaces.length} surface${rival.stolenSurfaces.length > 1 ? "s" : ""}`
+                : isAutoLeader
+                  ? `Auto AI Leader holds ${rival.stolenSurfaces.length} surface${rival.stolenSurfaces.length > 1 ? "s" : ""}`
+                  : `Rival stole ${rival.stolenSurfaces.length} AI surface${rival.stolenSurfaces.length > 1 ? "s" : ""}`}
             </span>
           )}
         </div>
 
         {!rival ? (
           <p className="mt-3 text-xs text-[#52525b]">
-            Enter a <strong>Rival Domain</strong> in the command bar above to compare
-            organic rank against AI citation share-of-voice.
+            Not enough citation variance across surfaces to benchmark two domains on this query yet.
           </p>
         ) : (
           <div className="mt-4 space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="rounded-lg border border-indigo-200 bg-[#eef2ff]/60 p-3">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-[#4338ca]">
-                  Target
+                  {isQueryDiscovery ? "Discovered Organic #1 / Paradox" : "Target"}
                 </div>
                 <div className="mt-0.5 font-mono text-sm font-semibold text-[#18181b]">
                   {rival.targetDomain}
@@ -54,7 +62,7 @@ export function RivalProductSection({ report }: { report: AuditReportPayload }) 
 
               <div className="rounded-lg border border-amber-200 bg-[#fffbeb]/70 p-3">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-[#b45309]">
-                  Rival
+                  {isAutoLeader || isQueryDiscovery ? "Auto AI Winner" : "Rival"}
                 </div>
                 <div className="mt-0.5 font-mono text-sm font-semibold text-[#18181b]">
                   {rival.competitorDomain}

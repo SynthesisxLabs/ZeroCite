@@ -208,11 +208,16 @@ export function selectTwoScrapeUrls(
   topParadoxDomain: DomainMatrixRow | null,
   topAiWinnerDomain: DomainMatrixRow | null,
 ): { targetUrl: string; winnerUrl: string } {
+  const cleanTarget = normalizeDomain(collected.targetDomain);
   const targetCandidate =
-    (collected.targetDomain
-      ? collected.google.organicResults.find(
-          (r) => r.domain === collected.targetDomain,
-        )?.link
+    (cleanTarget
+      ? collected.google.organicResults.find((r) => r.domain === cleanTarget)
+          ?.link ||
+        collected.aiMode.references.find((r) => r.domain === cleanTarget)
+          ?.link ||
+        collected.aiOverview.references.find((r) => r.domain === cleanTarget)
+          ?.link ||
+        `https://${cleanTarget}/`
       : undefined) ||
     topParadoxDomain?.organicUrl ||
     topParadoxDomain?.aiModeUrls[0] ||
@@ -244,20 +249,48 @@ export function selectTwoScrapeUrls(
 }
 
 /**
- * Computes head-to-head Rival Citation Scorecard when competitorDomain is provided.
+ * Computes head-to-head Citation Battle: explicit Target vs Rival when both are
+ * supplied, Target vs auto-discovered AI Leader in 1-Website mode, or
+ * Organic #1/Paradox vs AI Leader in Query-Only discovery mode.
  */
 export function buildRivalScorecard(
   collected: CollectedFourSurfaces,
   matrix: DomainMatrixRow[],
+  topAiWinnerDomain?: DomainMatrixRow | null,
+  topParadoxDomain?: DomainMatrixRow | null,
 ): RivalScorecard | null {
-  const rivalDomain = normalizeDomain(collected.competitorDomain);
-  if (!rivalDomain) return null;
+  const explicitTarget = normalizeDomain(collected.targetDomain);
+  const explicitRival = normalizeDomain(collected.competitorDomain);
 
   const targetDomain =
-    normalizeDomain(collected.targetDomain) ||
+    explicitTarget ||
+    topParadoxDomain?.domain ||
     collected.google.organicResults[0]?.domain ||
     "";
-  if (!targetDomain || targetDomain === rivalDomain) return null;
+  if (!targetDomain) return null;
+
+  const autoAiCandidate =
+    (topAiWinnerDomain && topAiWinnerDomain.domain !== targetDomain
+      ? topAiWinnerDomain.domain
+      : null) ||
+    [...matrix]
+      .sort((a, b) => b.aiSurfaceCount - a.aiSurfaceCount)
+      .find((r) => r.domain !== targetDomain && !r.isForumHijacker)?.domain ||
+    matrix.find((r) => r.domain !== targetDomain)?.domain ||
+    "";
+
+  const rivalDomain =
+    explicitRival && explicitRival !== targetDomain
+      ? explicitRival
+      : autoAiCandidate;
+  if (!rivalDomain || rivalDomain === targetDomain) return null;
+
+  const benchmarkMode: RivalScorecard["benchmarkMode"] =
+    explicitRival && explicitRival !== targetDomain
+      ? "explicit_rival"
+      : explicitTarget
+        ? "auto_ai_leader"
+        : "query_discovery";
 
   const targetRow = matrix.find((r) => r.domain === targetDomain);
   const rivalRow = matrix.find((r) => r.domain === rivalDomain);
@@ -349,6 +382,7 @@ export function buildRivalScorecard(
   });
 
   return {
+    benchmarkMode,
     targetDomain,
     competitorDomain: rivalDomain,
     targetOrganicRank: tRank,
