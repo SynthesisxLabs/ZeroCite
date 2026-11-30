@@ -6,7 +6,9 @@ This folder contains ZeroCite's Supabase SQL migration files.
 
 | File | Description |
 |---|---|
-| `0001_init_zerocite.sql` | **Applied (`init_zerocite`):** `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions`, `scheduled_monitors` (with strict RLS) |
+| `0001_init_zerocite.sql` | **Applied (`init_zerocite`):** `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions`, `scheduled_monitors` |
+| `0002_auth_workspaces_apikeys_rpcs.sql` | **Applied (`auth_workspaces_apikeys_rpcs`):** `profiles`, `workspaces`, `workspace_members`, `api_keys`, signup trigger, atomic quota & telemetry RPCs, strict RLS |
+| `0003_lock_rpc_execute.sql` | **Applied (`lock_rpc_execute`):** locks internal RPCs & trigger functions to `service_role` only |
 
 ## Connected Project (MCP-Verified)
 

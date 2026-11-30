@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { fetchStudioMultiFormatScrape } from "@/lib/scrapingdog";
+import {
+  authenticateRequest,
+  enforceRateLimit,
+  extractClientIp,
+  validateSafePublicUrl,
+} from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,6 +18,24 @@ const StudioScrapeQuerySchema = z.object({
 });
 
 export async function GET(request: Request) {
+  const auth = await authenticateRequest(request, { requireAuth: true });
+  if (!auth.ok) return auth.response;
+
+  const rate = enforceRateLimit(
+    `studio:${auth.actor!.subscriberKey}:${extractClientIp(request)}`,
+    20,
+    60_000,
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSeconds) },
+      },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const parsed = StudioScrapeQuerySchema.safeParse({
     url: searchParams.get("url") ?? "",
@@ -29,8 +53,16 @@ export async function GET(request: Request) {
     );
   }
 
+  const urlCheck = validateSafePublicUrl(parsed.data.url);
+  if (!urlCheck.ok) {
+    return NextResponse.json(
+      { error: urlCheck.reason },
+      { status: 400 },
+    );
+  }
+
   const res = await fetchStudioMultiFormatScrape({
-    url: parsed.data.url,
+    url: urlCheck.url.toString(),
     dynamic: parsed.data.dynamic,
     bypassCache: parsed.data.forceRefresh,
   });

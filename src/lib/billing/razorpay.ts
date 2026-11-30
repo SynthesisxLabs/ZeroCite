@@ -24,6 +24,7 @@ function isUnconfiguredSecret(value: string | undefined): boolean {
 export interface CreatePaymentLinkInput {
   plan: PaidPlanId;
   userId?: string | null;
+  workspaceId?: string | null;
   workspaceKey?: string | null;
   customerName?: string;
   customerEmail?: string;
@@ -156,6 +157,7 @@ export async function createRazorpayPaymentLink(
 
   const order = await createBillingOrder({
     userId: input.userId ?? null,
+    workspaceId: input.workspaceId ?? null,
     workspaceKey: input.workspaceKey ?? null,
     paymentLinkId: parsed.data.id,
     referenceId: parsed.data.reference_id ?? referenceId,

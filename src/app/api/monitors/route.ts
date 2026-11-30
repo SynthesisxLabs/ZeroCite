@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createScheduledMonitor, listScheduledMonitors } from "@/lib/db";
+import { authenticateRequest } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const CreateMonitorSchema = z.object({
-  subscriberKey: z.string().trim().min(1).max(160).default("workspace:default"),
-  userId: z.string().uuid().optional().nullable(),
   query: z.string().trim().min(2).max(240),
   targetDomain: z.string().trim().max(120).optional().nullable(),
   competitorDomain: z.string().trim().max(120).optional().nullable(),
@@ -16,9 +15,15 @@ const CreateMonitorSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const subscriberKey = searchParams.get("subscriberKey")?.trim();
-  const monitors = await listScheduledMonitors(subscriberKey);
+  const auth = await authenticateRequest(request, { requireAuth: true });
+  if (!auth.ok) return auth.response;
+
+  const actor = auth.actor!;
+  const monitors = await listScheduledMonitors(
+    actor.workspaceId
+      ? { workspaceId: actor.workspaceId }
+      : { subscriberKey: actor.subscriberKey },
+  );
 
   return NextResponse.json(
     { monitors },
@@ -27,6 +32,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await authenticateRequest(request, {
+    requireAuth: true,
+    strictUserCheck: true,
+  });
+  if (!auth.ok) return auth.response;
+
+  const actor = auth.actor!;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -45,7 +58,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const monitor = await createScheduledMonitor(parsed.data);
+  const monitor = await createScheduledMonitor({
+    ...parsed.data,
+    userId: actor.userId,
+    workspaceId: actor.workspaceId,
+    subscriberKey: actor.subscriberKey,
+  });
 
   return NextResponse.json(
     { monitor },

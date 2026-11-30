@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAuditRunById } from "@/lib/db";
 import { exportAuditReport, type AuditExportFormat } from "@/lib/export";
-import type { AuditReportPayload } from "@/lib/geo/types";
+import {
+  authenticateRequest,
+  resolveAuditReportForActor,
+} from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,22 +43,22 @@ export async function GET(request: Request) {
     );
   }
 
-  if (!auditId) {
+  const auth = await authenticateRequest(request, { requireAuth: true });
+  if (!auth.ok) return auth.response;
+
+  const resolved = await resolveAuditReportForActor({
+    auditId,
+    actor: auth.actor,
+  });
+
+  if (!resolved.ok) {
     return NextResponse.json(
-      { error: "auditId query parameter is required for GET /api/export." },
-      { status: 400 },
+      { error: resolved.error },
+      { status: resolved.status },
     );
   }
 
-  const record = await getAuditRunById(auditId);
-  if (!record) {
-    return NextResponse.json(
-      { error: "Audit run not found in Supabase or session store." },
-      { status: 404 },
-    );
-  }
-
-  return buildDownloadResponse(exportAuditReport(record.report, format), true);
+  return buildDownloadResponse(exportAuditReport(resolved.report, format), true);
 }
 
 export async function POST(request: Request) {
@@ -81,23 +83,26 @@ export async function POST(request: Request) {
     );
   }
 
-  let report: AuditReportPayload | null = null;
-  if (parsed.data.report) {
-    report = parsed.data.report as unknown as AuditReportPayload;
-  } else if (parsed.data.auditId) {
-    const record = await getAuditRunById(parsed.data.auditId);
-    report = record?.report ?? null;
-  }
+  const auth = await authenticateRequest(request, {
+    requireAuth: Boolean(parsed.data.auditId && !parsed.data.report),
+  });
+  if (!auth.ok) return auth.response;
 
-  if (!report || !Array.isArray(report.matrix) || !report.passageDiff) {
+  const resolved = await resolveAuditReportForActor({
+    inlineReport: parsed.data.report,
+    auditId: parsed.data.auditId,
+    actor: auth.actor,
+  });
+
+  if (!resolved.ok) {
     return NextResponse.json(
-      { error: "A valid auditId or full AuditReportPayload object is required." },
-      { status: 404 },
+      { error: resolved.error },
+      { status: resolved.status },
     );
   }
 
   return buildDownloadResponse(
-    exportAuditReport(report, parsed.data.format),
+    exportAuditReport(resolved.report, parsed.data.format),
     parsed.data.download,
   );
 }

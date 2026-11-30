@@ -1,0 +1,126 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import {
+  cleanupExpiredCache,
+  listScheduledMonitors,
+  markMonitorExecuted,
+  saveAuditRun,
+} from "@/lib/db";
+import { executeAuditPipeline } from "@/lib/geo";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function isAuthorizedCron(request: Request): boolean {
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret || secret.includes("your_")) {
+    return false;
+  }
+
+  const authHeader = request.headers.get("authorization")?.trim() ?? "";
+  const token = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+
+  const a = Buffer.from(token, "utf8");
+  const b = Buffer.from(secret, "utf8");
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function isMonitorDue(
+  lastRunAt: string | null,
+  cadence: "daily" | "weekly",
+): boolean {
+  if (!lastRunAt) return true;
+  const elapsedMs = Date.now() - Date.parse(lastRunAt);
+  if (!Number.isFinite(elapsedMs)) return true;
+  const thresholdMs =
+    cadence === "daily" ? 20 * 60 * 60 * 1000 : 6 * 24 * 60 * 60 * 1000;
+  return elapsedMs >= thresholdMs;
+}
+
+async function runMonitorsWorker(request: Request) {
+  if (!isAuthorizedCron(request)) {
+    return NextResponse.json(
+      { error: "Unauthorized cron invocation." },
+      { status: 401 },
+    );
+  }
+
+  const { searchParams } = new URL(request.url);
+  const mode = searchParams.get("mode") === "live" ? "live" : "cached";
+  const monitors = await listScheduledMonitors({ onlyEnabled: true });
+
+  const dueMonitors = monitors.filter((m) =>
+    isMonitorDue(m.lastRunAt, m.cadence),
+  );
+
+  const results: Array<{
+    monitorId: string;
+    query: string;
+    ok: boolean;
+    signalScore: number | null;
+    error?: string;
+  }> = [];
+
+  for (const monitor of dueMonitors.slice(0, 10)) {
+    const country =
+      monitor.country === "us" || monitor.country === "uk"
+        ? monitor.country
+        : "in";
+
+    const outcome = await executeAuditPipeline({
+      query: monitor.query,
+      targetDomain: monitor.targetDomain ?? undefined,
+      competitorDomain: monitor.competitorDomain ?? undefined,
+      country,
+      mode,
+    });
+
+    if (!outcome.ok) {
+      results.push({
+        monitorId: monitor.id,
+        query: monitor.query,
+        ok: false,
+        signalScore: null,
+        error: outcome.error,
+      });
+      continue;
+    }
+
+    const score = outcome.report.passageDiff.targetPage?.totalScore ?? null;
+    await saveAuditRun(outcome.report, {
+      userId: monitor.userId,
+      workspaceId: monitor.workspaceId ?? null,
+    });
+    await markMonitorExecuted(monitor.id, score);
+
+    results.push({
+      monitorId: monitor.id,
+      query: monitor.query,
+      ok: true,
+      signalScore: score,
+    });
+  }
+
+  const purgedCacheEntries = await cleanupExpiredCache();
+
+  return NextResponse.json(
+    {
+      ranAt: new Date().toISOString(),
+      checkedCount: dueMonitors.length,
+      executedCount: results.length,
+      purgedCacheEntries,
+      results,
+    },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+export async function GET(request: Request) {
+  return runMonitorsWorker(request);
+}
+
+export async function POST(request: Request) {
+  return runMonitorsWorker(request);
+}

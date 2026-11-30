@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuditRunById, listAuditRuns, saveAuditRun } from "@/lib/db";
 import { executeAuditPipeline } from "@/lib/geo";
+import {
+  authenticateRequest,
+  enforceRateLimit,
+  extractClientIp,
+} from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,9 +23,12 @@ const AuditRequestSchema = z.object({
 });
 
 export async function GET(request: Request) {
+  const auth = await authenticateRequest(request, { requireAuth: true });
+  if (!auth.ok) return auth.response;
+
+  const actor = auth.actor!;
   const { searchParams } = new URL(request.url);
   const auditId = searchParams.get("auditId")?.trim();
-  const workspaceKey = searchParams.get("workspaceKey")?.trim();
   const limitParam = Number(searchParams.get("limit") ?? "20");
 
   if (auditId) {
@@ -31,6 +39,17 @@ export async function GET(request: Request) {
         { status: 404 },
       );
     }
+
+    const ownsUser = Boolean(record.userId) && record.userId === actor.userId;
+    const ownsWorkspace =
+      Boolean(record.workspaceId) && record.workspaceId === actor.workspaceId;
+    if (!ownsUser && !ownsWorkspace) {
+      return NextResponse.json(
+        { error: "Forbidden: audit run belongs to another workspace." },
+        { status: 403 },
+      );
+    }
+
     return NextResponse.json(record, {
       status: 200,
       headers: { "Cache-Control": "no-store" },
@@ -38,7 +57,8 @@ export async function GET(request: Request) {
   }
 
   const runs = await listAuditRuns({
-    workspaceKey,
+    workspaceId: actor.workspaceId ?? undefined,
+    userId: actor.workspaceId ? undefined : (actor.userId ?? undefined),
     limit: Number.isFinite(limitParam) ? limitParam : 20,
   });
 
@@ -49,6 +69,18 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const ip = extractClientIp(request);
+  const rate = enforceRateLimit(`audit:${ip}`, 30, 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Please retry shortly." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSeconds) },
+      },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -73,6 +105,17 @@ export async function POST(request: Request) {
     );
   }
 
+  const requireAuthForLive =
+    process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE === "true" &&
+    parsedInput.data.mode === "live";
+
+  const auth = await authenticateRequest(request, {
+    requireAuth: requireAuthForLive,
+    consumeCredits: parsedInput.data.mode === "live" ? 37 : 0,
+    requirePaidQuota: requireAuthForLive,
+  });
+  if (!auth.ok) return auth.response;
+
   const outcome = await executeAuditPipeline(parsedInput.data);
   if (!outcome.ok) {
     return NextResponse.json(
@@ -81,9 +124,16 @@ export async function POST(request: Request) {
     );
   }
 
-  if (parsedInput.data.mode === "live" || parsedInput.data.persist) {
+  if (
+    parsedInput.data.mode === "live" ||
+    parsedInput.data.persist ||
+    Boolean(auth.actor)
+  ) {
     await saveAuditRun(outcome.report, {
-      workspaceKey: parsedInput.data.workspaceKey ?? null,
+      userId: auth.actor?.userId ?? null,
+      workspaceId: auth.actor?.workspaceId ?? null,
+      workspaceKey:
+        auth.actor?.workspaceId ?? parsedInput.data.workspaceKey ?? null,
     });
   }
 

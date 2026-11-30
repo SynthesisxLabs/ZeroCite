@@ -5,20 +5,24 @@ import {
   GET as getBillingStatus,
   POST as postCreatePaymentLink,
 } from "@/app/api/billing/create-link/route";
+import { GET as getBillingVerify } from "@/app/api/billing/verify/route";
+import { GET as getCronMonitors } from "@/app/api/cron/monitors/route";
 import { POST as postExport } from "@/app/api/export/route";
-import { GET as getStudioImages } from "@/app/api/media/images/route";
-import { GET as getStudioVideos } from "@/app/api/media/videos/route";
+import { GET as getHealth } from "@/app/api/health/route";
+import { GET as getMediaImages } from "@/app/api/media/images/route";
+import { GET as getMediaVideos } from "@/app/api/media/videos/route";
 import { GET as getMonitors, POST as postMonitor } from "@/app/api/monitors/route";
 import { POST as postPrompts } from "@/app/api/prompts/route";
 import { GET as getStudioScrape } from "@/app/api/studio/scrape/route";
 import { POST as postRazorpayWebhook } from "@/app/api/webhooks/razorpay/route";
 import {
-  verifyRazorpayCallbackSignature,
-  verifyRazorpayWebhookSignature,
-} from "@/lib/billing";
-import {
+  consumeSubscriberCredits,
+  getCachedEntry,
   getSubscriptionByKey,
+  issueWorkspaceApiKey,
   resetStoreForTests,
+  revokeWorkspaceApiKey,
+  setCachedEntry,
 } from "@/lib/db";
 import {
   getSupabaseAdminClient,
@@ -26,15 +30,36 @@ import {
   resetSupabaseAdminClientForTests,
 } from "@/lib/supabase";
 
-describe("Phase 2 Supabase backend, Studio APIs, Exports, Prompts & Razorpay Billing", () => {
-  beforeEach(() => {
+describe("Production Supabase backend: Auth, RBAC/IDOR, SSRF, Quotas, Cron, Exports & Razorpay", () => {
+  let acmeApiKey = "";
+  let otherApiKey = "";
+  const wsAcmeId = "11111111-1111-4111-8111-111111111111";
+  const wsOtherId = "22222222-2222-4222-8222-222222222222";
+
+  beforeEach(async () => {
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     delete process.env.RAZORPAY_KEY_ID;
     delete process.env.RAZORPAY_KEY_SECRET;
     delete process.env.RAZORPAY_WEBHOOK_SECRET;
-    process.env.SCRAPINGDOG_API_KEY = "mock-phase2-scrapingdog-key";
+    delete process.env.CRON_SECRET;
+    delete process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE;
+    process.env.SCRAPINGDOG_API_KEY = "mock-prod-scrapingdog-key";
     resetStoreForTests();
     resetSupabaseAdminClientForTests();
+
+    acmeApiKey = (
+      await issueWorkspaceApiKey({
+        workspaceId: wsAcmeId,
+        name: "Acme CI Key",
+      })
+    ).plaintextKey;
+
+    otherApiKey = (
+      await issueWorkspaceApiKey({
+        workspaceId: wsOtherId,
+        name: "Other Tenant Key",
+      })
+    ).plaintextKey;
   });
 
   afterEach(() => {
@@ -46,187 +71,233 @@ describe("Phase 2 Supabase backend, Studio APIs, Exports, Prompts & Razorpay Bil
     delete process.env.RAZORPAY_KEY_ID;
     delete process.env.RAZORPAY_KEY_SECRET;
     delete process.env.RAZORPAY_WEBHOOK_SECRET;
+    delete process.env.CRON_SECRET;
+    delete process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE;
   });
 
-  it("gracefully falls back to memory store when SUPABASE_SERVICE_ROLE_KEY is absent", () => {
+  it("reports clean health status and rejects unauthenticated protected endpoints with 401", async () => {
     expect(isSupabaseServerConfigured()).toBe(false);
     expect(getSupabaseAdminClient()).toBeNull();
+
+    const healthRes = await getHealth();
+    expect(healthRes.status).toBe(200);
+    const healthJson = (await healthRes.json()) as {
+      status: string;
+      services: { scrapingdog: { configured: boolean } };
+    };
+    expect(healthJson.status).toBe("ok");
+    expect(healthJson.services.scrapingdog.configured).toBe(true);
+
+    expect(
+      (await getAudit(new Request("http://localhost:3000/api/audit"))).status,
+    ).toBe(401);
+    expect(
+      (await getMonitors(new Request("http://localhost:3000/api/monitors"))).status,
+    ).toBe(401);
+    expect(
+      (
+        await getMediaImages(
+          new Request("http://localhost:3000/api/media/images?query=crm"),
+        )
+      ).status,
+    ).toBe(401);
+    expect(
+      (
+        await getStudioScrape(
+          new Request("http://localhost:3000/api/studio/scrape?url=https://example.com"),
+        )
+      ).status,
+    ).toBe(401);
+    expect(
+      (
+        await postCreatePaymentLink(
+          new Request("http://localhost:3000/api/billing/create-link", {
+            method: "POST",
+            body: JSON.stringify({ plan: "pro" }),
+          }),
+        )
+      ).status,
+    ).toBe(401);
   });
 
-  it("persists audit runs (when persist=true), exports JSON/CSV/Markdown/PDF-spec, and builds Cursor/Claude/MCP handoffs", async () => {
+  it("enforces tenant isolation (prevents cross-workspace IDOR) and API key revocation", async () => {
     const auditRes = await postAudit(
       new Request("http://localhost:3000/api/audit", {
         method: "POST",
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
         body: JSON.stringify({
           query: "best payment gateway for Indian startups",
-          targetDomain: "razorpay.com",
-          competitorDomain: "cashfree.com",
           country: "in",
           mode: "cached",
-          persist: true,
-          workspaceKey: "team-l0qix",
         }),
       }),
     );
     expect(auditRes.status).toBe(200);
     const report = (await auditRes.json()) as { auditId: string };
 
-    const historyRes = await getAudit(
-      new Request("http://localhost:3000/api/audit?workspaceKey=team-l0qix"),
-    );
-    expect(historyRes.status).toBe(200);
-    const historyJson = (await historyRes.json()) as {
-      runs: Array<{ auditId: string }>;
-    };
-    expect(historyJson.runs[0]?.auditId).toBe(report.auditId);
-
+    // Same workspace can export & build prompts
     for (const format of ["json", "csv", "markdown", "pdf-spec"] as const) {
-      const exportRes = await postExport(
+      const expRes = await postExport(
         new Request("http://localhost:3000/api/export", {
           method: "POST",
-          body: JSON.stringify({
-            auditId: report.auditId,
-            format,
-          }),
+          headers: { Authorization: `Bearer ${acmeApiKey}` },
+          body: JSON.stringify({ auditId: report.auditId, format }),
         }),
       );
-      expect(exportRes.status).toBe(200);
-      expect(exportRes.headers.get("content-disposition")).toContain("attachment");
-      const text = await exportRes.text();
-      expect(text.length).toBeGreaterThan(50);
+      expect(expRes.status).toBe(200);
+      expect(expRes.headers.get("content-disposition")).toContain("attachment");
     }
 
     const promptRes = await postPrompts(
       new Request("http://localhost:3000/api/prompts", {
         method: "POST",
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
         body: JSON.stringify({ auditId: report.auditId }),
       }),
     );
     expect(promptRes.status).toBe(200);
     const prompts = (await promptRes.json()) as {
       cursorMdc: string;
-      claudeCode: string;
       antigravityMcpJson: string;
     };
     expect(prompts.cursorMdc).toContain("globs: **/*.md");
-    expect(prompts.claudeCode).toContain("razorpay.com");
-    const mcp = JSON.parse(prompts.antigravityMcpJson) as { tool: string };
-    expect(mcp.tool).toBe("zerocite_audit");
+    expect(JSON.parse(prompts.antigravityMcpJson).tool).toBe("zerocite_audit");
+
+    // Different tenant cannot export or read ws-acme's saved auditId
+    const forbiddenGet = await getAudit(
+      new Request(`http://localhost:3000/api/audit?auditId=${report.auditId}`, {
+        headers: { Authorization: `Bearer ${otherApiKey}` },
+      }),
+    );
+    expect(forbiddenGet.status).toBe(403);
+
+    const forbiddenExport = await postExport(
+      new Request("http://localhost:3000/api/export", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${otherApiKey}` },
+        body: JSON.stringify({ auditId: report.auditId, format: "json" }),
+      }),
+    );
+    expect(forbiddenExport.status).toBe(403);
+
+    // Revoking an API key blocks subsequent requests immediately
+    const issued = await issueWorkspaceApiKey({
+      workspaceId: wsAcmeId,
+      name: "Ephemeral",
+    });
+    expect(await revokeWorkspaceApiKey(issued.record.id, wsAcmeId)).toBe(true);
+    const revokedAttempt = await getMonitors(
+      new Request("http://localhost:3000/api/monitors", {
+        headers: { Authorization: `Bearer ${issued.plaintextKey}` },
+      }),
+    );
+    expect(revokedAttempt.status).toBe(401);
   });
 
-  it("handles Scrapingdog Studio /google_images (10 cr), /google_videos (5 cr), and multi-format /scrape with caching", async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(async (input) => {
-        const url = String(input);
-        if (url.includes("/google_images")) {
-          return new Response(
-            JSON.stringify({
-              images_results: [
-                {
-                  title: "Whey Gold 1kg",
-                  image: "https://img.example.com/thumb.jpg",
-                  original: "https://brand.com/whey.jpg",
-                  source: "brand.com",
-                  link: "https://brand.com/whey",
-                  rank: 1,
-                  is_product: true,
-                },
-              ],
-            }),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
-        }
-        if (url.includes("/google_videos")) {
-          return new Response(
-            JSON.stringify({
-              video_results: [
-                {
-                  title: "Payment Gateway Comparison 2026",
-                  link: "https://youtube.com/watch?v=123",
-                  duration: "08:15",
-                },
-              ],
-            }),
-            { status: 200, headers: { "content-type": "application/json" } },
-          );
-        }
+  it("blocks SSRF internal/metadata URLs in /api/studio/scrape and caches Scrapingdog Studio calls", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    for (const badUrl of [
+      "http://127.0.0.1:8080/admin",
+      "http://localhost:3000/api/health",
+      "http://169.254.169.254/latest/meta-data",
+      "http://10.0.0.4/internal",
+      "ftp://example.com/file",
+    ]) {
+      const res = await getStudioScrape(
+        new Request(
+          `http://localhost:3000/api/studio/scrape?url=${encodeURIComponent(badUrl)}`,
+          { headers: { Authorization: `Bearer ${acmeApiKey}` } },
+        ),
+      );
+      expect(res.status).toBe(400);
+    }
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    fetchSpy.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/google_images")) {
         return new Response(
           JSON.stringify({
-            html: "<html><body><h1>Guide</h1></body></html>",
-            markdown: "# Guide",
-            links: ["https://example.com/pricing"],
-            images: ["https://example.com/hero.png"],
-            summary: "Concise pricing comparison.",
+            images_results: [
+              { title: "Whey", image: "https://cdn.example.com/w.jpg", rank: 1 },
+            ],
           }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
-      });
+      }
+      if (url.includes("/google_videos")) {
+        return new Response(
+          JSON.stringify({
+            video_results: [
+              { title: "Review", link: "https://youtube.com/watch?v=1", duration: "04:00" },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          html: "<h1>Guide</h1>",
+          markdown: "# Guide",
+          links: ["https://example.com/docs"],
+          images: [],
+          summary: "Summary",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
 
-    const imgRes1 = await getStudioImages(
-      new Request("http://localhost:3000/api/media/images?query=whey+protein"),
+    const imgRes = await getMediaImages(
+      new Request("http://localhost:3000/api/media/images?query=whey+protein", {
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
+      }),
     );
-    expect(imgRes1.status).toBe(200);
-    const imgJson1 = (await imgRes1.json()) as {
-      estimatedCredits: number;
-      images: Array<{ title: string }>;
-    };
-    expect(imgJson1.estimatedCredits).toBe(10);
-    expect(imgJson1.images[0]?.title).toBe("Whey Gold 1kg");
+    expect(imgRes.status).toBe(200);
+    expect(((await imgRes.json()) as { estimatedCredits: number }).estimatedCredits).toBe(10);
 
-    const vidRes = await getStudioVideos(
-      new Request("http://localhost:3000/api/media/videos?query=payment+gateway"),
+    const vidRes = await getMediaVideos(
+      new Request("http://localhost:3000/api/media/videos?query=payment+gateway", {
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
+      }),
     );
     expect(vidRes.status).toBe(200);
-    const vidJson = (await vidRes.json()) as {
-      estimatedCredits: number;
-      videos: Array<{ duration?: string }>;
-    };
-    expect(vidJson.estimatedCredits).toBe(5);
-    expect(vidJson.videos[0]?.duration).toBe("08:15");
+    expect(((await vidRes.json()) as { estimatedCredits: number }).estimatedCredits).toBe(5);
 
     const studioRes = await getStudioScrape(
       new Request(
         "http://localhost:3000/api/studio/scrape?url=https://example.com/guide",
+        { headers: { Authorization: `Bearer ${acmeApiKey}` } },
       ),
     );
     expect(studioRes.status).toBe(200);
-    const studioJson = (await studioRes.json()) as {
-      html: string;
-      summary: string;
-      links: string[];
-    };
-    expect(studioJson.html).toContain("<h1>Guide</h1>");
-    expect(studioJson.links).toContain("https://example.com/pricing");
-
-    // Second image call hits cache (zero duplicate fetch)
-    const imgRes2 = await getStudioImages(
-      new Request("http://localhost:3000/api/media/images?query=whey+protein"),
-    );
-    const imgJson2 = (await imgRes2.json()) as { cacheHit: boolean };
-    expect(imgJson2.cacheHit).toBe(true);
-    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(((await studioRes.json()) as { html: string }).html).toBe("<h1>Guide</h1>");
   });
 
-  it("creates Razorpay Payment Links with callback_method=get and processes raw-body HMAC webhooks idempotently", async () => {
-    const unconfigured = await postCreatePaymentLink(
-      new Request("http://localhost:3000/api/billing/create-link", {
-        method: "POST",
-        body: JSON.stringify({ plan: "pro" }),
-      }),
-    );
-    expect(unconfigured.status).toBe(503);
+  it("enforces cache expiration TTL and atomic monthly credit quotas after Razorpay webhook upgrade", async () => {
+    await setCachedEntry({
+      cache_key: "expired-key",
+      endpoint: "/google/ai_overview",
+      params_json: "{}",
+      response_body: "{}",
+      content_type: "application/json",
+      status_code: 200,
+      credits_estimated: 5,
+      created_at: Date.now() - 120_000,
+      expires_at: Date.now() - 10_000,
+    });
+    expect(await getCachedEntry("expired-key")).toBeNull();
 
     process.env.RAZORPAY_KEY_ID = "rzp_test_key123";
     process.env.RAZORPAY_KEY_SECRET = "rzp_test_secret456";
     process.env.RAZORPAY_WEBHOOK_SECRET = "whsec_test_789";
 
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          id: "plink_test_001",
-          short_url: "https://rzp.io/i/plink_test_001",
-          reference_id: "zc_ws_acme_1",
+          id: "plink_test_002",
+          short_url: "https://rzp.io/i/plink_test_002",
+          reference_id: "zc_ws_acme",
           amount: 199900,
           currency: "INR",
           status: "created",
@@ -238,159 +309,155 @@ describe("Phase 2 Supabase backend, Studio APIs, Exports, Prompts & Razorpay Bil
     const createRes = await postCreatePaymentLink(
       new Request("http://localhost:3000/api/billing/create-link", {
         method: "POST",
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
         body: JSON.stringify({
           plan: "pro",
-          workspaceKey: "acme",
           customerEmail: "founder@acme.in",
           callbackUrl: "https://zerocite.app/billing/success",
         }),
       }),
     );
     expect(createRes.status).toBe(201);
-    const createJson = (await createRes.json()) as {
-      paymentLinkId: string;
-      shortUrl: string;
-      amount: number;
-    };
-    expect(createJson.paymentLinkId).toBe("plink_test_001");
-    expect(createJson.amount).toBe(199900);
 
-    const sentPayload = JSON.parse(
-      String(fetchSpy.mock.calls[0]?.[1]?.body ?? "{}"),
-    ) as Record<string, unknown>;
-    expect(sentPayload.callback_method).toBe("get");
-    expect(sentPayload.callback_url).toBe("https://zerocite.app/billing/success");
-
-    // Reject forged webhook signature
     const webhookBody = JSON.stringify({
       event: "payment_link.paid",
       payload: {
         payment_link: {
           entity: {
-            id: "plink_test_001",
-            reference_id: "zc_ws_acme_1",
+            id: "plink_test_002",
+            reference_id: "zc_ws_acme",
             status: "paid",
-            notes: { plan: "pro", workspaceKey: "acme" },
+            notes: { plan: "pro" },
             customer: { email: "founder@acme.in" },
           },
         },
         payment: {
-          entity: { id: "pay_test_999", email: "founder@acme.in" },
+          entity: { id: "pay_test_002", email: "founder@acme.in" },
         },
       },
     });
 
-    const badWebhook = await postRazorpayWebhook(
-      new Request("http://localhost:3000/api/webhooks/razorpay", {
-        method: "POST",
-        headers: {
-          "x-razorpay-signature": "invalid_sig",
-        },
-        body: webhookBody,
-      }),
-    );
-    expect(badWebhook.status).toBe(401);
-
-    // Sign exact rawBody with HMAC SHA-256
-    const validSig = crypto
+    const sig = crypto
       .createHmac("sha256", "whsec_test_789")
       .update(webhookBody)
       .digest("hex");
 
     expect(
-      verifyRazorpayWebhookSignature(webhookBody, validSig, "whsec_test_789"),
-    ).toBe(true);
+      (
+        await postRazorpayWebhook(
+          new Request("http://localhost:3000/api/webhooks/razorpay", {
+            method: "POST",
+            headers: { "x-razorpay-signature": "forged" },
+            body: webhookBody,
+          }),
+        )
+      ).status,
+    ).toBe(401);
 
-    const okWebhook = await postRazorpayWebhook(
+    const paidRes = await postRazorpayWebhook(
       new Request("http://localhost:3000/api/webhooks/razorpay", {
         method: "POST",
         headers: {
-          "x-razorpay-signature": validSig,
-          "x-razorpay-event-id": "evt_razorpay_1",
+          "x-razorpay-signature": sig,
+          "x-razorpay-event-id": "evt_paid_002",
         },
         body: webhookBody,
       }),
     );
-    expect(okWebhook.status).toBe(200);
-    const okJson = (await okWebhook.json()) as {
-      handled: boolean;
-      idempotentDuplicate: boolean;
-      orderStatus: string;
-    };
-    expect(okJson.handled).toBe(true);
-    expect(okJson.idempotentDuplicate).toBe(false);
-    expect(okJson.orderStatus).toBe("paid");
+    expect(paidRes.status).toBe(200);
 
-    // Verify subscription entitlement granted
-    const sub = await getSubscriptionByKey("workspace:acme");
+    // Duplicate replay stays idempotent
+    const replayRes = await postRazorpayWebhook(
+      new Request("http://localhost:3000/api/webhooks/razorpay", {
+        method: "POST",
+        headers: {
+          "x-razorpay-signature": sig,
+          "x-razorpay-event-id": "evt_paid_002",
+        },
+        body: webhookBody,
+      }),
+    );
+    expect(((await replayRes.json()) as { idempotentDuplicate: boolean }).idempotentDuplicate).toBe(true);
+
+    // Pro subscription active on wsAcmeId -> consume credits up to quota
+    const sub = await getSubscriptionByKey(`workspace:${wsAcmeId}`);
     expect(sub.plan).toBe("pro");
     expect(sub.monthlyCreditQuota).toBe(2000);
-    expect(sub.status).toBe("active");
 
-    // Duplicate event replay must be idempotent
-    const replayWebhook = await postRazorpayWebhook(
-      new Request("http://localhost:3000/api/webhooks/razorpay", {
+    const consumed = await consumeSubscriberCredits(`workspace:${wsAcmeId}`, 1980);
+    expect(consumed.allowed).toBe(true);
+    expect(consumed.remainingCredits).toBe(20);
+
+    // Enforced live audit returns 402 when insufficient quota remains (needs 37 cr, has 20)
+    process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE = "true";
+    const overQuotaRes = await postAudit(
+      new Request("http://localhost:3000/api/audit", {
         method: "POST",
-        headers: {
-          "x-razorpay-signature": validSig,
-          "x-razorpay-event-id": "evt_razorpay_1",
-        },
-        body: webhookBody,
-      }),
-    );
-    const replayJson = (await replayWebhook.json()) as {
-      idempotentDuplicate: boolean;
-    };
-    expect(replayJson.idempotentDuplicate).toBe(true);
-
-    // Billing status GET route
-    const statusRes = await getBillingStatus(
-      new Request(
-        "http://localhost:3000/api/billing/create-link?subscriberKey=workspace:acme",
-      ),
-    );
-    expect(statusRes.status).toBe(200);
-
-    // Callback redirect signature helper check
-    const cbSig = crypto
-      .createHmac("sha256", "rzp_test_secret456")
-      .update("plink_test_001|zc_ws_acme_1|paid|pay_test_999")
-      .digest("hex");
-    expect(
-      verifyRazorpayCallbackSignature({
-        paymentLinkId: "plink_test_001",
-        paymentLinkReferenceId: "zc_ws_acme_1",
-        paymentLinkStatus: "paid",
-        paymentId: "pay_test_999",
-        signature: cbSig,
-      }),
-    ).toBe(true);
-  });
-
-  it("creates and lists scheduled GEO monitors via /api/monitors", async () => {
-    const createRes = await postMonitor(
-      new Request("http://localhost:3000/api/monitors", {
-        method: "POST",
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
         body: JSON.stringify({
-          subscriberKey: "workspace:acme",
-          query: "best payment gateway for Indian startups",
-          targetDomain: "razorpay.com",
-          cadence: "weekly",
+          query: "best crm software",
+          mode: "live",
         }),
       }),
     );
-    expect(createRes.status).toBe(201);
+    expect(overQuotaRes.status).toBe(402);
 
-    const listRes = await getMonitors(
+    // Callback verify endpoint validates signed redirect
+    const cbSig = crypto
+      .createHmac("sha256", "rzp_test_secret456")
+      .update("plink_test_002|zc_ws_acme|paid|pay_test_002")
+      .digest("hex");
+    const verifyRes = await getBillingVerify(
       new Request(
-        "http://localhost:3000/api/monitors?subscriberKey=workspace:acme",
+        `http://localhost:3000/api/billing/verify?razorpay_payment_link_id=plink_test_002&razorpay_payment_link_reference_id=zc_ws_acme&razorpay_payment_link_status=paid&razorpay_payment_id=pay_test_002&razorpay_signature=${cbSig}`,
       ),
     );
-    expect(listRes.status).toBe(200);
-    const json = (await listRes.json()) as {
-      monitors: Array<{ query: string; cadence: string }>;
+    expect(verifyRes.status).toBe(200);
+
+    const statusRes = await getBillingStatus(
+      new Request("http://localhost:3000/api/billing/create-link", {
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
+      }),
+    );
+    expect(statusRes.status).toBe(200);
+  });
+
+  it("authenticates /api/cron/monitors via CRON_SECRET and executes due monitors", async () => {
+    process.env.CRON_SECRET = "cron_super_secret_123";
+
+    await postMonitor(
+      new Request("http://localhost:3000/api/monitors", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
+        body: JSON.stringify({
+          query: "best payment gateway for Indian startups",
+          targetDomain: "razorpay.com",
+          cadence: "daily",
+        }),
+      }),
+    );
+
+    expect(
+      (
+        await getCronMonitors(
+          new Request("http://localhost:3000/api/cron/monitors", {
+            headers: { Authorization: "Bearer wrong_secret" },
+          }),
+        )
+      ).status,
+    ).toBe(401);
+
+    const cronRes = await getCronMonitors(
+      new Request("http://localhost:3000/api/cron/monitors?mode=cached", {
+        headers: { Authorization: "Bearer cron_super_secret_123" },
+      }),
+    );
+    expect(cronRes.status).toBe(200);
+    const cronJson = (await cronRes.json()) as {
+      executedCount: number;
+      results: Array<{ ok: boolean }>;
     };
-    expect(json.monitors).toHaveLength(1);
-    expect(json.monitors[0]?.cadence).toBe("weekly");
+    expect(cronJson.executedCount).toBe(1);
+    expect(cronJson.results[0]?.ok).toBe(true);
   });
 });

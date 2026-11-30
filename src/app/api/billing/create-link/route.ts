@@ -2,14 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createRazorpayPaymentLink, ZEROCITE_PLANS } from "@/lib/billing";
 import { getSubscriptionByKey } from "@/lib/db";
+import { authenticateRequest } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const CreateLinkSchema = z.object({
   plan: z.enum(["pro", "agency"]),
-  userId: z.string().uuid().optional().nullable(),
-  workspaceKey: z.string().trim().min(1).max(120).optional().nullable(),
   customerName: z.string().trim().min(1).max(120).optional(),
   customerEmail: z.string().trim().email().optional(),
   customerContact: z.string().trim().min(8).max(20).optional(),
@@ -17,10 +16,10 @@ const CreateLinkSchema = z.object({
 });
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const subscriberKey =
-    searchParams.get("subscriberKey")?.trim() || "workspace:default";
-  const subscription = await getSubscriptionByKey(subscriberKey);
+  const auth = await authenticateRequest(request, { requireAuth: true });
+  if (!auth.ok) return auth.response;
+
+  const subscription = await getSubscriptionByKey(auth.actor!.subscriberKey);
 
   return NextResponse.json(
     {
@@ -32,6 +31,14 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await authenticateRequest(request, {
+    requireAuth: true,
+    strictUserCheck: true,
+  });
+  if (!auth.ok) return auth.response;
+
+  const actor = auth.actor!;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -56,7 +63,14 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await createRazorpayPaymentLink(parsed.data);
+  const result = await createRazorpayPaymentLink({
+    ...parsed.data,
+    userId: actor.userId,
+    workspaceId: actor.workspaceId,
+    workspaceKey: actor.workspaceId ?? actor.subscriberKey,
+    customerEmail: parsed.data.customerEmail ?? actor.email ?? undefined,
+  });
+
   if (!result.ok) {
     return NextResponse.json(
       { error: result.error },

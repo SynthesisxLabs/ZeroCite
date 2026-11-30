@@ -6,3 +6,4 @@ export {
   resetSupabaseAdminClientForTests,
 } from "./server";
 export { getSupabaseBrowserClient } from "./browser";
+export { createSupabaseSsrServerClient } from "./ssr";
