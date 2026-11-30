@@ -1,4 +1,4 @@
-import { CiteDiffWorkbench } from "@/components/audit/cite-diff-workbench";
+import { TesseraDashboard } from "@/components/dashboard/tessera-dashboard";
 import { loadWorkbenchPageData } from "@/lib/workbench-page";
 
 export const dynamic = "force-dynamic";
@@ -17,5 +17,5 @@ export default async function DashboardPage({
     requireAuth: true,
   });
 
-  return <CiteDiffWorkbench {...props} />;
+  return <TesseraDashboard {...props} />;
 }

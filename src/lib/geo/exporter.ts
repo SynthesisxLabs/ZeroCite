@@ -12,6 +12,15 @@ export function buildExportedMarkdownReport(
   lines.push(
     `- **Execution Mode:** ${report.mode === "live" ? "Live Scrapingdog API" : "Offline Cached Snapshot"}`,
   );
+  lines.push(
+    `- **Audit Scope:** ${
+      report.auditScope === "query"
+        ? "Query-Only Landscape Discovery (0 domains)"
+        : report.auditScope === "single"
+          ? "Single Website Audit (Auto AI Leader)"
+          : "Head-to-Head Two-Website Comparison"
+    }`,
+  );
   lines.push(`- **Region / Country:** \`${report.country.toUpperCase()}\``);
   if (report.targetDomain) {
     lines.push(`- **Target Domain:** \`${report.targetDomain}\``);

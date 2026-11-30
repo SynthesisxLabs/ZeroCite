@@ -175,4 +175,50 @@ describe("ZeroCite GEO matrix, rival battle, 6-signal diff & JSON-LD patcher", (
     expect(matrix.length).toBeGreaterThan(0);
     expect(overlapPercent).toBeGreaterThanOrEqual(0);
   });
+
+  it("supports 1-website single audit (auto AI leader) and query-only discovery without reverting to snapshot defaults", async () => {
+    const singleResult = await executeAuditPipeline({
+      query: "best payment gateway for Indian startups",
+      auditScope: "single",
+      targetDomain: "razorpay.com",
+      competitorDomain: "",
+      country: "in",
+      mode: "cached",
+    });
+
+    expect(singleResult.ok).toBe(true);
+    if (singleResult.ok) {
+      expect(singleResult.report.auditScope).toBe("single");
+      expect(singleResult.report.targetDomain).toBe("razorpay.com");
+      expect(singleResult.report.competitorDomain).toBeUndefined();
+      expect(singleResult.report.rivalScorecard?.benchmarkMode).toBe(
+        "auto_ai_leader",
+      );
+      expect(singleResult.report.rivalScorecard?.competitorDomain).toBeTruthy();
+      expect(singleResult.report.rivalScorecard?.competitorDomain).not.toBe(
+        "razorpay.com",
+      );
+    }
+
+    const queryResult = await executeAuditPipeline({
+      query: "best payment gateway for Indian startups",
+      auditScope: "query",
+      targetDomain: "",
+      competitorDomain: "",
+      country: "in",
+      mode: "cached",
+    });
+
+    expect(queryResult.ok).toBe(true);
+    if (queryResult.ok) {
+      expect(queryResult.report.auditScope).toBe("query");
+      expect(queryResult.report.targetDomain).toBeUndefined();
+      expect(queryResult.report.competitorDomain).toBeUndefined();
+      expect(queryResult.report.rivalScorecard?.benchmarkMode).toBe(
+        "query_discovery",
+      );
+      expect(queryResult.report.topAiWinnerDomain?.domain).toBeTruthy();
+      expect(queryResult.report.matrix.length).toBeGreaterThanOrEqual(3);
+    }
+  });
 });

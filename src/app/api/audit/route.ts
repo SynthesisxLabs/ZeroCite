@@ -20,6 +20,7 @@ export const dynamic = "force-dynamic";
 
 const AuditRequestSchema = z.object({
   query: z.string().trim().min(2).max(240),
+  auditScope: z.enum(["compare", "single", "query"]).optional(),
   targetDomain: z.string().trim().max(120).optional(),
   competitorDomain: z.string().trim().max(120).optional(),
   country: z.enum(["in", "us", "uk", "gb"]).optional().default("in"),
