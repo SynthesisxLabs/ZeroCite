@@ -621,6 +621,12 @@ export function PreviewLens({
   onChangeSurface,
   onJumpToFix,
 }: PreviewLensProps) {
+  const preview = report.preview ?? {
+    organicResults: [],
+    aiOverviewRefs: [],
+    aiModeRefs: [],
+    chatGptMatches: [],
+  };
   const targetDomain = report.targetDomain;
   const competitorDomain = report.competitorDomain;
   const targetRow = report.matrix.find((m) => m.domain === targetDomain);
@@ -630,7 +636,7 @@ export function PreviewLens({
   );
   const hasInlineAiOverview =
     Boolean(report.aiOverviewAnswer) ||
-    report.preview.aiOverviewRefs.length > 0 ||
+    preview.aiOverviewRefs.length > 0 ||
     aiOverviewBlocks.length > 0;
 
   const aiModeBlocks = extractTextBlocks(report.rawPayloads?.aiMode);
@@ -646,15 +652,15 @@ export function PreviewLens({
       id: "google",
       label: "Google All",
       countLabel: hasInlineAiOverview
-        ? `${report.preview.organicResults.length} + AI Overview`
-        : `${report.preview.organicResults.length}`,
+        ? `${preview.organicResults.length} + AI Overview`
+        : `${preview.organicResults.length}`,
     },
     {
       id: "ai_mode",
       label: "Google AI Mode",
       countLabel:
-        report.preview.aiModeRefs.length > 0
-          ? `${report.preview.aiModeRefs.length} refs`
+        preview.aiModeRefs.length > 0
+          ? `${preview.aiModeRefs.length} refs`
           : report.aiModeAnswer
             ? "Answer"
             : "0",
@@ -663,7 +669,7 @@ export function PreviewLens({
       id: "chatgpt",
       label: "ChatGPT",
       countLabel: report.chatGptAnswer
-        ? `${report.preview.chatGptMatches.length} matched`
+        ? `${preview.chatGptMatches.length} matched`
         : "Empty",
     },
   ];
@@ -783,13 +789,13 @@ export function PreviewLens({
                     <StructuredAiBlocks
                       blocks={aiOverviewBlocks}
                       fallbackText={report.aiOverviewAnswer}
-                      refs={report.preview.aiOverviewRefs}
+                      refs={preview.aiOverviewRefs}
                     />
                   </div>
 
                   <aside className="lg:col-span-5">
                     <SourceCardsRail
-                      refs={report.preview.aiOverviewRefs}
+                      refs={preview.aiOverviewRefs}
                       targetDomain={targetDomain}
                       competitorDomain={competitorDomain}
                     />
@@ -825,12 +831,12 @@ export function PreviewLens({
             {/* Organic SERP List */}
             <div className="px-4 py-6 sm:px-8 sm:pl-[126px]">
               <div className="max-w-[652px] space-y-7">
-                {report.preview.organicResults.length === 0 ? (
+                {preview.organicResults.length === 0 ? (
                   <p className="text-sm text-[#5f6368]">
                     No organic results captured for this query.
                   </p>
                 ) : (
-                  report.preview.organicResults.map((item) => {
+                  preview.organicResults.map((item) => {
                     const role = getDomainRole(
                       item.domain,
                       targetDomain,
@@ -932,7 +938,7 @@ export function PreviewLens({
                   <StructuredAiBlocks
                     blocks={aiModeBlocks}
                     fallbackText={report.aiModeAnswer}
-                    refs={report.preview.aiModeRefs}
+                    refs={preview.aiModeRefs}
                   />
 
                   {targetDomain && !targetRow?.aiModeCited && (
@@ -975,7 +981,7 @@ export function PreviewLens({
 
                 <aside className="lg:col-span-5">
                   <SourceCardsRail
-                    refs={report.preview.aiModeRefs}
+                    refs={preview.aiModeRefs}
                     targetDomain={targetDomain}
                     competitorDomain={competitorDomain}
                   />
@@ -1020,11 +1026,11 @@ export function PreviewLens({
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e5e5] bg-[#fafafa] px-3 py-1 text-xs font-medium text-[#0d0d0d]">
                     <Globe className="h-3.5 w-3.5 text-[#5d5d5d]" aria-hidden="true" />
                     <span>
-                      Sources ({report.preview.chatGptMatches.length})
+                      Sources ({preview.chatGptMatches.length})
                     </span>
                   </span>
 
-                  {report.preview.chatGptMatches.map((m) => (
+                  {preview.chatGptMatches.map((m) => (
                     <span
                       key={m.domain}
                       className="inline-flex items-center gap-1.5 rounded-full border border-[#e5e5e5] bg-white px-2.5 py-1 text-xs text-[#0d0d0d]"

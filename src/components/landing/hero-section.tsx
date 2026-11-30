@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, GitCompareArrows, Play } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { ZeroCiteMark } from "@/components/ui/zerocite-mark";
 
 export function HeroSection() {
   const [mounted, setMounted] = useState(false);
@@ -24,10 +25,7 @@ export function HeroSection() {
         }`}
         style={{ transitionDelay: "80ms" }}
       >
-        <GitCompareArrows
-          className="h-3.5 w-3.5 text-[#ffc9a3]"
-          aria-hidden="true"
-        />
+        <ZeroCiteMark className="h-4 w-4 shrink-0" />
         <span>
           <b className="font-semibold text-white">ZeroCite</b> · Open-Source GEO
           Citation Debugger
@@ -71,24 +69,26 @@ export function HeroSection() {
         JSON-LD, and coding-agent patch to close the gap.
       </p>
 
-      {/* tasteskill.dev .btn action row */}
+      {/* Exact tasteskill.dev .btn action row */}
       <div
         className={`hero-blur-enter mt-9 flex flex-wrap items-center justify-center gap-2.5 duration-900 ${
           mounted ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
         }`}
         style={{ transitionDelay: "460ms" }}
       >
-        <Link href="/audit" className="ts-btn ts-btn-light h-12 px-6 text-[15.5px]">
-          <Play className="h-4 w-4 text-[#ff5b14]" aria-hidden="true" />
+        <Link
+          href="/audit"
+          className="ts-btn ts-btn-light h-12 px-[23px] text-[16px]"
+        >
           <span>Launch GEO Audit</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="arrow h-4 w-4" aria-hidden="true" />
         </Link>
 
         <a
           href="#capabilities"
-          className="ts-btn h-12 bg-white/10 px-6 text-[15.5px] text-[#fff6ef] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] backdrop-blur-md hover:bg-white/20"
+          className="ts-btn h-12 bg-white/10 px-[23px] text-[16px] text-[#fff6ef] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] backdrop-blur-md hover:bg-white/20"
         >
-          See How It Works
+          See how it works
         </a>
       </div>
 

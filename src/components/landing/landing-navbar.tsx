@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, GitCompareArrows } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { ZeroCiteMark } from "@/components/ui/zerocite-mark";
 
 export function LandingNavbar({ authenticated = false }: { authenticated?: boolean }) {
   const [onLight, setOnLight] = useState(false);
@@ -26,19 +27,19 @@ export function LandingNavbar({ authenticated = false }: { authenticated?: boole
         }`}
       >
         <span
-          className={`flex h-6 w-6 items-center justify-center rounded-md ${
+          className={`flex h-7 w-7 items-center justify-center rounded-md ${
             onLight
-              ? "bg-[#1a0e08] text-[#fff6ef]"
-              : "bg-white/15 text-[#fff6ef] ring-1 ring-white/20"
+              ? "bg-[#1a0e08]"
+              : "bg-[#140a05]/60 ring-1 ring-white/15"
           }`}
         >
-          <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+          <ZeroCiteMark className="h-4 w-4" />
         </span>
         <span>ZeroCite</span>
       </Link>
 
       <nav aria-label="Primary Navigation" className="ts-nav-links hidden md:flex">
-        <a href="#capabilities">Capabilities</a>
+        <a href="#capabilities">How it works</a>
         <a href="#benchmarks">Benchmarks</a>
         <a href="#pricing">Pricing</a>
         <a href="#faq">FAQ</a>
@@ -59,7 +60,7 @@ export function LandingNavbar({ authenticated = false }: { authenticated?: boole
         )}
         <Link href={authenticated ? "/dashboard" : "/audit"} className="ts-nav-cta">
           <span>{authenticated ? "Dashboard" : "Workbench"}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowRight className="arrow h-3.5 w-3.5" aria-hidden="true" />
         </Link>
 
         <button

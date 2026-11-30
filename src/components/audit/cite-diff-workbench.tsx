@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle, Cloud, GitCompareArrows, LogOut } from "lucide-react";
+import { AlertCircle, Cloud, LogOut } from "lucide-react";
+import { ZeroCiteMark } from "@/components/ui/zerocite-mark";
 import { CloudHubDrawer, type CloudHubTab } from "./cloud-hub-drawer";
 import {
   STAGE_PRESETS,
@@ -77,8 +78,8 @@ export function CiteDiffWorkbench({
             href="/"
             className="flex items-center gap-2.5 rounded-lg transition hover:opacity-80"
           >
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#18181b] text-white">
-              <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#140a05]">
+              <ZeroCiteMark className="h-4 w-4" />
             </div>
             <div className="flex items-center gap-2">
               <h1 className="text-sm font-semibold tracking-tight text-[#18181b]">

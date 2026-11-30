@@ -460,6 +460,107 @@ body {
   color: #ffffff;
 }
 
+.ts-btn:hover .arrow,
+.ts-nav-cta:hover .arrow {
+  transform: translateX(3px);
+}
+
+.ts-btn .arrow,
+.ts-nav-cta .arrow {
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* tasteskill.dev alternating feature showcase cards */
+.ts-feature {
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 6px;
+  box-shadow: 0 0 0 1px #1a0e0812, 0 14px 36px -20px #140a0526;
+  display: grid;
+  grid-template-columns: 1fr;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ts-feature:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 1px #1a0e0818, 0 24px 48px -20px #140a0533;
+}
+
+@media (min-width: 900px) {
+  .ts-feature {
+    min-height: 420px;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  }
+  .ts-feature.is-flip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  }
+  .ts-feature.is-flip .ts-feature-art {
+    order: 2;
+  }
+}
+
+.ts-feature-art {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 22px;
+  padding: 36px 24px;
+  background:
+    radial-gradient(
+      circle,
+      transparent 0 92px,
+      #ffffff66 92.5px 93.5px,
+      transparent 94px 164px,
+      #ffffff4d 164.5px 165.5px,
+      transparent 166px
+    ),
+    linear-gradient(
+      90deg,
+      transparent 28px,
+      #ffffff4d 28px 29px,
+      transparent 29px calc(100% - 29px),
+      #ffffff4d calc(100% - 29px) calc(100% - 28px),
+      transparent calc(100% - 28px)
+    ),
+    linear-gradient(
+      transparent 24px,
+      #ffffff42 24px 25px,
+      transparent 25px calc(100% - 25px),
+      #ffffff42 calc(100% - 25px) calc(100% - 24px),
+      transparent calc(100% - 24px)
+    ),
+    linear-gradient(#ffc49c 0%, #ffdcc3 55%, #fff1e6 100%);
+}
+
+.ts-feature-art.is-dark {
+  background:
+    radial-gradient(
+      95% 70% at 50% 112%,
+      #ff5b14eb,
+      #ff5b1400 72%
+    ),
+    radial-gradient(
+      60% 45% at 88% -6%,
+      #ff7a2e33,
+      #ff7a2e00 70%
+    ),
+    linear-gradient(180deg, var(--ink-2) 0%, var(--ink-deep) 70%);
+}
+
+.ts-frag {
+  width: 100%;
+  max-width: 396px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px #1a0e0814, 0 20px 44px -18px #140a0540;
+}
+
+.ts-feature-art.is-dark .ts-frag {
+  box-shadow: 0 0 0 1px #ffffff1a, 0 24px 60px -20px #000000b3;
+}
+
 .ts-btn-dark:hover {
   background: #33201a;
 }
