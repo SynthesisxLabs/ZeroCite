@@ -26,8 +26,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className="min-h-screen bg-[#fafafa] text-[#18181b] antialiased">
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body
+        className="min-h-screen bg-[#fafafa] text-[#18181b] antialiased"
+        suppressHydrationWarning
+      >
         {children}
       </body>
     </html>
