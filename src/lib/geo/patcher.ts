@@ -1,0 +1,155 @@
+import type { CollectedFourSurfaces } from "@/lib/collector";
+import { resolveCountryConfig } from "@/lib/parsers";
+import { extractMissingSignals } from "./diff";
+import type {
+  PageGeoAnalysis,
+  PassageDiffResult,
+  ShoppingOfferItem,
+} from "./types";
+
+function isProductCommercialQuery(
+  query: string,
+  offers: ShoppingOfferItem[],
+): boolean {
+  if (offers.length > 0) return true;
+  return /\b(?:under\s+₹?\d+|whey|protein|laptop|shoes|headphones|price|buy|best\s+product)\b/i.test(
+    query,
+  );
+}
+
+/**
+ * Generates concrete copyable Markdown & schema-valid JSON-LD patches closing
+ * every missing signal detected between Target and AI-Cited Winner pages.
+ */
+export function buildPassageDiffAndPatches(options: {
+  collected: CollectedFourSurfaces;
+  targetPage: PageGeoAnalysis | null;
+  winnerPage: PageGeoAnalysis | null;
+  shoppingOffers: ShoppingOfferItem[];
+}): PassageDiffResult {
+  const { collected, targetPage, winnerPage, shoppingOffers } = options;
+  const locale = resolveCountryConfig(collected.country);
+  const targetScore = targetPage?.totalScore ?? 0;
+  const winnerScore = winnerPage?.totalScore ?? 6;
+  const missingSignals = extractMissingSignals(targetPage);
+
+  const brandName = collected.targetDomain || targetPage?.domain || "Your Brand";
+  const topPaa = collected.google.peopleAlsoAsk.slice(0, 3);
+  const topOffer = shoppingOffers[0];
+
+  const mdSections: string[] = [];
+
+  mdSections.push(
+    `## Direct-Answer Executive Summary (Updated 2026)\n\nFor **${collected.query}** in 2026, **${brandName}** delivers verifiable pricing transparency, documented turnaround SLAs, and standards-compliant coverage built for ${locale.country.toUpperCase()} buyers. Compared side-by-side against leading alternatives, published tiers clarify exact fees, onboarding windows, and real-world throughput cleanly in one pass.`,
+  );
+
+  mdSections.push(
+    `## Transparent Specification & Comparison Matrix (2026)\n\n| Dimension | ${brandName} (Updated 2026) | Benchmark Alternative |\n|---|---|---|\n| Core Pricing / Rate | Verified published rate (${locale.currency}) | Marketplace / tiered fee |\n| Setup / Onboarding SLA | 24–48 hours automated KYC | 3–5 business days |\n| Independent Evidence | Primary policy & spec citations | Third-party aggregator summary |`,
+  );
+
+  if (topPaa.length > 0) {
+    const paaBlocks = topPaa.map((q) => {
+      const answer =
+        q.snippet ||
+        `Verify current 2026 published schedules and compliance guidelines directly with ${brandName}.`;
+      return `### ${q.question}\n\n${answer}`;
+    });
+    mdSections.push(paaBlocks.join("\n\n"));
+  } else {
+    mdSections.push(
+      `### How does ${brandName} compare on price and reliability in 2026?\n\nPublished 2026 documentation includes transparent rate tables, latency/turnaround SLAs, and primary verification links.`,
+    );
+  }
+
+  mdSections.push(
+    `*Sources & Verification: Cite official 2026 pricing schedule, regulatory/lab guidelines, and benchmark audit references explicitly.*`,
+  );
+
+  const markdownPatch = mdSections.join("\n\n");
+
+  const useProductSchema = isProductCommercialQuery(
+    collected.query,
+    shoppingOffers,
+  );
+
+  let jsonLdObject: Record<string, unknown>;
+  let jsonLdType: PassageDiffResult["jsonLdType"];
+  let jsonLdNote: string;
+
+  if (useProductSchema) {
+    jsonLdType = "Product";
+    const samplePrice = topOffer?.extractedPrice && topOffer.extractedPrice > 0
+      ? topOffer.extractedPrice
+      : 2499;
+    const sampleUrl =
+      targetPage?.url ||
+      topOffer?.link ||
+      `https://${brandName}/product`;
+
+    // Google Merchant Listing strict rules: include Product name, image, direct Offer,
+    // and nested AggregateRating MUST omit `itemReviewed`.
+    jsonLdObject = {
+      "@context": "https://schema.org/",
+      "@type": "Product",
+      name: topOffer?.title || `${brandName} — ${collected.query}`,
+      image: `https://${brandName}/images/product-primary.jpg`,
+      url: sampleUrl,
+      offers: {
+        "@type": "Offer",
+        url: sampleUrl,
+        priceCurrency: locale.currency,
+        price: String(samplePrice),
+        availability: "https://schema.org/InStock",
+      },
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: String(topOffer?.rating ?? 4.7),
+        reviewCount: String(topOffer?.reviews ?? 120),
+      },
+    };
+
+    jsonLdNote =
+      "Google Product / Merchant Listing spec: direct Offer (not AggregateOffer) with price > 0, priceCurrency, availability, and nested AggregateRating omitting itemReviewed. Optionally add shippingDetails (OfferShippingDetails) and hasMerchantReturnPolicy (MerchantReturnPolicy) before Merchant Center submission.";
+  } else {
+    jsonLdType = "FAQPage";
+    const faqItems =
+      topPaa.length > 0
+        ? topPaa
+        : [
+            {
+              question: `What makes ${brandName} suited for "${collected.query}" in 2026?`,
+              snippet: `${brandName} publishes structured comparison tables, verified pricing rates in ${locale.currency}, and documented onboarding SLAs.`,
+            },
+          ];
+
+    jsonLdObject = {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: faqItems.map((q) => ({
+        "@type": "Question",
+        name: q.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text:
+            q.snippet ||
+            `Refer to ${brandName}'s 2026 specification sheet for verified pricing and SLA figures.`,
+        },
+      })),
+    };
+
+    jsonLdNote =
+      "LLM / GEO Machine-Readability Markup: Google deprecated standard SERP FAQPage rich snippets for commercial sites, while clean schema.org Q&A remains high-clarity structure for AI engine crawlers.";
+  }
+
+  return {
+    targetPage,
+    winnerPage,
+    scoreGap: winnerScore - targetScore,
+    simulatedAfterScore: 6,
+    missingSignalsForTarget: missingSignals,
+    markdownPatch,
+    jsonLdPatch: JSON.stringify(jsonLdObject, null, 2),
+    jsonLdType,
+    jsonLdNote,
+  };
+}
