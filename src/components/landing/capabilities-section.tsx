@@ -1,5 +1,64 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Sparkles, XCircle } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+/** Hook: returns true once the element has entered the viewport */
+function useInView(threshold = 0.25) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          obs.disconnect(); // fire once
+        }
+      },
+      { threshold },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [threshold]);
+  return { ref, inView };
+}
+
+/**
+ * SlideText – wraps the text panel of a feature card.
+ * dir="right"  → text starts off-screen to the right, slides left into place  (image is on LEFT)
+ * dir="left"   → text starts off-screen to the left,  slides right into place (image is on RIGHT)
+ */
+function SlideText({
+  dir,
+  children,
+  className = "",
+}: {
+  dir: "left" | "right";
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const { ref, inView } = useInView(0.2);
+  const offset = dir === "right" ? "60px" : "-60px";
+
+  return (
+    <div
+      ref={ref}
+      className={className}
+      style={{
+        transform: inView ? "translateX(0)" : `translateX(${offset})`,
+        opacity: inView ? 1 : 0,
+        transition: inView
+          ? "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease"
+          : "none",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
 
 export function CapabilitiesSection() {
   return (
@@ -18,7 +77,7 @@ export function CapabilitiesSection() {
         </div>
 
         <div className="mt-12 space-y-7">
-          {/* Card 1: Peach Blueprint + 4-Surface Matrix Mini-UI */}
+          {/* Card 1: art LEFT → text slides from RIGHT */}
           <article className="ts-feature">
             <div className="ts-feature-art">
               <div className="ts-frag p-4">
@@ -62,7 +121,8 @@ export function CapabilitiesSection() {
               </div>
             </div>
 
-            <div className="flex flex-col justify-center p-7 sm:p-12">
+            {/* art is LEFT → text comes from RIGHT */}
+            <SlideText dir="right" className="flex flex-col justify-center p-7 sm:p-12">
               <h3 className="text-2xl font-semibold tracking-[-0.03em] text-[#1a0e08] sm:text-3xl">
                 Spot #1 organic pages skipped by AI search
               </h3>
@@ -77,10 +137,10 @@ export function CapabilitiesSection() {
                   <ArrowRight className="arrow h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
-            </div>
+            </SlideText>
           </article>
 
-          {/* Card 2: Dark Horizon Glow + Native Surface Preview Mini-UI */}
+          {/* Card 2: art RIGHT (is-flip) → text slides from LEFT */}
           <article className="ts-feature is-flip">
             <div className="ts-feature-art is-dark">
               <div className="ts-frag bg-[#1f120b] p-4 text-[#fff6ef]">
@@ -105,7 +165,8 @@ export function CapabilitiesSection() {
               </div>
             </div>
 
-            <div className="flex flex-col justify-center p-7 sm:p-12">
+            {/* art is RIGHT (is-flip) → text comes from LEFT */}
+            <SlideText dir="left" className="flex flex-col justify-center p-7 sm:p-12">
               <h3 className="text-2xl font-semibold tracking-[-0.03em] text-[#1a0e08] sm:text-3xl">
                 Verify inside native Google &amp; ChatGPT previews
               </h3>
@@ -114,10 +175,10 @@ export function CapabilitiesSection() {
                 inline AI Overview), Google AI Mode, and ChatGPT conversation
                 views—zero extra API calls.
               </p>
-            </div>
+            </SlideText>
           </article>
 
-          {/* Card 3: Peach Blueprint + 6-Signal Diff & Agent Prompt Mini-UI */}
+          {/* Card 3: art LEFT → text slides from RIGHT */}
           <article className="ts-feature">
             <div className="ts-feature-art">
               <div className="ts-frag p-4">
@@ -149,7 +210,8 @@ export function CapabilitiesSection() {
               </div>
             </div>
 
-            <div className="flex flex-col justify-center p-7 sm:p-12">
+            {/* art is LEFT → text comes from RIGHT */}
+            <SlideText dir="right" className="flex flex-col justify-center p-7 sm:p-12">
               <h3 className="text-2xl font-semibold tracking-[-0.03em] text-[#1a0e08] sm:text-3xl">
                 Ship deterministic Markdown &amp; Agent fixes
               </h3>
@@ -158,7 +220,7 @@ export function CapabilitiesSection() {
                 scores 6 GEO signals locally, and outputs a 1-click prompt for
                 Cursor or Claude Code.
               </p>
-            </div>
+            </SlideText>
           </article>
         </div>
       </div>
