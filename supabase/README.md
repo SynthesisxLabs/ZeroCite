@@ -1,0 +1,38 @@
+# Supabase Migrations
+
+This folder contains CiteDiff's Supabase SQL migration files.
+
+## Migration Files
+
+| File | Description |
+|---|---|
+| `0001_init_citediff.sql` | Initial schema: `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions` |
+
+## Connected Project (MCP-Verified)
+
+| Field | Value |
+|---|---|
+| **Organization** | `lawtus` (`wdabpcjokxmkemxjzxww`) |
+| **Project ID** | `phclydisspfeasiflpbq` |
+| **Region** | `ap-northeast-2` (Seoul) |
+| **DB Host** | `db.phclydisspfeasiflpbq.supabase.co` |
+| **Pooler (serverless)** | `aws-0-ap-northeast-2.pooler.supabase.com:6543?pgbouncer=true` |
+| **Postgres Version** | `17.11.0.003` |
+| **Status** | `ACTIVE_HEALTHY` |
+
+## Applying Migrations
+
+```bash
+# Install Supabase CLI
+npm install -g supabase
+
+# Apply migrations to the connected project
+supabase db push --db-url "postgresql://postgres.[ref]:[password]@aws-0-ap-northeast-2.pooler.supabase.com:6543/postgres?pgbouncer=true"
+```
+
+> **Note:** Always use the **Supavisor transaction pooler** URL (`port 6543`, `?pgbouncer=true`) for serverless functions. Use the direct DB host only for migrations via Supabase CLI.
+
+## Security Rules
+* `SUPABASE_SERVICE_ROLE_KEY` bypasses RLS — server-only, never `NEXT_PUBLIC_*`.
+* `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable) respects RLS — safe for browser SDK.
+* See `AGENTS.md` §6 for full Supabase security rules.
