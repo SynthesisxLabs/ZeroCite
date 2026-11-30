@@ -1,6 +1,6 @@
 import { AudienceGrid } from "@/components/landing/audience-grid";
+import { BeforeAfterShowcase } from "@/components/landing/before-after-showcase";
 import { CapabilitiesSection } from "@/components/landing/capabilities-section";
-import { CtaSection } from "@/components/landing/cta-section";
 import { FaqSection } from "@/components/landing/faq-section";
 import { GeoBenchmarks } from "@/components/landing/geo-benchmarks";
 import { HeroSection } from "@/components/landing/hero-section";
@@ -12,6 +12,8 @@ import { PricingSection } from "@/components/landing/pricing-section";
 export default function HomePage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#f8f4ee] text-[#1a0e08]">
+      <LandingNavbar />
+
       {/* Exact tasteskill.dev atmospheric horizon gradient + solar glow + film grain */}
       <section className="tasteskill-hero-top flex min-h-screen flex-col justify-between">
         <div className="tasteskill-hero-glow" aria-hidden="true">
@@ -20,14 +22,10 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="relative z-10">
-          <LandingNavbar />
-        </div>
-
         <HeroSection />
       </section>
 
-      {/* Cream (#F8F4EE) paper + grain transition into Benchmarks & PixelDivider */}
+      {/* Cream (#F8F4EE) paper + grain transition */}
       <div className="paper-grain-surface">
         <div className="paper-grain-overlay" aria-hidden="true" />
         <GeoBenchmarks />
@@ -35,10 +33,10 @@ export default function HomePage() {
       </div>
 
       <CapabilitiesSection />
+      <BeforeAfterShowcase />
       <AudienceGrid />
       <PricingSection />
       <FaqSection />
-      <CtaSection />
       <LandingFooter />
     </main>
   );

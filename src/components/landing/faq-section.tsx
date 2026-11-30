@@ -1,8 +1,3 @@
-"use client";
-
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-
 const FAQS = [
   {
     q: "Why does a #1 Google organic page still get 0 AI citations?",
@@ -20,51 +15,36 @@ const FAQS = [
     q: "How does the Cursor / Claude Code Agent Prompt work?",
     a: "After scoring your page, ZeroCite compiles the target URL, score gap (X/6 -> 6/6), missing signals, uncovered People Also Ask questions, Markdown patch, and Schema.org JSON-LD into one copyable prompt.",
   },
+  {
+    q: "Can I preview Google All, AI Mode, and ChatGPT separately?",
+    a: "Yes. The SERP & AI Preview lens reconstructs Google All (with AI Overview inline), Google AI Mode’s 2-column reference layout, and a clean ChatGPT conversation view.",
+  },
+  {
+    q: "Can I export audit reports for clients or teammates?",
+    a: "Yes. From the persistent Lens Bar you can export a print-ready PDF dossier, a full Markdown (.md) report, or structured Audit JSON in one click.",
+  },
 ];
 
 export function FaqSection() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
-
   return (
     <section id="faq" className="paper-grain-surface w-full py-24">
       <div className="paper-grain-overlay" aria-hidden="true" />
-      <div className="relative z-10 mx-auto max-w-3xl px-4 sm:px-6">
-        <div className="text-center">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#c2410c]">
-            FAQ
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-[#1a0e08]">
-            Common questions
-          </h2>
-        </div>
+      <div className="relative z-10 mx-auto max-w-5xl px-4 sm:px-6">
+        <h2 className="text-center text-3xl font-semibold tracking-[-0.035em] text-[#1a0e08] sm:text-4xl">
+          Common questions
+        </h2>
 
-        <div className="mt-10 divide-y divide-[#1a0e08]/10 rounded-2xl border border-[#1a0e08]/10 bg-white">
-          {FAQS.map((item, idx) => {
-            const isOpen = openIndex === idx;
-            return (
-              <div key={item.q} className="p-5">
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  onClick={() => setOpenIndex(isOpen ? null : idx)}
-                  className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-[#1a0e08]"
-                >
-                  <span>{item.q}</span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[#5c4a40] transition-transform duration-150 ${
-                      isOpen ? "rotate-180" : ""
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-                {isOpen && (
-                  <p className="mt-2.5 text-xs leading-relaxed text-[#5c4a40] sm:text-sm">
-                    {item.a}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+        <div className="mt-10 grid grid-cols-1 divide-y divide-[#1a0e08]/10 overflow-hidden rounded-2xl border border-[#1a0e08]/10 bg-white shadow-[0_10px_32px_-18px_rgba(20,10,5,0.14)] md:grid-cols-2 md:divide-x">
+          {FAQS.map((item) => (
+            <div key={item.q} className="p-7">
+              <h3 className="text-[16.5px] leading-snug font-semibold tracking-[-0.02em] text-[#1a0e08]">
+                {item.q}
+              </h3>
+              <p className="mt-2 text-[14.5px] leading-[1.58] text-[#5c4a40]">
+                {item.a}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
