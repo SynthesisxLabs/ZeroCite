@@ -226,7 +226,7 @@ export function CiteDiffWorkbench({
             </div>
             <div>
               <h1 className="text-base font-semibold tracking-tight text-stone-900">
-                CiteDiff
+                ZeroCite
               </h1>
               <p className="text-[11px] text-stone-500">
                 Open-Source GEO Citation Debugger · Google SERP vs AI Mode vs ChatGPT
@@ -483,7 +483,7 @@ export function CiteDiffWorkbench({
             <div className="border-b border-stone-200">
               <div
                 role="tablist"
-                aria-label="CiteDiff Audit Perspectives"
+                aria-label="ZeroCite Audit Perspectives"
                 onKeyDown={handleTabKeyDown}
                 className="flex gap-6 overflow-x-auto"
               >

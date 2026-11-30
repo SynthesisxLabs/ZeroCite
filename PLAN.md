@@ -1,4 +1,4 @@
-# CiteDiff Unified Execution Plan
+# ZeroCite Unified Execution Plan
 
 Sequential, single-owner build plan engineered for maximum stability, zero wasted credits, and verifiable milestones. **Rule: never start the next milestone until the current milestone's verification gate passes.**
 
@@ -51,7 +51,7 @@ Sequential, single-owner build plan engineered for maximum stability, zero waste
 
 ## M7 · Supabase Migration & Vercel Deployment
 * **Scope:**
-  * Create migration file `supabase/migrations/0001_init_citediff.sql` with DDL for `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions`.
+  * Create migration file `supabase/migrations/0001_init_zerocite.sql` with DDL for `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions`.
   * Run `supabase migration apply` on project `aebysbidihkrwfsclhnc` (org: `citeDiff`, region: `ap-northeast-2`).
   * Create `src/lib/supabase/server.ts` (service role client, `Supavisor:6543`) and `src/lib/supabase/browser.ts` (anon key client for RLS).
   * Replace `src/lib/db.ts` SQLite calls with Supabase Postgres queries.
@@ -80,7 +80,7 @@ Sequential, single-owner build plan engineered for maximum stability, zero waste
 * **Scope:**
   * `src/lib/prompts/cursorRuleBuilder.ts` — generates `.mdc` rule content block from audit result.
   * `src/lib/prompts/claudeCodeBuilder.ts` — generates `CLAUDE.md`-compatible Markdown system prompt.
-  * `src/lib/prompts/mcpPayloadBuilder.ts` — generates structured MCP JSON payload for `citediff_audit` tool.
+  * `src/lib/prompts/mcpPayloadBuilder.ts` — generates structured MCP JSON payload for `zerocite_audit` tool.
   * UI: "Copy for Cursor", "Copy for Claude Code", "Copy for Antigravity" 1-click clipboard buttons in Patch panel.
   * Prompt includes: query, target domain, missing signals, ranked patch recommendations, JSON-LD snippet.
 * **Verification Gate:** Each prompt format copies to clipboard; Cursor `.mdc` format validates against Cursor rules documentation; Claude Code format compiles with `CLAUDE.md` conventions.
@@ -105,6 +105,6 @@ Sequential, single-owner build plan engineered for maximum stability, zero waste
 |---|---|---|
 | V1.1 | Scheduled GEO monitoring (cron-based audit runs, email diff alerts) | Month 2 |
 | V1.2 | Multi-client batch audit export (Agency tier) | Month 2–3 |
-| V2.0 | CiteDiff CLI (`npx citediff audit "query" --domain=example.com`) | Month 3–4 |
-| V2.1 | CiteDiff MCP Server (`/mcp/audit` tool for Cursor / Claude Code / Antigravity) | Month 4–5 |
+| V2.0 | ZeroCite CLI (`npx zerocite audit "query" --domain=example.com`) | Month 3–4 |
+| V2.1 | ZeroCite MCP Server (`/mcp/audit` tool for Cursor / Claude Code / Antigravity) | Month 4–5 |
 | V3.0 | Migrate Supabase region from `ap-northeast-2` to `ap-south-1` (Mumbai) for India latency | Month 5+ |

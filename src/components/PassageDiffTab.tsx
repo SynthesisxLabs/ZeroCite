@@ -38,7 +38,7 @@ export function PassageDiffTab({ report }: PassageDiffTabProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `citediff-${slug || "audit"}.md`;
+    a.download = `zerocite-${slug || "audit"}.md`;
     document.body.append(a);
     a.click();
     a.remove();

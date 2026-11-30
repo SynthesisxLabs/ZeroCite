@@ -30,8 +30,9 @@ let activeDbPath: string | null = null;
 
 function resolveDbPath(): string {
   return (
+    process.env.ZEROCITE_DB_PATH?.trim() ||
     process.env.CITEDIFF_DB_PATH?.trim() ||
-    path.join(process.cwd(), "data", "citediff.sqlite")
+    path.join(process.cwd(), "data", "zerocite.sqlite")
   );
 }
 

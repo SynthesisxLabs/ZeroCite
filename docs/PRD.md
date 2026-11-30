@@ -1,6 +1,6 @@
-# Product Requirements Document (PRD): CiteDiff
+# Product Requirements Document (PRD): ZeroCite
 
-> **Product:** CiteDiff — Open-Source GEO Citation Debugger & AI-Search Attribution Workbench  
+> **Product:** ZeroCite — Open-Source GEO Citation Debugger & AI-Search Attribution Workbench  
 > **Organization / Repo:** `SynthesisxLabs/CiteDiff` (MIT License)  
 > **Event / Track:** Build With Web Data Hackathon · Track 3: Search & Market Insights  
 > **Date:** November 30, 2026 · **Status:** V1 Cloud SaaS Expansion (Post-Hackathon)
@@ -17,8 +17,8 @@ Organic Google ranking no longer guarantees AI search visibility. Across Google 
 * **The "Measurement vs. Execution" Market Gap:** Commercial GEO tools either lock teams behind custom enterprise sales walls (*Profound* retired its `$399/$499` self-serve brand plans) or charge **$29–$495/mo** (*Otterly.ai* `$29–$489/mo`, *Peec AI* `$95–$495/mo`, *AthenaHQ* `$0` free trial / `$295/mo` Starter) merely to report vanity mention counts—without showing **which passage-level DOM deficit caused AI to skip your URL** or generating a concrete fix, while gating multi-region localization (e.g., India `country=in`) behind higher tiers.
 * **The Scale of the Problem:** Google AI Overviews reaches ~**2B monthly active users**, Google AI Mode >**1B MAU**, and ChatGPT >**900M weekly active users**. AI-generated summaries reduce organic CTR by **45%–60%** (*Ahrefs / Pew Research, 2025–2026*). Yet **92% of enterprise marketers plan AI search optimization** vs only **40.6% actively executing** (*ConvertMate / eMarketer*) — this gap is the opportunity.
 
-### CiteDiff's Value Proposition
-For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapingdog's `$40` / `200K`-credit Lite plan), CiteDiff turns live multi-engine SERP & AI search data into an actionable **diagnostic + patch engine**: showing *who* got cited across 4 discovery surfaces, *why* your #1 organic URL lost, and the **exact Markdown + Schema.org JSON-LD patch** to close the gap.
+### ZeroCite's Value Proposition
+For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapingdog's `$40` / `200K`-credit Lite plan), ZeroCite turns live multi-engine SERP & AI search data into an actionable **diagnostic + patch engine**: showing *who* got cited across 4 discovery surfaces, *why* your #1 organic URL lost, and the **exact Markdown + Schema.org JSON-LD patch** to close the gap.
 
 ### Market Size (GEO Software, 2025–2032)
 | Metric | Value |
@@ -33,7 +33,7 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
 
 ## 2. Target User Personas
 
-| Persona | Core Pain | Why They Need CiteDiff | Willingness to Pay |
+| Persona | Core Pain | Why They Need ZeroCite | Willingness to Pay |
 |---|---|---|---|
 | **P1 · SaaS / Growth & Content Lead** | Ranks Top 3 on Google for high-intent terms (`"best payment gateway for Indian startups"`) yet invisible in ChatGPT & AI Mode. | Runs 4-Surface Divergence Matrix → inspects `Organic #1` vs `AI Winner` Markdown diff → copies structural patch + `FAQPage` JSON-LD. | **₹1,999–₹7,999/mo** (Pro/Agency) |
 | **P2 · E-Commerce Brand / Indian D2C Seller** | AI shopping answers surface marketplace aggregators or competitors while omitting their official storefront/product specs. | Runs commercial query → inspects `ai_mode.shopping_results` + `inline_shopping` → generates spec table + compliant `Product` / `Offer` / `AggregateRating` JSON-LD. | **₹999–₹2,999/mo** (Pro) |
@@ -110,7 +110,7 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
 * **Acceptance Criteria:** Studio panel renders JSON tree in `< 200ms`; image/video tabs lazy-load on click; all format tabs toggle without re-fetching.
 
 ### `FR-11` · Multi-Format Export Engine (`P0 — V1 Cloud`)
-* **JSON Export:** Full structured audit data as `citediff-audit-{query}-{date}.json`.
+* **JSON Export:** Full structured audit data as `zerocite-audit-{query}-{date}.json`.
 * **CSV Export:** Flat tabular matrix (`domain`, `organic_rank`, `aio_cited`, `aim_cited`, `chatgpt_cited`, `signal_score`) as `.csv`.
 * **Markdown Export:** Existing audit report as `.md` file (already in FR-7, now downloadable).
 * **PDF Export:** Client-side PDF generation using `jsPDF` or `@react-pdf/renderer` (browser-side, **zero Vercel serverless bundle size impact** — avoids `puppeteer` / `puppeteer-core` + `@sparticuz/chromium` which exceed Vercel's **250 MB** uncompressed function limit).
@@ -124,7 +124,7 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
   * `.mdc` rule file content block (for Cursor)
   * Direct copyable `system_prompt` block for Claude Code projects
 * **Prompt Format Options:** Plain Markdown, JSON structured context, `.mdc` snippet.
-* **Acceptance Criteria:** "Copy for [Cursor / Claude Code / Antigravity]" button copies a complete, immediately-usable prompt to clipboard; tested against CiteDiff's own `AGENTS.md` contract.
+* **Acceptance Criteria:** "Copy for [Cursor / Claude Code / Antigravity]" button copies a complete, immediately-usable prompt to clipboard; tested against ZeroCite's own `AGENTS.md` contract.
 
 ### `FR-13` · Razorpay Payment Links & Webhook Billing (`P0 — V1 Cloud`)
 * **Checkout Trigger:** `POST /api/billing/create-link` calls `POST https://api.razorpay.com/v1/payment_links` with:
@@ -132,9 +132,9 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
   {
     "amount": 199900,
     "currency": "INR",
-    "description": "CiteDiff Pro — 1 Month Subscription",
+    "description": "ZeroCite Pro — 1 Month Subscription",
     "customer": { "name": "...", "email": "...", "contact": "..." },
-    "callback_url": "https://citediff.app/billing/success",
+    "callback_url": "https://zerocite.app/billing/success",
     "callback_method": "get",
     "reference_id": "user_{userId}_{timestamp}"
   }
