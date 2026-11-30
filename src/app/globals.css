@@ -2,6 +2,8 @@
 
 :root {
   color-scheme: light;
+  --color-paper: #f8f4ee;
+  --color-ink: #1a0e08;
   --surface-canvas: #fafafa;
   --surface-card: #ffffff;
   --surface-subtle: #f4f4f5;
@@ -196,4 +198,29 @@ body {
     animation: none;
     background: #f4f4f5;
   }
+  .hero-blur-enter {
+    transition: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
+
+/* Tactile paper grain overlay from tasteskill.dev */
+.paper-grain-surface {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  position: relative;
+}
+
+.paper-grain-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.hero-blur-enter {
+  transition-property: opacity, filter, transform;
+  transition-timing-function: cubic-bezier(0.19, 1, 0.22, 1);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import Link from "next/link";
 import { AlertCircle, GitCompareArrows } from "lucide-react";
 import {
   STAGE_PRESETS,
@@ -49,7 +50,10 @@ export function CiteDiffWorkbench({
       {/* Sticky Editorial Header */}
       <header className="no-print sticky top-0 z-30 border-b border-[#e4e4e7] bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-          <div className="flex items-center gap-2.5">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 rounded-lg transition hover:opacity-80"
+          >
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#18181b] text-white">
               <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
             </div>
@@ -61,7 +65,7 @@ export function CiteDiffWorkbench({
                 Open-Source GEO Citation Debugger
               </span>
             </div>
-          </div>
+          </Link>
 
           <div
             className="inline-flex items-center gap-2 rounded-full border border-[#e4e4e7] bg-[#fafafa] px-3 py-1 font-mono text-[11px] text-[#52525b] tabular-nums"

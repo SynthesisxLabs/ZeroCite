@@ -1,47 +1,34 @@
-import { CiteDiffWorkbench } from "@/components/audit/cite-diff-workbench";
-import { getRecentTelemetry } from "@/lib/db";
-import { executeAuditPipeline } from "@/lib/geo";
-import { fetchAccountTelemetry } from "@/lib/scrapingdog";
+import { AudienceGrid } from "@/components/landing/audience-grid";
+import { CapabilitiesSection } from "@/components/landing/capabilities-section";
+import { CtaSection } from "@/components/landing/cta-section";
+import { FaqSection } from "@/components/landing/faq-section";
+import { GeoBenchmarks } from "@/components/landing/geo-benchmarks";
+import { HeroSection } from "@/components/landing/hero-section";
+import { LandingFooter } from "@/components/landing/landing-footer";
+import { LandingNavbar } from "@/components/landing/landing-navbar";
+import { PixelDivider } from "@/components/landing/pixel-divider";
+import { PricingSection } from "@/components/landing/pricing-section";
 
-export const dynamic = "force-dynamic";
-
-export default async function HomePage() {
-  const [auditOutcome, initialAccount] = await Promise.all([
-    executeAuditPipeline({
-      query: "best payment gateway for Indian startups",
-      targetDomain: "razorpay.com",
-      competitorDomain: "cashfree.com",
-      country: "in",
-      mode: "cached",
-    }),
-    fetchAccountTelemetry(),
-  ]);
-
-  let initialLogs: Array<{
-    id: number;
-    endpoint: string;
-    cache_hit: number;
-    estimated_credits: number;
-    latency_ms: number;
-    status_code: number;
-    created_at: number;
-  }> = [];
-  let initialSavedCredits = 0;
-
-  try {
-    const telemetry = getRecentTelemetry(30);
-    initialLogs = telemetry.logs;
-    initialSavedCredits = telemetry.totalCreditsSavedByCache;
-  } catch {
-    initialLogs = [];
-  }
-
+export default function HomePage() {
   return (
-    <CiteDiffWorkbench
-      initialReport={auditOutcome.ok ? auditOutcome.report : null}
-      initialAccount={initialAccount}
-      initialLogs={initialLogs}
-      initialSavedCredits={initialSavedCredits}
-    />
+    <main className="min-h-screen overflow-x-hidden bg-white text-[#1a0e08]">
+      {/* First-fold Paper & Tactile Grain Surface (tasteskill.dev palette) */}
+      <section className="paper-grain-surface flex min-h-screen flex-col justify-between">
+        <div className="paper-grain-overlay" aria-hidden="true" />
+        <div className="relative z-10">
+          <LandingNavbar />
+        </div>
+        <HeroSection />
+        <GeoBenchmarks />
+        <PixelDivider />
+      </section>
+
+      <CapabilitiesSection />
+      <AudienceGrid />
+      <PricingSection />
+      <FaqSection />
+      <CtaSection />
+      <LandingFooter />
+    </main>
   );
 }
