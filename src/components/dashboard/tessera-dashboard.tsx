@@ -11,7 +11,6 @@ import {
   Bell,
   Bookmark,
   Briefcase,
-  Check,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -36,7 +35,6 @@ import {
   Plus,
   Rocket,
   Search,
-  Share2,
   SlidersHorizontal,
   Sparkles,
   Swords,
@@ -155,7 +153,6 @@ export function TesseraDashboard({
   const [composerOpen, setComposerOpen] = useState(true);
   const [cloudSection, setCloudSection] = useState<CloudSectionTab>("workspaces");
   const [copiedPatch, setCopiedPatch] = useState(false);
-  const [copiedShare, setCopiedShare] = useState(false);
 
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [monitors, setMonitors] = useState<MonitorSummary[]>([]);
@@ -249,17 +246,6 @@ export function TesseraDashboard({
       setTimeout(() => setCopiedPatch(false), 1800);
     } catch {
       setCopiedPatch(false);
-    }
-  }
-
-  async function handleShareWorkspace() {
-    try {
-      const shareUrl = `${window.location.origin}/audit?demo=1`;
-      await navigator.clipboard.writeText(shareUrl);
-      setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 1800);
-    } catch {
-      setCopiedShare(false);
     }
   }
 
@@ -405,13 +391,15 @@ export function TesseraDashboard({
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563eb] shadow-[0_0_16px_rgba(37,99,235,0.45)]"
+            className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#140a05] ring-1 ring-white/15 shadow-[0_0_14px_rgba(255,91,20,0.18)]"
             aria-label="ZeroCite Home"
           >
             <ZeroCiteMark className="h-4 w-4" />
           </Link>
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="font-semibold text-[#f4f4f5]">ZeroCite</span>
+            <span className="font-semibold tracking-[-0.02em] text-[#fff6ef]">
+              Zero<span className="text-[#ff7a2e]">Cite</span>
+            </span>
             <span className="text-[#52525b]">/</span>
             <span className="text-[#a1a1aa]">Dashboard</span>
           </div>
@@ -449,19 +437,6 @@ export function TesseraDashboard({
           >
             <Download className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
             <span>Export</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleShareWorkspace()}
-            className="hidden items-center gap-1.5 rounded-lg border border-white/[0.09] bg-[#161619] px-2.5 py-1.5 text-xs font-medium text-[#d4d4d8] hover:bg-[#202024] sm:inline-flex"
-          >
-            {copiedShare ? (
-              <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-            ) : (
-              <Share2 className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
-            )}
-            <span>{copiedShare ? "Copied" : "Share"}</span>
           </button>
 
           <button
@@ -1066,19 +1041,25 @@ export function TesseraDashboard({
                   >
                     Region
                   </label>
-                  <select
-                    id={`${baseId}-region`}
-                    aria-label="Region"
-                    value={wb.country}
-                    onChange={(e) =>
-                      wb.setCountry(e.target.value as SupportedCountry)
-                    }
-                    className="h-9 w-full rounded-lg border border-white/10 bg-[#111113] px-2 text-xs text-white"
-                  >
-                    <option value="in">IN</option>
-                    <option value="us">US</option>
-                    <option value="uk">UK</option>
-                  </select>
+                  <div className="relative">
+                    <select
+                      id={`${baseId}-region`}
+                      aria-label="Region"
+                      value={wb.country}
+                      onChange={(e) =>
+                        wb.setCountry(e.target.value as SupportedCountry)
+                      }
+                      className="h-9 w-full appearance-none rounded-lg border border-white/10 bg-[#111113] pr-8 pl-3 text-xs text-white focus:border-[#3b82f6] focus:outline-none"
+                    >
+                      <option value="in">IN</option>
+                      <option value="us">US</option>
+                      <option value="uk">UK</option>
+                    </select>
+                    <ChevronDown
+                      className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#a1a1aa]"
+                      aria-hidden="true"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex items-end">
@@ -1711,7 +1692,7 @@ export function TesseraDashboard({
             report &&
             activeTab !== "summary" &&
             activeTab !== "cloud" && (
-              <div className="tessera-lenses mt-4">
+              <div className={activeTab === "preview" ? "mt-4" : "tessera-lenses mt-4"}>
                 {(activeTab === "matrix" || activeTab === "diff") && (
                   <DiagnosisLens
                     report={report}
