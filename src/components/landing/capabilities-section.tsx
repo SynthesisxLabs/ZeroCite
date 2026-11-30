@@ -51,7 +51,7 @@ function SlideText({
         transform: inView ? "translateX(0)" : `translateX(${offset})`,
         opacity: inView ? 1 : 0,
         transition: inView
-          ? "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease"
+          ? "transform 1.2s 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 1s 0.5s ease"
           : "none",
       }}
     >
