@@ -1,0 +1,554 @@
+[
+  {
+    "id": "preset-payment-gateway-in",
+    "label": "Payment Gateways (IN) — SaaS Paradox",
+    "query": "best payment gateway for Indian startups",
+    "country": "in",
+    "targetDomain": "razorpay.com",
+    "competitorDomain": "cashfree.com",
+    "raw": {
+      "google": {
+        "organic_results": [
+          {
+            "rank": 1,
+            "title": "Razorpay Payment Gateway India — Accept UPI, Cards & Netbanking",
+            "link": "https://razorpay.com/payment-gateway/",
+            "displayed_link": "https://razorpay.com › payment-gateway",
+            "snippet": "Accept 100+ payment modes with instant activation and developer-friendly SDKs."
+          },
+          {
+            "rank": 2,
+            "title": "PayU Business Payment Gateway for Indian Enterprises",
+            "link": "https://payu.in/payment-gateway",
+            "snippet": "Online payments for growing Indian businesses."
+          },
+          {
+            "rank": 3,
+            "title": "Cashfree Payments Pricing & Startup Comparison",
+            "link": "https://www.cashfree.com/payment-gateway-charges/",
+            "snippet": "Compare 1.95% TDR, T+1 settlement speeds, and instant refunds."
+          },
+          {
+            "rank": 4,
+            "title": "Best Payment Gateways in India (2026 Fee Comparison) | ClearTax",
+            "link": "https://cleartax.in/s/best-payment-gateway-india",
+            "snippet": "Side-by-side table of setup fees, TDR %, GST billing, and international cards."
+          },
+          {
+            "rank": 5,
+            "title": "Zoho Checkout & Payment Gateways Guide",
+            "link": "https://www.zoho.com/in/checkout/payment-gateways.html",
+            "snippet": "Evaluate domestic UPI zero-MDR rules and recurring mandate pricing."
+          }
+        ],
+        "discussion_and_forums": [
+          {
+            "title": "Which payment gateway actually approves new Indian SaaS startups fast in 2026?",
+            "link": "https://www.reddit.com/r/indianstartups/comments/1k8demo/payment_gateway_2026/",
+            "source": "Reddit · r/indianstartups",
+            "snippet": "Cashfree and PhonePe PG onboarded us in 48 hours; pricing table breakdown below.",
+            "extensions": ["Reddit", "44 comments", "2 months ago"],
+            "comments": 44
+          },
+          {
+            "title": "Razorpay vs Cashfree onboarding and international USD card fees?",
+            "link": "https://www.quora.com/Which-is-better-for-an-Indian-SaaS-startup-Razorpay-or-Cashfree",
+            "source": "Quora",
+            "snippet": "Compare 2% standard domestic TDR vs 3% + FX markup on international SaaS plans.",
+            "extensions": ["Quora", "19 answers"]
+          }
+        ],
+        "peopleAlsoAsk": [
+          {
+            "question": "Which payment gateway has the lowest TDR charges in India?",
+            "snippet": "UPI typically carries 0% MDR while domestic cards average 1.95%–2% plus GST across Cashfree and PhonePe PG.",
+            "title": "ClearTax Fee Benchmark",
+            "link": "https://cleartax.in/s/best-payment-gateway-india"
+          },
+          {
+            "question": "How long does payment gateway KYC verification take for startups in India?",
+            "snippet": "Video KYC and bank penny-drop onboarding ranges from 24 hours to 5 business days depending on RBI PA compliance.",
+            "title": "Startup Onboarding Guide",
+            "link": "https://www.cashfree.com/payment-gateway-charges/"
+          },
+          {
+            "question": "Do Indian startups need an RBI Payment Aggregator compliant provider for recurring SaaS billing?",
+            "snippet": "Yes, RBI e-mandate compliance requires tokenized recurring cards or UPI AutoPay support.",
+            "title": "RBI Compliance Checklist",
+            "link": "https://cleartax.in/s/best-payment-gateway-india"
+          }
+        ],
+        "inline_shopping": [],
+        "ai_overview": {
+          "url": "https://www.google.com/search?q=aio",
+          "scrapingdog_link": "https://api.scrapingdog.com/google/ai_overview?url=snapshot"
+        }
+      },
+      "aiOverview": {
+        "text_blocks": [
+          {
+            "type": "paragraph",
+            "snippet": "For Indian startups in 2026, Cashfree Payments and ClearTax comparisons highlight 1.95%–2.0% domestic TDR, 0% UPI merchant fees, and T+1 settlements as key selection criteria."
+          },
+          {
+            "type": "list",
+            "items": [
+              { "snippet": "Cashfree Payments — lowest published 1.95% domestic card fee and instant payouts." },
+              { "snippet": "Reddit r/indianstartups — startup founders highlight faster KYC turnaround options." },
+              { "snippet": "ClearTax — complete GST + international card markup breakdown." }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "index": 1,
+            "title": "Cashfree Payment Gateway Charges & Settlement Speed (2026)",
+            "link": "https://www.cashfree.com/payment-gateway-charges/",
+            "source": "Cashfree",
+            "snippet": "1.95% domestic cards, 0% UPI, T+1 settlement."
+          },
+          {
+            "index": 2,
+            "title": "Best Payment Gateways in India (2026 Fee Comparison)",
+            "link": "https://cleartax.in/s/best-payment-gateway-india",
+            "source": "ClearTax",
+            "snippet": "Side-by-side fee matrix."
+          },
+          {
+            "index": 3,
+            "title": "r/indianstartups — Startup PG Onboarding Reality Check",
+            "link": "https://www.reddit.com/r/indianstartups/comments/1k8demo/payment_gateway_2026/",
+            "source": "Reddit",
+            "snippet": "Founders share real approval timelines."
+          }
+        ]
+      },
+      "aiMode": {
+        "text_blocks": [
+          {
+            "type": "paragraph",
+            "snippet": "Choosing the best payment gateway for an Indian startup depends on domestic TDR %, onboarding speed under RBI Payment Aggregator norms, and international currency billing."
+          },
+          {
+            "type": "list",
+            "items": [
+              { "snippet": "Cashfree Payments stands out for transparent 1.95% pricing and T+1 settlement tables." },
+              { "snippet": "ClearTax provides an unbiased fee breakdown comparing setup costs and Forex markups." },
+              { "snippet": "Zoho Checkout & Reddit startup threads offer founder-vetted onboarding experiences." }
+            ]
+          }
+        ],
+        "references": [
+          {
+            "index": 1,
+            "title": "Best Payment Gateways in India (2026 Fee Comparison)",
+            "link": "https://cleartax.in/s/best-payment-gateway-india",
+            "source": "ClearTax",
+            "snippet": "Fee comparison across 7 gateways."
+          },
+          {
+            "index": 2,
+            "title": "Cashfree Payment Gateway Charges",
+            "link": "https://www.cashfree.com/payment-gateway-charges/",
+            "source": "Cashfree",
+            "snippet": "Official TDR rate card."
+          },
+          {
+            "index": 3,
+            "title": "Zoho Checkout Payment Gateways Guide",
+            "link": "https://www.zoho.com/in/checkout/payment-gateways.html",
+            "source": "Zoho",
+            "snippet": "UPI zero MDR and recurring mandates."
+          },
+          {
+            "index": 4,
+            "title": "r/indianstartups PG Thread",
+            "link": "https://www.reddit.com/r/indianstartups/comments/1k8demo/payment_gateway_2026/",
+            "source": "Reddit",
+            "snippet": "Community consensus."
+          }
+        ],
+        "shopping_results": [],
+        "inline_images": [],
+        "inline_videos": []
+      },
+      "chatGpt": {
+        "conversation": [
+          {
+            "role": "user",
+            "message": "best payment gateway for Indian startups"
+          },
+          {
+            "role": "assistant",
+            "response": [
+              {
+                "type": "paragraph",
+                "text": "When evaluating Indian startup payment gateways with clear public fee tables, founders most commonly compare Cashfree and ClearTax guides, alongside PayU for high-volume checkout."
+              },
+              {
+                "type": "bullet_list",
+                "items": [
+                  { "text": "Cashfree (https://www.cashfree.com/payment-gateway-charges/) — Clear 1.95% domestic card pricing, zero setup cost, and fast T+1 settlements." },
+                  { "text": "ClearTax (https://cleartax.in/s/best-payment-gateway-india) — Detailed MDR & GST comparison table across Indian PA-licensed providers." },
+                  { "text": "PayU (https://payu.in/payment-gateway) — Broad bank coverage for scaling D2C brands." }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "targetMarkdown": {
+        "url": "https://razorpay.com/payment-gateway/",
+        "content": "# Grow Your Business with Seamless Online Payments\n\nPower every checkout experience across web and mobile apps with modern infrastructure built for fast-moving digital businesses.\n\n## Why Brands Choose Modern Checkout\n\nDeliver frictionless checkout flows designed to maximize conversion and scale globally without operational bottlenecks. Accept cards, wallets, netbanking, and instant bank transfers through unified APIs and no-code payment links.\n\n## Flexible Integration Options\n\nWhether you run a growing storefront or an enterprise platform, our developer SDKs help engineering teams ship fast with prebuilt UI kits and webhooks."
+      },
+      "winnerMarkdown": {
+        "url": "https://www.cashfree.com/payment-gateway-charges/",
+        "content": "# Cashfree Payment Gateway Pricing & Charges in India (Updated 2026)\n\nFor Indian startups in 2026, Cashfree Payment Gateway offers 0% fees on UPI transactions, a flat 1.95% platform fee on domestic credit/debit cards, zero setup or AMC charges, and T+1 bank settlement cycles under RBI PA guidelines.\n\n## Side-by-Side Payment Gateway Fee Comparison (2026)\n\n| Provider | UPI MDR | Domestic Cards | International Cards | Settlement SLA |\n|---|---|---|---|---|\n| Cashfree Payments | ₹0 (0%) | 1.95% + GST | 3.0% + ₹7 FX | T+1 Business Day |\n| PayU India | ₹0 (0%) | 2.00% + GST | 3.0% + GST | T+2 Business Days |\n| Standard Bank PG | 0% | 2.10% + GST | 3.50% | T+3 Business Days |\n\n## Which payment gateway has the lowest TDR charges in India?\n\nPer the NPCI 2026 circular and published rate cards, domestic UPI carries 0% MDR, while Cashfree lists 1.95% for standard Visa/Mastercard transactions with ₹0 annual maintenance.\n\n## How long does payment gateway KYC verification take for startups in India?\n\nAutomated Video KYC and PAN/GST penny-drop verification typically completes in 24 to 48 hours for registered private limited startups.\n\n*Sources cited: RBI Payment Aggregator Guidelines (2025/2026), NPCI UPI Circular, official merchant pricing schedule.*"
+      }
+    }
+  },
+  {
+    "id": "preset-whey-protein-in",
+    "label": "Whey Protein ₹3000 (IN) — Product & AI Shopping Mode",
+    "query": "best whey protein under 3000 in India",
+    "country": "in",
+    "targetDomain": "muscleblaze.com",
+    "competitorDomain": "avvatarindia.com",
+    "raw": {
+      "google": {
+        "organic_results": [
+          {
+            "rank": 1,
+            "title": "MuscleBlaze Biozyme Performance Whey 1kg — Official Store",
+            "link": "https://www.muscleblaze.com/sv/muscleblaze-biozyme-performance-whey/SP-87412",
+            "snippet": "India's top clinically tested whey protein with enhanced absorption."
+          },
+          {
+            "rank": 2,
+            "title": "Avvatar Whey Protein 1kg Concentrate/Isolate Blend Price",
+            "link": "https://www.avvatarindia.com/product/whey-protein-1kg",
+            "snippet": "28g protein per 35g scoop, fresh cow milk whey made in India — ₹2,499."
+          },
+          {
+            "rank": 3,
+            "title": "Lab-Tested Best Whey Proteins Under ₹3,000 in India (2026)",
+            "link": "https://trustified.in/best-whey-protein-under-3000",
+            "snippet": "Blind Eurofins lab reports comparing protein %, heavy metals, and cost per scoop."
+          },
+          {
+            "rank": 4,
+            "title": "Reddit r/Fitness_India Megathread: Best Budget Whey Under ₹3000",
+            "link": "https://www.reddit.com/r/Fitness_India/comments/1k9demo/whey_under_3000/",
+            "snippet": "Community lab-verified picks: Avvatar, Nakpro, As-It-Is Atom."
+          }
+        ],
+        "discussion_and_forums": [
+          {
+            "title": "Best lab-tested whey protein under 3000 right now?",
+            "link": "https://www.reddit.com/r/Fitness_India/comments/1k9demo/whey_under_3000/",
+            "source": "Reddit · r/Fitness_India",
+            "snippet": "Avvatar and Nakpro Perform consistently pass independent Trustified lab tests under ₹2,600.",
+            "extensions": ["Reddit", "128 comments", "3 weeks ago"],
+            "comments": 128
+          }
+        ],
+        "people_also_ask": [
+          {
+            "question": "Which whey protein under 3000 gives maximum protein per scoop in India?",
+            "answers": "Avvatar Whey Protein (28g/35g scoop) and As-It-Is Atom (27g/36g scoop) deliver ~78%–80% protein concentration under ₹2,700.",
+            "title": "Trustified Lab Benchmark",
+            "link": "https://trustified.in/best-whey-protein-under-3000"
+          },
+          {
+            "question": "Are whey proteins under ₹3000 safe and heavy-metal tested?",
+            "answers": "Look for Trustified / Eurofins / NABL batch certificates confirming absence of amino spiking and heavy metals.",
+            "title": "Lab Safety Audit 2026",
+            "link": "https://trustified.in/best-whey-protein-under-3000"
+          }
+        ],
+        "inline_shopping": [
+          {
+            "position": 1,
+            "title": "Avvatar 100% Whey Protein 1kg (Malai Kulfi)",
+            "price": "₹2,499",
+            "extracted_price": 2499,
+            "source": "Avvatar Official Store",
+            "rating": 4.7,
+            "reviews": 1840,
+            "link": "https://www.avvatarindia.com/product/whey-protein-1kg"
+          },
+          {
+            "position": 2,
+            "title": "As-It-Is ATOM Whey Protein 1kg",
+            "price": "₹1,949",
+            "extracted_price": 1949,
+            "source": "Amazon.in",
+            "rating": 4.5,
+            "reviews": 9420,
+            "link": "https://www.amazon.in/dp/B09DEMO"
+          }
+        ],
+        "ai_overview": {
+          "text_blocks": [
+            {
+              "type": "paragraph",
+              "snippet": "Top lab-tested whey proteins under ₹3,000 in India (2026) include Avvatar Whey Protein (₹2,499, 28g protein/scoop), As-It-Is Atom (₹1,949), and independent Trustified winners."
+            }
+          ],
+          "references": [
+            {
+              "index": 1,
+              "title": "Trustified Blind Lab Report: Whey Under ₹3000",
+              "link": "https://trustified.in/best-whey-protein-under-3000",
+              "source": "Trustified",
+              "snippet": "Eurofins protein verification."
+            },
+            {
+              "index": 2,
+              "title": "Avvatar Whey Protein 1kg",
+              "link": "https://www.avvatarindia.com/product/whey-protein-1kg",
+              "source": "Avvatar India",
+              "snippet": "₹2,499, 28g protein, 4.7★."
+            }
+          ]
+        }
+      },
+      "aiOverview": null,
+      "aiMode": {
+        "text_blocks": [
+          {
+            "type": "paragraph",
+            "snippet": "Independent batch-testing and price-per-gram-of-protein metrics favor Avvatar Whey Protein 1kg and Trustified-certified budget isolates under ₹3,000 in India."
+          }
+        ],
+        "references": [
+          {
+            "index": 1,
+            "title": "Best Whey Proteins Under ₹3000 (2026)",
+            "link": "https://trustified.in/best-whey-protein-under-3000",
+            "source": "Trustified",
+            "snippet": "Heavy-metal and protein assay matrix."
+          },
+          {
+            "index": 2,
+            "title": "Avvatar Whey Protein 1kg Specs",
+            "link": "https://www.avvatarindia.com/product/whey-protein-1kg",
+            "source": "Avvatar India",
+            "snippet": "Direct D2C merchant listing."
+          },
+          {
+            "index": 3,
+            "title": "r/Fitness_India Budget Whey Consensus",
+            "link": "https://www.reddit.com/r/Fitness_India/comments/1k9demo/whey_under_3000/",
+            "source": "Reddit",
+            "snippet": "Real buyer digestibility reviews."
+          }
+        ],
+        "shopping_results": [
+          {
+            "position": 1,
+            "title": "Avvatar Whey Protein 1kg — Concentrate + Isolate Blend",
+            "price": "₹2,499",
+            "extracted_price": 2499,
+            "source": "Avvatar Official",
+            "rating": 4.7,
+            "reviews": 1840,
+            "link": "https://www.avvatarindia.com/product/whey-protein-1kg"
+          },
+          {
+            "position": 2,
+            "title": "Nakpro Perform Whey Protein Concentrate 1kg",
+            "price": "₹1,799",
+            "extracted_price": 1799,
+            "source": "Nakpro Nutrition",
+            "rating": 4.4,
+            "reviews": 3210,
+            "link": "https://nakpro.com/products/nakpro-perform-whey-protein"
+          },
+          {
+            "position": 3,
+            "title": "MuscleBlaze Performance Whey 1kg (Third-Party Marketplace)",
+            "price": "Unlisted",
+            "source": "Flipkart Marketplace",
+            "link": "https://www.flipkart.com/demo-mb"
+          }
+        ],
+        "inline_images": [],
+        "inline_videos": []
+      },
+      "chatGpt": {
+        "conversation": [
+          {
+            "role": "user",
+            "message": "best whey protein under 3000 in India"
+          },
+          {
+            "role": "assistant",
+            "response": [
+              {
+                "type": "paragraph",
+                "text": "If you prioritize third-party lab testing under ₹3,000 in India, Trustified reports and fitness communities commonly highlight Avvatar Whey Protein (₹2,499) and As-It-Is Atom for clean macro accuracy."
+              },
+              {
+                "type": "bullet_list",
+                "items": [
+                  { "text": "Avvatar 100% Whey (https://www.avvatarindia.com/product/whey-protein-1kg) — Made in India, 28g protein per scoop." },
+                  { "text": "Trustified Lab Database (https://trustified.in/best-whey-protein-under-3000) — Verifies zero amino spiking." }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "targetMarkdown": {
+        "url": "https://www.muscleblaze.com/sv/muscleblaze-biozyme-performance-whey/SP-87412",
+        "content": "# Biozyme Performance Whey — Power Your Workouts\n\nFuel daily muscle recovery with clean protein crafted for active athletes. Great taste, smooth mixability, and trusted sports nutrition quality.\n\n## Flavors Available\n\nRich Chocolate, Magical Mango, and Blue Tokai Coffee."
+      },
+      "winnerMarkdown": {
+        "url": "https://trustified.in/best-whey-protein-under-3000",
+        "content": "# Best Lab-Tested Whey Protein Under ₹3,000 in India (Updated 2026)\n\nFor buyers under a ₹3,000 budget in India in 2026, Avvatar Whey Protein 1kg (₹2,499, 28g protein per 35g scoop) and As-It-Is Atom (₹1,949, 27g protein) passed blind Eurofins nitrogen and heavy-metal assays without amino spiking.\n\n## Verified Macro & Cost-Per-Scoop Table (2026)\n\n| Brand (1kg) | Price (INR) | Protein / Scoop | Cost / 25g Protein | Heavy-Metal Assay |\n|---|---|---|---|---|\n| Avvatar 100% Whey | ₹2,499 | 28.0g | ₹78 | Pass (NABL 2026) |\n| As-It-Is ATOM | ₹1,949 | 27.0g | ₹65 | Pass (Eurofins) |\n| Nakpro Perform | ₹1,799 | 24.0g | ₹64 | Pass (Batch Tested) |\n\n## Which whey protein under 3000 gives maximum protein per scoop in India?\n\nAvvatar yields 28g protein per 35g serving (80% concentration) while staying ₹501 below the ₹3,000 cap.\n\n## Are whey proteins under ₹3000 safe and heavy-metal tested?\n\nIndependent NABL and Eurofins batch certificates confirm lead, arsenic, and cadmium remain below FSSAI tolerance thresholds.\n\n*Citations: FSSAI Nutraceutical Guidelines, NABL Lab Batch Certificates (2026).*"
+      }
+    }
+  },
+  {
+    "id": "preset-scraping-api-agents",
+    "label": "Web Scraping API for AI Agents (Live Demo Target)",
+    "query": "best web scraping API for AI agents",
+    "country": "us",
+    "targetDomain": "scrapingdog.com",
+    "competitorDomain": "brightdata.com",
+    "raw": {
+      "google": {
+        "organic_results": [
+          {
+            "rank": 1,
+            "title": "Bright Data Web Unlocker & Scraper APIs",
+            "link": "https://brightdata.com/products/web-scraper",
+            "snippet": "Enterprise scraping infrastructure and proxy networks."
+          },
+          {
+            "rank": 2,
+            "title": "Scrapingdog — Web Scraping, Google AI Mode & Markdown APIs",
+            "link": "https://www.scrapingdog.com/documentation/",
+            "snippet": "Fast SERP, AI Overview, ChatGPT, and LLM-ready Markdown extraction at $40/mo."
+          },
+          {
+            "rank": 3,
+            "title": "Firecrawl vs Scrapingdog vs Apify for RAG Agents (2026)",
+            "link": "https://dev.to/ai-agents/best-web-scraping-api-rag-2026",
+            "snippet": "Benchmarking latency, credits per 1k Markdown pages, and SERP endpoints."
+          }
+        ],
+        "discussion_and_forums": [
+          {
+            "title": "What scraping API works reliably with AI agents without burning proxy credits?",
+            "link": "https://www.reddit.com/r/AI_Agents/comments/1k7demo/best_scraping_api_2026/",
+            "source": "Reddit · r/AI_Agents",
+            "snippet": "Scrapingdog's formats=markdown costs 1 credit and includes dedicated /google/ai_mode and /chatgpt endpoints.",
+            "extensions": ["Reddit", "61 comments"],
+            "comments": 61
+          }
+        ],
+        "peopleAlsoAsk": [
+          {
+            "question": "Which scraping API returns LLM-ready Markdown at the lowest cost per page?",
+            "snippet": "Scrapingdog returns clean Markdown via formats=markdown at 1 credit on static mode ($0.0002/credit on Lite).",
+            "title": "2026 Developer Benchmark",
+            "link": "https://dev.to/ai-agents/best-web-scraping-api-rag-2026"
+          },
+          {
+            "question": "Can web scraping APIs extract Google AI Overviews and ChatGPT search results?",
+            "snippet": "Specialized endpoints like Scrapingdog /google/ai_mode and /chatgpt return structured JSON conversation blocks and references.",
+            "title": "Scrapingdog API Docs",
+            "link": "https://www.scrapingdog.com/documentation/"
+          }
+        ],
+        "inline_shopping": [],
+        "ai_overview": {
+          "text_blocks": [
+            {
+              "type": "paragraph",
+              "snippet": "In 2026, top web scraping APIs for AI agents include Scrapingdog (1-credit Markdown + AI Mode endpoints), Firecrawl, and Bright Data depending on budget and SERP requirements."
+            }
+          ],
+          "references": [
+            {
+              "index": 1,
+              "title": "Scrapingdog API Documentation",
+              "link": "https://www.scrapingdog.com/documentation/",
+              "source": "Scrapingdog",
+              "snippet": "1-credit markdown + /google/ai_mode + /chatgpt."
+            },
+            {
+              "index": 2,
+              "title": "Firecrawl vs Scrapingdog Benchmark (2026)",
+              "link": "https://dev.to/ai-agents/best-web-scraping-api-rag-2026",
+              "source": "DEV Community",
+              "snippet": "Latency and credit benchmark."
+            }
+          ]
+        }
+      },
+      "aiOverview": null,
+      "aiMode": {
+        "text_blocks": [
+          {
+            "type": "paragraph",
+            "snippet": "AI agent pipelines benefit from APIs combining clean Markdown conversion (`formats=markdown`) with SERP and AI search endpoints."
+          }
+        ],
+        "references": [
+          {
+            "index": 1,
+            "title": "Scrapingdog API Docs",
+            "link": "https://www.scrapingdog.com/documentation/",
+            "source": "Scrapingdog",
+            "snippet": "200K credits at $40/mo."
+          },
+          {
+            "index": 2,
+            "title": "Reddit r/AI_Agents Scraper Benchmarks",
+            "link": "https://www.reddit.com/r/AI_Agents/comments/1k7demo/best_scraping_api_2026/",
+            "source": "Reddit",
+            "snippet": "Developer pricing & reliability notes."
+          }
+        ],
+        "shopping_results": [],
+        "inline_images": [],
+        "inline_videos": []
+      },
+      "chatGpt": {
+        "conversation": [
+          {
+            "role": "user",
+            "message": "best web scraping API for AI agents"
+          },
+          {
+            "role": "assistant",
+            "response": [
+              {
+                "type": "paragraph",
+                "text": "Developers building RAG and search agents typically choose between Bright Data for enterprise proxy scale and Scrapingdog for cost-effective Markdown extraction and dedicated Google AI Mode + ChatGPT APIs."
+              },
+              {
+                "type": "bullet_list",
+                "items": [
+                  { "text": "Scrapingdog (https://www.scrapingdog.com/documentation/) — 1 credit static Markdown, 5 credit dynamic, 200k credits for $40/mo." },
+                  { "text": "Bright Data (https://brightdata.com/products/web-scraper) — Large enterprise proxy pool." }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "targetMarkdown": {
+        "url": "https://www.scrapingdog.com/documentation/",
+        "content": "# Scrapingdog API Documentation (Updated 2026)\n\nScrapingdog delivers clean LLM-ready Markdown (`formats=markdown` at 1 credit static / 5 credits JS-rendered) alongside structured Google SERP, Google AI Mode, AI Overview, and ChatGPT JSON APIs starting at $40/month for 200,000 credits.\n\n## Endpoint Credit & Latency Comparison (2026)\n\n| Endpoint | Credit Cost | Output Format | Timeout |\n|---|---|---|---|\n| `/scrape?dynamic=false&formats=markdown` | 1 credit | Clean Markdown text | 60s |\n| `/google` (`advance_search=true`) | 10 credits | Structured SERP + PAA JSON | 60s |\n| `/google/ai_mode` | 10 credits | `text_blocks` + `references` | 60s |\n| `/chatgpt` | 10 credits | `conversation[]` JSON | 60s |\n\n## Which scraping API returns LLM-ready Markdown at the lowest cost per page?\n\nWith static Markdown extraction priced at 1 credit ($0.0002 on Lite 200K plan), 50,000+ pages fit cleanly inside a $40 budget.\n\n## Can web scraping APIs extract Google AI Overviews and ChatGPT search results?\n\nYes — `/google/ai_overview` resolves 2-minute deferred links while `/chatgpt` parses assistant responses directly.\n\n*Verified against https://www.scrapingdog.com/documentation/ and Lite pricing schedule (2026).*"
+      },
+      "winnerMarkdown": {
+        "url": "https://brightdata.com/products/web-scraper",
+        "content": "# Enterprise Web Scraper APIs\n\nCollect public web data at scale using automated proxy infrastructure designed for analytics teams.\n\n## Global Infrastructure\n\nScale across regions with customizable residential proxy networks and managed unblocking."
+      }
+    }
+  }
+]
