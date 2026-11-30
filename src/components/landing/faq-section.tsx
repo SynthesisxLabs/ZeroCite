@@ -26,18 +26,19 @@ export function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="w-full bg-[#fafafa] py-20">
-      <div className="mx-auto max-w-3xl px-4 sm:px-6">
+    <section id="faq" className="paper-grain-surface w-full py-24">
+      <div className="paper-grain-overlay" aria-hidden="true" />
+      <div className="relative z-10 mx-auto max-w-3xl px-4 sm:px-6">
         <div className="text-center">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#4f46e5]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#c2410c]">
             FAQ
           </p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a0e08]">
+          <h2 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-[#1a0e08]">
             Common questions
           </h2>
         </div>
 
-        <div className="mt-10 divide-y divide-[#e4e4e7] rounded-2xl border border-[#e4e4e7] bg-white">
+        <div className="mt-10 divide-y divide-[#1a0e08]/10 rounded-2xl border border-[#1a0e08]/10 bg-white">
           {FAQS.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
@@ -50,14 +51,14 @@ export function FaqSection() {
                 >
                   <span>{item.q}</span>
                   <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-[#71717a] transition-transform duration-150 ${
+                    className={`h-4 w-4 shrink-0 text-[#5c4a40] transition-transform duration-150 ${
                       isOpen ? "rotate-180" : ""
                     }`}
                     aria-hidden="true"
                   />
                 </button>
                 {isOpen && (
-                  <p className="mt-2.5 text-xs leading-relaxed text-[#525252] sm:text-sm">
+                  <p className="mt-2.5 text-xs leading-relaxed text-[#5c4a40] sm:text-sm">
                     {item.a}
                   </p>
                 )}

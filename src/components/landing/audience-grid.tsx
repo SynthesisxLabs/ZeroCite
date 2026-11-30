@@ -48,13 +48,14 @@ const AUDIENCES = [
 
 export function AudienceGrid() {
   return (
-    <section id="audience" className="w-full bg-[#fafafa] py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+    <section id="audience" className="paper-grain-surface w-full py-24">
+      <div className="paper-grain-overlay" aria-hidden="true" />
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#4f46e5]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#c2410c]">
             Built For Modern Search Teams
           </p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a0e08] sm:text-4xl">
+          <h2 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-[#1a0e08] sm:text-4xl">
             Every team fighting for AI citations
           </h2>
         </div>
@@ -65,17 +66,17 @@ export function AudienceGrid() {
             return (
               <div
                 key={item.title}
-                className="rounded-2xl border border-[#e4e4e7] bg-white p-5 transition hover:border-zinc-300"
+                className="rounded-2xl border border-[#1a0e08]/10 bg-white p-5 transition hover:border-[#1a0e08]/20"
               >
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef2ff] text-[#4338ca]">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#fff2e8] text-[#c2410c]">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <h3 className="text-sm font-semibold text-[#1a0e08]">
                     {item.title}
                   </h3>
                 </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-[#525252]">
+                <p className="mt-2.5 text-xs leading-relaxed text-[#5c4a40]">
                   {item.description}
                 </p>
               </div>

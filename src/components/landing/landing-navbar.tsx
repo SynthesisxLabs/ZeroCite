@@ -1,53 +1,101 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, GitCompareArrows } from "lucide-react";
 
 export function LandingNavbar() {
+  const [onLight, setOnLight] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    function handleScroll() {
+      setOnLight(window.scrollY > window.innerHeight * 0.72);
+    }
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
-    <header className="w-full py-5">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 text-[#fff6ef] transition hover:opacity-85"
+    <header className={`ts-nav ${onLight ? "on-light" : ""}`}>
+      <Link
+        href="/"
+        className={`flex w-fit items-center gap-2 text-[15px] font-semibold tracking-[-0.03em] transition ${
+          onLight ? "text-[#1a0e08]" : "text-white"
+        }`}
+      >
+        <span
+          className={`flex h-6 w-6 items-center justify-center rounded-md ${
+            onLight
+              ? "bg-[#1a0e08] text-[#fff6ef]"
+              : "bg-white/15 text-[#fff6ef] ring-1 ring-white/20"
+          }`}
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-[#fff6ef] ring-1 ring-white/20 backdrop-blur-xs">
-            <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span className="text-base font-semibold tracking-tight">
-            ZeroCite
-          </span>
+          <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+        </span>
+        <span>ZeroCite</span>
+      </Link>
+
+      <nav aria-label="Primary Navigation" className="ts-nav-links hidden md:flex">
+        <a href="#capabilities">Capabilities</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div className="flex items-center justify-self-end gap-1.5">
+        <Link href="/audit" className="ts-nav-cta">
+          <span>Workbench</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </Link>
 
-        <nav
-          aria-label="Primary Navigation"
-          className="hidden items-center gap-7 text-sm font-medium text-[#fff0e4]/80 md:flex"
+        <button
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((o) => !o)}
+          className={`flex h-9 w-9 items-center justify-center rounded-[10px] md:hidden ${
+            onLight
+              ? "bg-[#1a0e08]/10 text-[#1a0e08]"
+              : "bg-white/10 text-white"
+          }`}
         >
-          <a href="#capabilities" className="transition hover:text-white">
-            Capabilities
-          </a>
-          <a href="#benchmarks" className="transition hover:text-white">
-            Benchmarks
-          </a>
-          <a href="#audience" className="transition hover:text-white">
-            Use Cases
-          </a>
-          <a href="#pricing" className="transition hover:text-white">
-            Pricing
-          </a>
-          <a href="#faq" className="transition hover:text-white">
-            FAQ
-          </a>
-        </nav>
-
-        <div className="flex items-center gap-2.5">
-          <Link
-            href="/audit"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#fff6ef] px-4 py-2 text-xs font-semibold text-[#1a0e08] shadow-xs transition hover:bg-white active:translate-y-px"
-          >
-            <span>Open Workbench</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        </div>
+          <span className="flex h-2.5 w-4 flex-col justify-between">
+            <span
+              className={`block h-[1.5px] w-full rounded bg-current transition-transform ${
+                menuOpen ? "translate-y-[4px] rotate-45" : ""
+              }`}
+            />
+            <span
+              className={`block h-[1.5px] w-full rounded bg-current transition-transform ${
+                menuOpen ? "-translate-y-[4px] -rotate-45" : ""
+              }`}
+            />
+          </span>
+        </button>
       </div>
+
+      {menuOpen && (
+        <div className="absolute top-[calc(100%+8px)] right-0 left-0 rounded-2xl bg-white p-1.5 shadow-[0_16px_40px_-12px_rgba(20,10,5,0.28)] ring-1 ring-[#1a0e08]/10 md:hidden">
+          {[
+            { label: "Capabilities", href: "#capabilities" },
+            { label: "Benchmarks", href: "#benchmarks" },
+            { label: "Pricing", href: "#pricing" },
+            { label: "FAQ", href: "#faq" },
+          ].map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              onClick={() => setMenuOpen(false)}
+              className="flex h-11 items-center justify-between rounded-[11px] px-3 text-sm font-medium text-[#1a0e08] hover:bg-[#f2ebe1]"
+            >
+              <span>{item.label}</span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#7a2306]" aria-hidden="true" />
+            </a>
+          ))}
+        </div>
+      )}
     </header>
   );
 }

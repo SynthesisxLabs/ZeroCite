@@ -54,16 +54,16 @@ const PLANS = [
 
 export function PricingSection() {
   return (
-    <section id="pricing" className="w-full bg-white py-20">
+    <section id="pricing" className="w-full bg-white py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#4f46e5]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#c2410c]">
             Transparent Economics
           </p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#1a0e08] sm:text-4xl">
+          <h2 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-[#1a0e08] sm:text-4xl">
             Open-source core. Ready for teams.
           </h2>
-          <p className="mt-3 text-sm text-[#525252]">
+          <p className="mt-3 text-sm text-[#5c4a40]">
             A full uncached 4-surface audit costs just ~32–37 Scrapingdog credits
             (&lt; ₹0.60/audit on Lite plans).
           </p>
@@ -75,8 +75,8 @@ export function PricingSection() {
               key={plan.name}
               className={`flex flex-col justify-between rounded-2xl border p-6 ${
                 plan.highlighted
-                  ? "border-[#4f46e5] bg-[#eef2ff]/25"
-                  : "border-[#e4e4e7] bg-[#fafafa]"
+                  ? "border-[#ff5b14] bg-[#fff7f1]"
+                  : "border-[#1a0e08]/10 bg-[#f8f4ee]/60"
               }`}
             >
               <div>
@@ -85,7 +85,7 @@ export function PricingSection() {
                     {plan.name}
                   </h3>
                   {plan.highlighted && (
-                    <span className="rounded-full bg-[#4f46e5] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="rounded-full bg-[#ff5b14] px-2.5 py-0.5 text-[10px] font-semibold text-white">
                       Recommended
                     </span>
                   )}
@@ -95,21 +95,21 @@ export function PricingSection() {
                   <span className="font-mono text-3xl font-semibold text-[#1a0e08] tabular-nums">
                     {plan.price}
                   </span>
-                  <span className="text-xs text-[#71717a]">{plan.period}</span>
+                  <span className="text-xs text-[#5c4a40]">{plan.period}</span>
                 </div>
 
-                <p className="mt-2 text-xs leading-relaxed text-[#525252]">
+                <p className="mt-2 text-xs leading-relaxed text-[#5c4a40]">
                   {plan.description}
                 </p>
 
-                <ul className="mt-5 space-y-2.5 border-t border-[#e4e4e7] pt-5">
+                <ul className="mt-5 space-y-2.5 border-t border-[#1a0e08]/10 pt-5">
                   {plan.features.map((feat) => (
                     <li
                       key={feat}
-                      className="flex items-start gap-2 text-xs text-[#18181b]"
+                      className="flex items-start gap-2 text-xs text-[#1a0e08]"
                     >
                       <Check
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#047857]"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#c2410c]"
                         aria-hidden="true"
                       />
                       <span>{feat}</span>
@@ -120,10 +120,10 @@ export function PricingSection() {
 
               <Link
                 href={plan.href}
-                className={`mt-6 inline-flex min-h-[40px] w-full items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                className={`mt-6 w-full ${
                   plan.highlighted
-                    ? "bg-[#4f46e5] text-white hover:bg-indigo-700"
-                    : "border border-[#e4e4e7] bg-white text-[#18181b] hover:bg-[#f4f4f5]"
+                    ? "ts-btn ts-btn-dark"
+                    : "ts-btn ts-btn-light"
                 }`}
               >
                 {plan.cta}
