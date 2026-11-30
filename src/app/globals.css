@@ -574,3 +574,15 @@ body {
 [role="tab"].zc-stage-tab[aria-selected="true"]::after {
   content: none;
 }
+
+/* Native top-layer Cloud Hub modal drawer */
+dialog.cloud-hub-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.cloud-hub-dialog::backdrop {
+  background: rgb(24 24 27 / 0.45);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

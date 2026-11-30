@@ -7,9 +7,19 @@ export async function middleware(request: NextRequest) {
     request: { headers: request.headers },
   });
 
+  const isDashboardRequest =
+    request.nextUrl.pathname === "/dashboard" ||
+    request.nextUrl.pathname.startsWith("/dashboard/");
+  const isDemoQuery = request.nextUrl.searchParams.get("demo") === "1";
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!isConfiguredValue(url) || !isConfiguredValue(anonKey)) {
+    if (isDashboardRequest && !isDemoQuery) {
+      return NextResponse.redirect(
+        new URL("/login?next=%2Fdashboard", request.url),
+      );
+    }
     return response;
   }
 
@@ -32,10 +42,21 @@ export async function middleware(request: NextRequest) {
     },
   });
 
+  let isAuthenticated = false;
   try {
-    await supabase.auth.getClaims();
+    const { data, error } = await supabase.auth.getClaims();
+    isAuthenticated = Boolean(!error && data?.claims?.sub);
   } catch {
-    // Non-fatal when session cookie is absent or invalid.
+    isAuthenticated = false;
+  }
+
+  if (isDashboardRequest && !isDemoQuery && !isAuthenticated) {
+    const redirectUrl = new URL("/login?next=%2Fdashboard", request.url);
+    const redirectResponse = NextResponse.redirect(redirectUrl);
+    for (const cookie of response.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+    return redirectResponse;
   }
 
   return response;
