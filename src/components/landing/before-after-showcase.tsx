@@ -155,8 +155,8 @@ export function BeforeAfterShowcase() {
           style={{
             opacity: queryVisible ? 1 : 0,
             transform: queryVisible ? "translateY(0)" : "translateY(16px)",
-            /* 1.3 s fade as requested */
-            transition: "opacity 1.3s ease, transform 0.9s cubic-bezier(0.22,1,0.36,1)",
+            /* 0.7 s fade */
+            transition: "opacity 0.7s ease, transform 0.7s cubic-bezier(0.22,1,0.36,1)",
           }}
         >
           <div className="text-[11px] font-medium text-[#71717a]">Audit Query</div>
