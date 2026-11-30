@@ -121,12 +121,12 @@ User Browser → Vercel Edge (Next.js App Router)
 ### B. Supabase Connection (MCP-Verified Account)
 | Field | Value |
 |---|---|
-| Org | `lawtus` (`wdabpcjokxmkemxjzxww`) |
-| Project | `phclydisspfeasiflpbq` |
+| Org | `citeDiff` (`gxtrgndlrujgyavkljmr`) |
+| Project | `aebysbidihkrwfsclhnc` |
 | Region | `ap-northeast-2` (Seoul; plan Mumbai `ap-south-1` for V2) |
-| DB Host | `db.phclydisspfeasiflpbq.supabase.co` |
+| DB Host | `db.aebysbidihkrwfsclhnc.supabase.co` |
 | Pooler (serverless) | `aws-0-ap-northeast-2.pooler.supabase.com:6543?pgbouncer=true` |
-| Postgres Version | `17.11.0.003` |
+| Postgres Version | `17.12.0.002` |
 | Status | `ACTIVE_HEALTHY` |
 
 ### C. Supabase DDL Blueprint (see `supabase/migrations/0001_init_citediff.sql`)

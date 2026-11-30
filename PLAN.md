@@ -52,7 +52,7 @@ Sequential, single-owner build plan engineered for maximum stability, zero waste
 ## M7 · Supabase Migration & Vercel Deployment
 * **Scope:**
   * Create migration file `supabase/migrations/0001_init_citediff.sql` with DDL for `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions`.
-  * Run `supabase migration apply` on project `phclydisspfeasiflpbq` (org: `lawtus`, region: `ap-northeast-2`).
+  * Run `supabase migration apply` on project `aebysbidihkrwfsclhnc` (org: `citeDiff`, region: `ap-northeast-2`).
   * Create `src/lib/supabase/server.ts` (service role client, `Supavisor:6543`) and `src/lib/supabase/browser.ts` (anon key client for RLS).
   * Replace `src/lib/db.ts` SQLite calls with Supabase Postgres queries.
   * Remove `better-sqlite3` from Vercel bundle; update `next.config.ts`.

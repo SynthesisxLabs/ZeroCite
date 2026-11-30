@@ -57,7 +57,7 @@ Read this contract before creating or editing any file in this repository.
 * Use `SUPABASE_SERVICE_ROLE_KEY` ONLY in `src/lib/supabase/server.ts`. This key bypasses RLS — do not use it for any client-initiated queries.
 * Use `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable key) for browser SDK calls that respect Row Level Security.
 * Always use Supavisor transaction pooler URL for serverless routes; direct DB host for Supabase CLI migrations only.
-* Active project: `phclydisspfeasiflpbq` (org: `lawtus`, region: `ap-northeast-2`, Postgres 17, status: `ACTIVE_HEALTHY`).
+* Active project: `aebysbidihkrwfsclhnc` (org: `citeDiff`, region: `ap-northeast-2`, Postgres 17, status: `ACTIVE_HEALTHY`).
 
 ## 7. Runtime & Verification Gate
 * Before finishing any milestone in `PLAN.md`, run:

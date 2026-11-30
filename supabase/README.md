@@ -12,12 +12,12 @@ This folder contains CiteDiff's Supabase SQL migration files.
 
 | Field | Value |
 |---|---|
-| **Organization** | `lawtus` (`wdabpcjokxmkemxjzxww`) |
-| **Project ID** | `phclydisspfeasiflpbq` |
+| **Organization** | `citeDiff` (`gxtrgndlrujgyavkljmr`) |
+| **Project ID** | `aebysbidihkrwfsclhnc` |
 | **Region** | `ap-northeast-2` (Seoul) |
-| **DB Host** | `db.phclydisspfeasiflpbq.supabase.co` |
+| **DB Host** | `db.aebysbidihkrwfsclhnc.supabase.co` |
 | **Pooler (serverless)** | `aws-0-ap-northeast-2.pooler.supabase.com:6543?pgbouncer=true` |
-| **Postgres Version** | `17.11.0.003` |
+| **Postgres Version** | `17.12.0.002` |
 | **Status** | `ACTIVE_HEALTHY` |
 
 ## Applying Migrations

@@ -1,6 +1,6 @@
 -- CiteDiff — Supabase Postgres DDL Blueprint
 -- Migration: 0001_init_citediff.sql
--- Project: phclydisspfeasiflpbq | Org: lawtus | Region: ap-northeast-2
+-- Project: aebysbidihkrwfsclhnc | Org: citeDiff | Region: ap-northeast-2
 -- Status: BLUEPRINT (not yet applied — see PLAN.md M7)
 --
 -- Apply via Supabase CLI:

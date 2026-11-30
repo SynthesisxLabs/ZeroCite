@@ -146,14 +146,14 @@ Verified against `supabase.com/docs` and **Supabase MCP inspection** (this sessi
 ### 7.1 Connected Supabase Account (MCP Verified)
 | Field | Value |
 |---|---|
-| **Organization ID** | `wdabpcjokxmkemxjzxww` (slug: `wdabpcjokxmkemxjzxww`, name: `lawtus`) |
-| **Project ID** | `phclydisspfeasiflpbq` |
-| **Project Name** | `team.agentspm@gmail.com's Project` |
+| **Organization ID** | `gxtrgndlrujgyavkljmr` (slug: `gxtrgndlrujgyavkljmr`, name: `citeDiff`) |
+| **Project ID** | `aebysbidihkrwfsclhnc` |
+| **Project Name** | `chetanamrta@gmail.com's Project` |
 | **Region** | `ap-northeast-2` (Seoul) |
 | **Status** | `ACTIVE_HEALTHY` |
-| **Postgres Version** | `17.11.0.003` (engine v17, GA release channel) |
-| **Created** | `2026-05-24T03:53:46Z` |
-| **DB Host** | `db.phclydisspfeasiflpbq.supabase.co` |
+| **Postgres Version** | `17.12.0.002` (engine v17, GA release channel) |
+| **Created** | `2026-11-30T06:57:40Z` |
+| **DB Host** | `db.aebysbidihkrwfsclhnc.supabase.co` |
 
 > **Note:** Region is currently `ap-northeast-2` (Seoul). Consider migration to `ap-south-1` (Mumbai) in a new project for optimal India latency in production. Free plan supports 2 active projects; current project is healthy and active.
 
@@ -296,6 +296,6 @@ Analysis of the event registration sheet (`Nov 29, 2026`) confirmed:
 2. Google Search Central — *Structured Data Guidelines (`Product`, `Offer`, `AggregateRating`, `FAQPage`)* (`https://developers.google.com/search/docs/appearance/structured-data`).
 3. Scrapingdog Documentation — *Getting Started, Error Codes, `/google`, `/google/ai_overview`, `/google/ai_mode`, `/chatgpt`, `/scrape`, `/google_images`, `/google_videos`, `/account`* (`https://www.scrapingdog.com/documentation/`) — `/google_images`: 10 cr/call; `/google_videos`: 5 cr/call; `/scrape` multi-format JSON response with `formats=html,markdown,links,images,summary`.
 4. Razorpay Docs — *Payment Links API (`POST /v1/payment_links`)*, *Webhook Signature Verification* (`https://razorpay.com/docs/`) — `amount` in paise; `callback_method: "get"` required when `callback_url` set; `await req.text()` before HMAC.
-5. Supabase Docs — *Free Plan Limits, Supavisor Pooling (`port 6543`), RLS Key Types, India ISP caveat* (`https://supabase.com/docs/`) — MCP inspection confirmed org `lawtus` / project `phclydisspfeasiflpbq` / region `ap-northeast-2` / status `ACTIVE_HEALTHY`.
+5. Supabase Docs — *Free Plan Limits, Supavisor Pooling (`port 6543`), RLS Key Types, India ISP caveat* (`https://supabase.com/docs/`) — MCP inspection confirmed org `citeDiff` (`gxtrgndlrujgyavkljmr`) / project `aebysbidihkrwfsclhnc` / region `ap-northeast-2` / status `ACTIVE_HEALTHY`.
 6. Vercel Docs — *Serverless Function Bundle Limits (250 MB), `better-sqlite3` incompatibility, PDF via `jsPDF` / `@react-pdf/renderer`* (`https://vercel.com/docs/`).
 7. Industry GEO Benchmarks (2025–2026) — *Profound* / *Josh Blyskal* (`4%–7%` variance & `11.0%` overlap), *Ahrefs* (`76.1%` -> `38%` Top-10 AIO overlap), *5WPR AI Citation Index*, *eMarketer / ConvertMate* (`92% vs 40.6%`), *Pew Research* (`45%–60%` CTR drop), *MarketsandMarkets / Grand View Research* (`$1.08B–$2.70B` → `$17.1B–$33.7B`).

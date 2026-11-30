@@ -89,7 +89,7 @@ npm run build && npm run dev   # Open http://localhost:3000
 ### V1 Cloud SaaS Setup (Phase 2 — Planned)
 ```bash
 # Additional env vars required (see .env.example)
-# NEXT_PUBLIC_SUPABASE_URL=https://phclydisspfeasiflpbq.supabase.co
+# NEXT_PUBLIC_SUPABASE_URL=https://aebysbidihkrwfsclhnc.supabase.co
 # NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
 # SUPABASE_SERVICE_ROLE_KEY=sb_secret_...  # server-only, never NEXT_PUBLIC_
 # RAZORPAY_KEY_ID=rzp_test_...

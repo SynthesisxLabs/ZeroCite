@@ -89,7 +89,7 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
 ## 4. Functional Requirements — Phase 2 (V1 Cloud SaaS)
 
 ### `FR-9` · Vercel + Supabase Cloud Persistence (`P0 — V1 Cloud`)
-* **Migration:** Replace local `better-sqlite3` with **Supabase Postgres** (project `phclydisspfeasiflpbq`, org `lawtus`, region `ap-northeast-2`; planned migration to `ap-south-1` Mumbai for India latency optimization).
+* **Migration:** Replace local `better-sqlite3` with **Supabase Postgres** (project `aebysbidihkrwfsclhnc`, org `citeDiff`, region `ap-northeast-2`; planned migration to `ap-south-1` Mumbai for India latency optimization).
 * **Tables:**
   * `cache_entries` — SHA-256 keyed response cache replacing SQLite
   * `credit_audit_log` — per-call credit telemetry log
