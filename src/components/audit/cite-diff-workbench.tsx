@@ -9,6 +9,7 @@ import {
 } from "@/hooks/use-audit-workbench";
 import type { AuditReportPayload } from "@/lib/geo/types";
 import type { SanitizedAccountTelemetry } from "@/lib/scrapingdog/types";
+import { AuditLoadingState } from "./audit-loading-state";
 import { CommandBar } from "./command-bar";
 import { DiagnosisLens } from "./diagnosis-lens";
 import { LensBar } from "./lens-bar";
@@ -134,38 +135,14 @@ export function CiteDiffWorkbench({
           report={wb.report}
         />
 
-        {/* Live 4-Surface Progress Strip while running */}
+        {/* Live Honest Line-by-Line Progress while running */}
         {wb.loading && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="no-print space-y-3 rounded-xl border border-[#e4e4e7] bg-white p-4"
-          >
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[#52525b]">
-              <span className="font-semibold text-[#18181b]">Pipeline:</span>
-              <span className="rounded bg-[#f4f4f5] px-2 py-0.5">
-                /google
-              </span>
-              <span className="rounded bg-[#f4f4f5] px-2 py-0.5">
-                /google/ai_overview
-              </span>
-              <span className="rounded bg-[#f4f4f5] px-2 py-0.5">
-                /google/ai_mode
-              </span>
-              <span className="rounded bg-[#f4f4f5] px-2 py-0.5">
-                /chatgpt
-              </span>
-              <span className="rounded bg-[#f4f4f5] px-2 py-0.5">
-                /scrape (max 2 URLs)
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="h-16 animate-pulse rounded-lg bg-[#f4f4f5]" />
-              <div className="h-16 animate-pulse rounded-lg bg-[#f4f4f5]" />
-              <div className="h-16 animate-pulse rounded-lg bg-[#f4f4f5]" />
-              <div className="h-16 animate-pulse rounded-lg bg-[#f4f4f5]" />
-            </div>
-          </div>
+          <AuditLoadingState
+            query={wb.query}
+            mode={wb.mode}
+            activeLens={wb.activeLens}
+            previewSurface={wb.previewSurface}
+          />
         )}
 
         {/* Total / Actionable Error Recovery Alert */}

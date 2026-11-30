@@ -169,3 +169,31 @@ body {
     overflow: visible !important;
   }
 }
+
+/* Subtle line-by-line AI search shimmer */
+@keyframes citediff-line-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.line-shimmer {
+  background: linear-gradient(
+    90deg,
+    #f4f4f5 0%,
+    #e4e4e7 45%,
+    #f4f4f5 90%
+  );
+  background-size: 200% 100%;
+  animation: citediff-line-sweep 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-shimmer {
+    animation: none;
+    background: #f4f4f5;
+  }
+}
