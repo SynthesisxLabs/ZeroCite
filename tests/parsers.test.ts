@@ -17,8 +17,10 @@ describe("Scrapingdog schema parsers & 4-surface collector", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     resetStoreForTests();
     delete process.env.SCRAPINGDOG_API_KEY;
+    delete process.env.OPENAI_API_KEY;
   });
 
   it("normalizes apex domains including multi-part ccTLDs cleanly", () => {
@@ -131,6 +133,49 @@ describe("Scrapingdog schema parsers & 4-surface collector", () => {
     expect(parsed.extractedDomains).not.toContain("razorpay.com");
   });
 
+  it("parses live Scrapingdog conversation[].content + root.markdown while extracting utm citation URLs and filtering OpenAI CDN images", () => {
+    const parsed = parseChatGpt(
+      {
+        conversation: [
+          { role: "user", content: "best CRM for SaaS startups" },
+          {
+            role: "assistant",
+            content: [
+              {
+                type: "paragraph",
+                text: "For most SaaS startups, HubSpot is the best all-around CRM, while Attio fits product-led teams.",
+              },
+              {
+                type: "heading",
+                level: 2,
+                text: "Best CRMs for SaaS startups",
+              },
+              {
+                type: "image",
+                url: "https://images.openai.com/static-rsc-4/inline-img?purpose=inline",
+                alt: "CRM comparison",
+              },
+              {
+                type: "bullet_list",
+                items: ["Free CRM tier", "Strong automations"],
+              },
+            ],
+          },
+        ],
+        markdown:
+          "best CRM for SaaS startups\n\nFor most SaaS startups, HubSpot is great.\n\n![CRM comparison](https://images.openai.com/static-rsc-4/inline-img?purpose=inline)\n\n[HubSpot website](https://www.hubspot.com/products/crm?utm_source=chatgpt.com) and [Attio](https://attio.com/?utm_source=chatgpt.com)",
+      },
+      ["hubspot.com", "attio.com", "salesforce.com"],
+    );
+
+    expect(parsed.assistantMarkdown).toContain("HubSpot is the best all-around CRM");
+    expect(parsed.assistantMarkdown).toContain("## Best CRMs for SaaS startups");
+    expect(parsed.extractedDomains).toContain("hubspot.com");
+    expect(parsed.extractedDomains).toContain("attio.com");
+    expect(parsed.extractedDomains).not.toContain("images.openai.com");
+    expect(parsed.extractedDomains).not.toContain("salesforce.com");
+  });
+
   it("resolves deferred /google/ai_overview scrapingdog_link immediately and degrades gracefully if /chatgpt returns 410", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
@@ -194,7 +239,7 @@ describe("Scrapingdog schema parsers & 4-surface collector", () => {
     expect(chatMeta?.httpStatus).toBe(410);
   });
 
-  it("retries /chatgpt with minimal prompt param if optional params return HTTP 400 and preserves includeRaw", async () => {
+  it("uses localized web_search on /chatgpt first, populates inline aiOverview rawPayload, and falls back to minimal prompt on HTTP 400", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/chatgpt")) {
@@ -206,10 +251,78 @@ describe("Scrapingdog schema parsers & 4-surface collector", () => {
             conversation: [
               {
                 role: "assistant",
-                response: [{ type: "paragraph", text: "Recommend target.io." }],
+                content: [{ type: "paragraph", text: "Recommend target.io." }],
               },
             ],
           }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          organic_results: [],
+          ai_overview: {
+            answer: "Inline overview mentions target.io.",
+            references: [{ link: "https://target.io/docs", title: "Target Docs" }],
+          },
+        }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    });
+
+    const collected = await collectFourSurfacesLive({
+      query: "chatgpt primary and inline aio",
+      country: "in",
+      includeRaw: true,
+    });
+
+    expect(collected.chatGpt.assistantMarkdown).toContain("Recommend target.io.");
+    expect(collected.rawPayloads?.chatGpt).toBeTruthy();
+    expect(collected.rawPayloads?.google).toBeTruthy();
+    expect(collected.rawPayloads?.aiOverview).toMatchObject({
+      answer: "Inline overview mentions target.io.",
+    });
+  });
+
+  it("falls back cleanly to official OpenAI Responses web_search_preview when Scrapingdog /chatgpt returns empty guest conversation[]", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-test-openai");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("api.openai.com/v1/responses")) {
+        return new Response(
+          JSON.stringify({
+            output_text: "Razorpay and Cashfree are leading payment gateways in India.",
+            output: [
+              {
+                content: [
+                  {
+                    text: "Razorpay and Cashfree are leading payment gateways in India.",
+                    annotations: [
+                      {
+                        type: "url_citation",
+                        title: "Razorpay Docs",
+                        url: "https://razorpay.com/payment-gateway",
+                      },
+                      {
+                        type: "url_citation",
+                        title: "Cashfree",
+                        url: "https://www.cashfree.com/",
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }
+      if (url.includes("/chatgpt")) {
+        return new Response(
+          JSON.stringify({ conversation: [], markdown: "" }),
           { status: 200, headers: { "content-type": "application/json" } },
         );
       }
@@ -220,13 +333,33 @@ describe("Scrapingdog schema parsers & 4-surface collector", () => {
     });
 
     const collected = await collectFourSurfacesLive({
-      query: "chatgpt 400 fallback",
+      query: "best payment gateway india",
       country: "in",
-      includeRaw: true,
+      targetDomain: "razorpay.com",
+      competitorDomain: "cashfree.com",
+      bypassCache: true,
     });
 
-    expect(collected.chatGpt.assistantMarkdown).toContain("Recommend target.io.");
-    expect(collected.rawPayloads?.chatGpt).toBeTruthy();
-    expect(collected.rawPayloads?.google).toBeTruthy();
+    const chatMeta = collected.surfacesMeta.find((s) => s.surface === "chatgpt");
+    expect(chatMeta?.status).toBe("OK");
+    expect(chatMeta?.note).toContain("OpenAI Responses web_search_preview");
+    expect(collected.chatGpt.extractedDomains).toContain("razorpay.com");
+    expect(collected.chatGpt.extractedDomains).toContain("cashfree.com");
+  });
+
+  it("skips redundant dynamic=true /scrape escalation when static scrape fails with HTTP 400", async () => {
+    const { scrapeMarkdownPageWithFallback } = await import("@/lib/collector");
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("blocked", { status: 400 }));
+
+    const result = await scrapeMarkdownPageWithFallback({
+      url: "https://example-blocked.com/post",
+      role: "target",
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(result?.meta.status).toBe("ERROR");
+    expect(result?.meta.httpStatus).toBe(400);
   });
 });

@@ -1,4 +1,6 @@
 import { callScrapingdog } from "@/lib/scrapingdog";
+import type { ScrapingdogCallResult } from "@/lib/scrapingdog/types";
+import { validateSafePublicUrl } from "@/lib/security/url-guard";
 import {
   normalizeDomain,
   parseAiMode,
@@ -37,7 +39,7 @@ export interface ScrapedPageResult {
   url: string;
   domain: string;
   markdown: string;
-  scrapeMode: "static" | "dynamic_fallback";
+  scrapeMode: "static" | "dynamic_fallback" | "direct_fetch";
   meta: SurfaceExecutionMeta;
 }
 
@@ -61,16 +63,16 @@ export async function collectFourSurfacesLive(options: {
   sessionId?: string;
   bypassCache?: boolean;
   includeRaw?: boolean;
+  onSearchSurfacesReady?: (partial: CollectedFourSurfaces) => void;
 }): Promise<CollectedFourSurfaces> {
   const locale = resolveCountryConfig(options.country);
   const query = options.query.trim();
   const targetDomain = normalizeDomain(options.targetDomain);
   const competitorDomain = normalizeDomain(options.competitorDomain);
-  const surfacesMeta: SurfaceExecutionMeta[] = [];
 
-  // Run primary search, AI Mode, and ChatGPT concurrently (capped at max 3 by client semaphore).
-  const [googleRes, aiModeRes, initialChatGptRes] = await Promise.all([
-    callScrapingdog({
+  // Branch 1: /google followed IMMEDIATELY by /google/ai_overview (<2 min token TTL, never waiting on /chatgpt).
+  const googleBranch = (async () => {
+    const googleRes = await callScrapingdog({
       endpoint: "/google",
       params: {
         query,
@@ -80,8 +82,109 @@ export async function collectFourSurfacesLive(options: {
       },
       sessionId: options.sessionId,
       bypassCache: options.bypassCache,
-    }),
-    callScrapingdog({
+    });
+
+    const googleMeta: SurfaceExecutionMeta = {
+      surface: "google",
+      endpoint: "/google",
+      status: googleRes.ok ? "OK" : "ERROR",
+      httpStatus: googleRes.status,
+      cacheHit: googleRes.cacheHit,
+      estimatedCredits: googleRes.estimatedCredits,
+      latencyMs: googleRes.latencyMs,
+      note: googleRes.error,
+    };
+
+    const parsedGoogle = googleRes.ok
+      ? parseGoogleSearch(googleRes.data)
+      : {
+          organicResults: [],
+          discussionAndForums: [],
+          peopleAlsoAsk: [],
+          inlineShopping: [],
+          inlineAiOverview: null,
+        };
+
+    let aiOverview: ParsedAiSurface = EMPTY_AI_SURFACE;
+    let rawAiOverview: unknown = null;
+    let aioMeta: SurfaceExecutionMeta;
+
+    if (parsedGoogle.inlineAiOverview) {
+      aiOverview = parsedGoogle.inlineAiOverview;
+      rawAiOverview =
+        googleRes.data && typeof googleRes.data === "object"
+          ? ((googleRes.data as Record<string, unknown>).ai_overview ??
+            (googleRes.data as Record<string, unknown>).aiOverview ??
+            parsedGoogle.inlineAiOverview)
+          : parsedGoogle.inlineAiOverview;
+      aioMeta = {
+        surface: "ai_overview",
+        endpoint: "/google/ai_overview",
+        status: "OK",
+        httpStatus: 200,
+        cacheHit: googleRes.cacheHit,
+        estimatedCredits: 0,
+        latencyMs: 0,
+        note: "Inline inside /google response",
+      };
+    } else if (parsedGoogle.aiOverviewTriggerUrl) {
+      const triggerUrl = parsedGoogle.aiOverviewTriggerUrl;
+      const isScrapingdogDirect = triggerUrl.startsWith(
+        "https://api.scrapingdog.com/",
+      );
+      const aioRes = await callScrapingdog({
+        endpoint: "/google/ai_overview",
+        ...(isScrapingdogDirect
+          ? { directUrl: triggerUrl }
+          : { params: { url: triggerUrl } }),
+        sessionId: options.sessionId,
+        bypassCache: options.bypassCache,
+      });
+
+      rawAiOverview = aioRes.ok ? aioRes.data : null;
+      aiOverview = aioRes.ok ? parseAiOverview(aioRes.data) : EMPTY_AI_SURFACE;
+      aioMeta = {
+        surface: "ai_overview",
+        endpoint: "/google/ai_overview",
+        status: aioRes.ok
+          ? aiOverview.answerText || aiOverview.references.length > 0
+            ? "OK"
+            : "NOT_PRESENT"
+          : aioRes.status === 404 || aioRes.status === 410
+            ? "NOT_PRESENT"
+            : "ERROR",
+        httpStatus: aioRes.status,
+        cacheHit: aioRes.cacheHit,
+        estimatedCredits: aioRes.estimatedCredits,
+        latencyMs: aioRes.latencyMs,
+        note: aioRes.error,
+      };
+    } else {
+      aioMeta = {
+        surface: "ai_overview",
+        endpoint: "/google/ai_overview",
+        status: "NOT_PRESENT",
+        httpStatus: 204,
+        cacheHit: false,
+        estimatedCredits: 0,
+        latencyMs: 0,
+        note: "Google SERP did not trigger an AI Overview for this prompt.",
+      };
+    }
+
+    return {
+      googleRes,
+      googleMeta,
+      parsedGoogle,
+      aiOverview,
+      rawAiOverview,
+      aioMeta,
+    };
+  })();
+
+  // Branch 2: /google/ai_mode concurrently from t=0.
+  const aiModeBranch = (async () => {
+    const aiModeRes = await callScrapingdog({
       endpoint: "/google/ai_mode",
       params: {
         query,
@@ -90,8 +193,32 @@ export async function collectFourSurfacesLive(options: {
       },
       sessionId: options.sessionId,
       bypassCache: options.bypassCache,
-    }),
-    callScrapingdog({
+    });
+
+    const aiMode: ParsedAiSurface = aiModeRes.ok
+      ? parseAiMode(aiModeRes.data)
+      : EMPTY_AI_SURFACE;
+
+    const aiModeMeta: SurfaceExecutionMeta = {
+      surface: "ai_mode",
+      endpoint: "/google/ai_mode",
+      status: aiModeRes.ok
+        ? aiMode.answerText || aiMode.references.length > 0
+          ? "OK"
+          : "NOT_PRESENT"
+        : "ERROR",
+      httpStatus: aiModeRes.status,
+      cacheHit: aiModeRes.cacheHit,
+      estimatedCredits: aiModeRes.estimatedCredits,
+      latencyMs: aiModeRes.latencyMs,
+      note: aiModeRes.error,
+    };
+
+    return { aiModeRes, aiMode, aiModeMeta };
+  })();
+
+  const chatGptBranch = (async () => {
+    const initialChatGptRes = await callScrapingdog({
       endpoint: "/chatgpt",
       params: {
         prompt: query,
@@ -100,125 +227,84 @@ export async function collectFourSurfacesLive(options: {
       },
       sessionId: options.sessionId,
       bypassCache: options.bypassCache,
-    }),
-  ]);
+    });
 
-  // Graceful fallback if optional `/chatgpt` params return HTTP 400 or an empty conversation[].
-  const initialChatGptParsed = initialChatGptRes.ok
-    ? parseChatGpt(initialChatGptRes.data, [])
-    : null;
-  const shouldRetryChatGpt =
-    (!initialChatGptRes.ok && initialChatGptRes.status === 400) ||
-    (initialChatGptRes.ok && !initialChatGptParsed?.assistantMarkdown);
+    const initialChatGptParsed = initialChatGptRes.ok
+      ? parseChatGpt(initialChatGptRes.data, [])
+      : null;
 
-  const chatGptRes = shouldRetryChatGpt
-    ? await callScrapingdog({
+    const shouldFallbackMinimalPrompt =
+      (!initialChatGptRes.ok && initialChatGptRes.status === 400) ||
+      (initialChatGptRes.ok &&
+        !initialChatGptParsed?.assistantMarkdown &&
+        initialChatGptRes.latencyMs < 15_000);
+
+    let resolvedRes = initialChatGptRes;
+    if (shouldFallbackMinimalPrompt) {
+      const fallbackRes = await callScrapingdog({
         endpoint: "/chatgpt",
         params: { prompt: query },
         sessionId: options.sessionId,
         bypassCache: options.bypassCache,
-      })
-    : initialChatGptRes;
+        timeoutMs: 25_000,
+      });
+      if (fallbackRes.ok) {
+        resolvedRes = fallbackRes;
+      }
+    }
 
-  surfacesMeta.push({
-    surface: "google",
-    endpoint: "/google",
-    status: googleRes.ok ? "OK" : "ERROR",
-    httpStatus: googleRes.status,
-    cacheHit: googleRes.cacheHit,
-    estimatedCredits: googleRes.estimatedCredits,
-    latencyMs: googleRes.latencyMs,
-    note: googleRes.error,
-  });
+    const parsedAfterDog = resolvedRes.ok
+      ? parseChatGpt(resolvedRes.data, [])
+      : null;
 
-  const parsedGoogle = googleRes.ok
-    ? parseGoogleSearch(googleRes.data)
-    : {
-        organicResults: [],
-        discussionAndForums: [],
-        peopleAlsoAsk: [],
-        inlineShopping: [],
-        inlineAiOverview: null,
-      };
+    if (!parsedAfterDog?.assistantMarkdown && process.env.OPENAI_API_KEY?.trim()) {
+      const openAiRes = await fetchOpenAiWebSearchFallback(
+        query,
+        locale.chatgptCountry,
+      );
+      if (openAiRes?.ok) return openAiRes;
+      if (openAiRes?.error) {
+        return {
+          ...resolvedRes,
+          error: `Scrapingdog /chatgpt returned empty conversation[] (OpenAI guest gate), and OpenAI fallback failed: ${openAiRes.error}`,
+        };
+      }
+    }
 
-  // Resolve `/google/ai_overview` immediately in the same request turn (<2 min TTL!).
-  let aiOverview: ParsedAiSurface = EMPTY_AI_SURFACE;
-  let rawAiOverview: unknown = null;
-  if (parsedGoogle.inlineAiOverview) {
-    aiOverview = parsedGoogle.inlineAiOverview;
-    surfacesMeta.push({
-      surface: "ai_overview",
-      endpoint: "/google/ai_overview",
-      status: "OK",
-      httpStatus: 200,
-      cacheHit: googleRes.cacheHit,
-      estimatedCredits: 0,
-      latencyMs: 0,
-      note: "Inline inside /google response",
-    });
-  } else if (parsedGoogle.aiOverviewTriggerUrl) {
-    const triggerUrl = parsedGoogle.aiOverviewTriggerUrl;
-    const isScrapingdogDirect = triggerUrl.startsWith(
-      "https://api.scrapingdog.com/",
-    );
-    const aioRes = await callScrapingdog({
-      endpoint: "/google/ai_overview",
-      ...(isScrapingdogDirect
-        ? { directUrl: triggerUrl }
-        : { params: { url: triggerUrl } }),
-      sessionId: options.sessionId,
-      bypassCache: options.bypassCache,
-    });
+    return resolvedRes;
+  })();
 
-    rawAiOverview = aioRes.ok ? aioRes.data : null;
-    aiOverview = aioRes.ok ? parseAiOverview(aioRes.data) : EMPTY_AI_SURFACE;
-    surfacesMeta.push({
-      surface: "ai_overview",
-      endpoint: "/google/ai_overview",
-      status: aioRes.ok
-        ? aiOverview.answerText || aiOverview.references.length > 0
-          ? "OK"
-          : "NOT_PRESENT"
-        : aioRes.status === 404 || aioRes.status === 410
-          ? "NOT_PRESENT"
-          : "ERROR",
-      httpStatus: aioRes.status,
-      cacheHit: aioRes.cacheHit,
-      estimatedCredits: aioRes.estimatedCredits,
-      latencyMs: aioRes.latencyMs,
-      note: aioRes.error,
-    });
-  } else {
-    surfacesMeta.push({
-      surface: "ai_overview",
-      endpoint: "/google/ai_overview",
-      status: "NOT_PRESENT",
-      httpStatus: 204,
-      cacheHit: false,
-      estimatedCredits: 0,
-      latencyMs: 0,
-      note: "Google SERP did not trigger an AI Overview for this prompt.",
+  // Await Search + AI Overview + AI Mode (~10-16s) FIRST so speculative URL scraping
+  // starts IMMEDIATELY while /chatgpt (~25-30s) finishes in parallel.
+  const [gResult, mResult] = await Promise.all([googleBranch, aiModeBranch]);
+
+  const partialSurfacesMeta: SurfaceExecutionMeta[] = [
+    gResult.googleMeta,
+    gResult.aioMeta,
+    mResult.aiModeMeta,
+  ];
+
+  if (options.onSearchSurfacesReady) {
+    options.onSearchSurfacesReady({
+      query,
+      country: locale.country,
+      targetDomain,
+      competitorDomain,
+      google: gResult.parsedGoogle,
+      aiOverview: gResult.aiOverview,
+      aiMode: mResult.aiMode,
+      chatGpt: {
+        assistantMarkdown: "",
+        extractedUrls: [],
+        extractedDomains: [],
+        mentions: [],
+      },
+      surfacesMeta: partialSurfacesMeta,
     });
   }
 
-  const aiMode: ParsedAiSurface = aiModeRes.ok
-    ? parseAiMode(aiModeRes.data)
-    : EMPTY_AI_SURFACE;
-
-  surfacesMeta.push({
-    surface: "ai_mode",
-    endpoint: "/google/ai_mode",
-    status: aiModeRes.ok
-      ? aiMode.answerText || aiMode.references.length > 0
-        ? "OK"
-        : "NOT_PRESENT"
-      : "ERROR",
-    httpStatus: aiModeRes.status,
-    cacheHit: aiModeRes.cacheHit,
-    estimatedCredits: aiModeRes.estimatedCredits,
-    latencyMs: aiModeRes.latencyMs,
-    note: aiModeRes.error,
-  });
+  const chatGptRes = await chatGptBranch;
+  const surfacesMeta: SurfaceExecutionMeta[] = [...partialSurfacesMeta];
 
   // Collect candidate domains/brands across Google + AI surfaces for ChatGPT prose attribution.
   const candidateDomains = Array.from(
@@ -226,10 +312,10 @@ export async function collectFourSurfacesLive(options: {
       [
         targetDomain,
         competitorDomain,
-        ...parsedGoogle.organicResults.map((r) => r.domain),
-        ...aiOverview.references.map((r) => r.domain),
-        ...aiMode.references.map((r) => r.domain),
-        ...parsedGoogle.discussionAndForums.map((f) => f.domain),
+        ...gResult.parsedGoogle.organicResults.map((r) => r.domain),
+        ...gResult.aiOverview.references.map((r) => r.domain),
+        ...mResult.aiMode.references.map((r) => r.domain),
+        ...gResult.parsedGoogle.discussionAndForums.map((f) => f.domain),
       ].filter(Boolean),
     ),
   );
@@ -253,12 +339,15 @@ export async function collectFourSurfacesLive(options: {
       : "ERROR",
     httpStatus: chatGptRes.status,
     cacheHit: chatGptRes.cacheHit,
-    estimatedCredits: chatGptRes.estimatedCredits,
+    estimatedCredits:
+      chatGptRes.ok && !chatGpt.assistantMarkdown
+        ? 0
+        : chatGptRes.estimatedCredits,
     latencyMs: chatGptRes.latencyMs,
     note:
       chatGptRes.error ??
       (chatGptRes.ok && !chatGpt.assistantMarkdown
-        ? "Upstream /chatgpt returned HTTP 200 with an empty conversation[]."
+        ? "Scrapingdog /chatgpt guest browser hit chatgpt.com's 'Sign in to continue / Web search blocked' wall and returned empty conversation[]. Retry or add OPENAI_API_KEY in .env.local for guaranteed live web-search answers."
         : undefined),
   });
 
@@ -267,17 +356,17 @@ export async function collectFourSurfacesLive(options: {
     country: locale.country,
     targetDomain,
     competitorDomain,
-    google: parsedGoogle,
-    aiOverview,
-    aiMode,
+    google: gResult.parsedGoogle,
+    aiOverview: gResult.aiOverview,
+    aiMode: mResult.aiMode,
     chatGpt,
     surfacesMeta,
     ...(options.includeRaw
       ? {
           rawPayloads: {
-            google: googleRes.data,
-            aiOverview: rawAiOverview,
-            aiMode: aiModeRes.data,
+            google: gResult.googleRes.data,
+            aiOverview: gResult.rawAiOverview,
+            aiMode: mResult.aiModeRes.data,
             chatGpt: chatGptRes.data,
           },
         }
@@ -311,15 +400,20 @@ function unwrapGoogleRedirectUrl(rawUrl: string): string | null {
  */
 export async function scrapeMarkdownPageWithFallback(options: {
   url: string;
-  role: "target" | "winner";
+  role: "target" | "winner" | "rival";
   sessionId?: string;
   bypassCache?: boolean;
+  allowDirectFallback?: boolean;
 }): Promise<ScrapedPageResult | null> {
   const rawTrimmed = options.url.trim();
   if (!rawTrimmed) return null;
 
   const surface: SurfaceExecutionMeta["surface"] =
-    options.role === "target" ? "scrape_target" : "scrape_winner";
+    options.role === "target"
+      ? "scrape_target"
+      : options.role === "rival"
+        ? "scrape_rival"
+        : "scrape_winner";
 
   const cleanUrl = unwrapGoogleRedirectUrl(rawTrimmed);
   if (!cleanUrl) {
@@ -349,6 +443,7 @@ export async function scrapeMarkdownPageWithFallback(options: {
       formats: "markdown",
     },
     expectText: true,
+    timeoutMs: 11_000,
     sessionId: options.sessionId,
     bypassCache: options.bypassCache,
   });
@@ -372,7 +467,86 @@ export async function scrapeMarkdownPageWithFallback(options: {
     };
   }
 
-  // Single dynamic escalation only for thin/JS-rendered pages (<400 chars).
+  // Only escalate to dynamic headless render if static HTML returned thin SPA (<400 chars);
+  // never burn another 13-31s retrying hosts that returned 400/403/404/410 or timed out.
+  if (!staticRes.ok) {
+    if (staticMd.length >= 80) {
+      return {
+        url: cleanUrl,
+        domain: normalizeDomain(cleanUrl),
+        markdown: staticMd,
+        scrapeMode: "static",
+        meta: {
+          surface,
+          endpoint: "/scrape (dynamic=false partial)",
+          status: "OK",
+          httpStatus: staticRes.status,
+          cacheHit: staticRes.cacheHit,
+          estimatedCredits: staticRes.estimatedCredits,
+          latencyMs: staticRes.latencyMs,
+        },
+      };
+    }
+    if (options.allowDirectFallback) {
+      const direct = await fetchDirectHtmlAsMarkdown(cleanUrl);
+      if (direct.ok && direct.markdown.length >= 80) {
+        return {
+          url: direct.finalUrl,
+          domain: normalizeDomain(direct.finalUrl) || normalizeDomain(cleanUrl),
+          markdown: direct.markdown,
+          scrapeMode: "direct_fetch",
+          meta: {
+            surface,
+            endpoint: "/scrape (direct SSRF-safe fallback)",
+            status: "OK",
+            httpStatus: 200,
+            cacheHit: false,
+            estimatedCredits: 0,
+            latencyMs: staticRes.latencyMs + direct.latencyMs,
+            note: `Recovered via direct HTTP fetch after Scrapingdog HTTP ${staticRes.status}.`,
+          },
+        };
+      }
+      return {
+        url: cleanUrl,
+        domain: normalizeDomain(cleanUrl),
+        markdown: "",
+        scrapeMode: "static",
+        meta: {
+          surface,
+          endpoint: "/scrape (dynamic=false)",
+          status: "ERROR",
+          httpStatus: staticRes.status,
+          cacheHit: staticRes.cacheHit,
+          estimatedCredits: 0,
+          latencyMs: staticRes.latencyMs + direct.latencyMs,
+          note:
+            direct.error ||
+            staticRes.error ||
+            `HTTP ${staticRes.status} on ${cleanUrl}. Check domain TLD or firewall.`,
+        },
+      };
+    }
+
+    return {
+      url: cleanUrl,
+      domain: normalizeDomain(cleanUrl),
+      markdown: "",
+      scrapeMode: "static",
+      meta: {
+        surface,
+        endpoint: "/scrape (dynamic=false)",
+        status: "ERROR",
+        httpStatus: staticRes.status,
+        cacheHit: staticRes.cacheHit,
+        estimatedCredits: 0,
+        latencyMs: staticRes.latencyMs,
+        note: staticRes.error ?? "Static scrape failed; skipped redundant headless retry.",
+      },
+    };
+  }
+
+  // Single dynamic escalation strictly for valid HTTP 200 thin/JS-rendered pages (<400 chars).
   const dynamicRes = await callScrapingdog({
     endpoint: "/scrape",
     params: {
@@ -381,6 +555,7 @@ export async function scrapeMarkdownPageWithFallback(options: {
       formats: "markdown",
     },
     expectText: true,
+    timeoutMs: 13_000,
     sessionId: options.sessionId,
     bypassCache: options.bypassCache,
   });
@@ -426,4 +601,226 @@ export async function scrapeMarkdownPageWithFallback(options: {
       note: "Escalated from thin (<400 chars) static Markdown.",
     },
   };
+}
+
+function htmlToCleanMarkdown(html: string): string {
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const descMatch =
+    html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([\s\S]*?)["']/i) ||
+    html.match(/<meta[^>]+content=["']([\s\S]*?)["'][^>]+name=["']description["']/i);
+  const hasJsonLd = /<script[^>]+type=["']application\/ld\+json["']/i.test(html);
+
+  const cleaned = html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, "\n\n# $1\n\n")
+    .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, "\n\n## $1\n\n")
+    .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, "\n\n### $1\n\n")
+    .replace(/<tr[^>]*>([\s\S]*?)<\/tr>/gi, "\n| $1 |")
+    .replace(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi, " $1 |")
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, "\n- $1")
+    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, "\n\n$1\n\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  const headerParts: string[] = [];
+  if (titleMatch?.[1]) headerParts.push(`# ${titleMatch[1].replace(/\s+/g, " ").trim()}`);
+  if (descMatch?.[1]) headerParts.push(descMatch[1].replace(/\s+/g, " ").trim());
+  if (hasJsonLd) headerParts.push("schema.org application/ld+json detected");
+  return [...headerParts, cleaned].filter(Boolean).join("\n\n").slice(0, 24_000);
+}
+
+async function fetchDirectHtmlAsMarkdown(url: string): Promise<{
+  ok: boolean;
+  finalUrl: string;
+  markdown: string;
+  latencyMs: number;
+  error?: string;
+}> {
+  const started = Date.now();
+  try {
+    const safeCheck = await validateSafePublicUrl(url);
+    if (!safeCheck.ok) {
+      return {
+        ok: false,
+        finalUrl: url,
+        markdown: "",
+        latencyMs: Date.now() - started,
+        error: safeCheck.reason,
+      };
+    }
+
+    const res = await fetch(safeCheck.url.toString(), {
+      method: "GET",
+      redirect: "follow",
+      signal: AbortSignal.timeout(4_500),
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (compatible; ZeroCiteAuditBot/1.0; +https://github.com/SynthesisxLabs/CiteDiff)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+    });
+    const finalUrl = res.url || url;
+    if (!res.ok) {
+      return {
+        ok: false,
+        finalUrl,
+        markdown: "",
+        latencyMs: Date.now() - started,
+        error: `Direct HTTP ${res.status} from ${finalUrl} (verify domain TLD or bot block).`,
+      };
+    }
+    const html = await res.text();
+    const markdown = htmlToCleanMarkdown(html);
+    return {
+      ok: markdown.length >= 80,
+      finalUrl,
+      markdown,
+      latencyMs: Date.now() - started,
+      ...(markdown.length < 80
+        ? { error: `Empty or JS-only HTML returned from ${finalUrl}.` }
+        : {}),
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      finalUrl: url,
+      markdown: "",
+      latencyMs: Date.now() - started,
+      error: `Unreachable host ${url} (${err instanceof Error ? err.message : "network error"}). Check domain spelling or TLD (e.g. .com vs .in).`,
+    };
+  }
+}
+
+/**
+ * Fallback to OpenAI's official Responses API with `web_search_preview` when `OPENAI_API_KEY`
+ * is set and Scrapingdog `/chatgpt` hits chatgpt.com's logged-out guest wall.
+ */
+async function fetchOpenAiWebSearchFallback(
+  query: string,
+  countryCode: string,
+): Promise<ScrapingdogCallResult | null> {
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const startedAt = Date.now();
+  try {
+    const res = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      signal: AbortSignal.timeout(20_000),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        tools: [
+          {
+            type: "web_search_preview",
+            user_location: {
+              type: "approximate",
+              country: countryCode,
+            },
+          },
+        ],
+        input: query,
+      }),
+    });
+
+    const latencyMs = Date.now() - startedAt;
+    if (!res.ok) {
+      let detail = `OpenAI HTTP ${res.status}`;
+      try {
+        const errPayload = (await res.json()) as {
+          error?: { message?: string; code?: string };
+        };
+        const code = errPayload.error?.code ? ` (${errPayload.error.code})` : "";
+        const msg = errPayload.error?.message ? `: ${errPayload.error.message}` : "";
+        detail = `OpenAI HTTP ${res.status}${code}${msg}`;
+      } catch {
+        // Ignore unparseable error body
+      }
+      return {
+        ok: false,
+        status: res.status,
+        cacheHit: false,
+        estimatedCredits: 0,
+        latencyMs,
+        data: null,
+        error: detail,
+      };
+    }
+
+    const payload = (await res.json()) as Record<string, unknown>;
+    const textChunks: string[] = [];
+    const citationLinks: string[] = [];
+
+    if (typeof payload.output_text === "string" && payload.output_text.trim()) {
+      textChunks.push(payload.output_text.trim());
+    }
+    if (Array.isArray(payload.output)) {
+      for (const item of payload.output) {
+        if (!item || typeof item !== "object") continue;
+        const contents = (item as Record<string, unknown>).content;
+        if (!Array.isArray(contents)) continue;
+        for (const block of contents) {
+          if (!block || typeof block !== "object") continue;
+          const b = block as Record<string, unknown>;
+          if (typeof b.text === "string" && b.text.trim() && textChunks.length === 0) {
+            textChunks.push(b.text.trim());
+          }
+          if (Array.isArray(b.annotations)) {
+            for (const ann of b.annotations) {
+              if (ann && typeof ann === "object") {
+                const a = ann as Record<string, unknown>;
+                if (typeof a.url === "string" && a.url.startsWith("http")) {
+                  const title =
+                    typeof a.title === "string" && a.title.trim()
+                      ? a.title.trim()
+                      : a.url;
+                  citationLinks.push(`[${title}](${a.url})`);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    const answerBody = textChunks.join("\n\n").trim();
+    if (!answerBody) return null;
+
+    const sourcesFooter =
+      citationLinks.length > 0
+        ? `\n\nSources:\n${Array.from(new Set(citationLinks)).join("\n")}`
+        : "";
+    const fullMarkdown = `${answerBody}${sourcesFooter}`;
+
+    return {
+      ok: true,
+      status: 200,
+      cacheHit: false,
+      estimatedCredits: 0,
+      latencyMs,
+      data: {
+        conversation: [
+          { role: "user", content: query },
+          { role: "assistant", content: answerBody },
+        ],
+        markdown: `${query}\n\n${fullMarkdown}`,
+        fallbackProvider: "openai_responses_web_search",
+      },
+      error:
+        "Served via official OpenAI Responses web_search_preview fallback (Scrapingdog guest session was blocked).",
+    };
+  } catch {
+    return null;
+  }
 }

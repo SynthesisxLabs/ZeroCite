@@ -214,7 +214,20 @@ export function useAuditWorkbench({
         }
       }
 
-      const nextMode = override?.mode ?? mode;
+      const matchesCuratedPreset = STAGE_PRESETS.some(
+        (p) => p.query.trim().toLowerCase() === nextQuery.toLowerCase(),
+      );
+      const requestedMode = override?.mode ?? mode;
+      const nextMode =
+        requestedMode === "cached" &&
+        !override?.mode &&
+        !matchesCuratedPreset &&
+        Boolean(account?.configured)
+          ? "live"
+          : requestedMode;
+      if (nextMode !== mode && !override?.mode) {
+        setMode(nextMode);
+      }
       const payload = {
         query: nextQuery,
         auditScope: sentScope,
@@ -254,17 +267,9 @@ export function useAuditWorkbench({
         }
 
         setReport(data);
-        setAuditStage("syncing_telemetry");
-        await refreshTelemetry(nextMode === "live");
-        if (reqId !== requestSeqRef.current) return;
-
-        setAuditStage("completing");
-        handoffTimerRef.current = setTimeout(() => {
-          if (reqId !== requestSeqRef.current) return;
-          setAuditStage("idle");
-          setLoading(false);
-          handoffTimerRef.current = null;
-        }, 380);
+        setAuditStage("idle");
+        setLoading(false);
+        void refreshTelemetry(nextMode === "live");
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
@@ -292,6 +297,7 @@ export function useAuditWorkbench({
       country,
       mode,
       forceRefresh,
+      account?.configured,
       refreshTelemetry,
     ],
   );
@@ -368,7 +374,7 @@ export function useAuditWorkbench({
     setActiveLens("diagnosis");
     requestAnimationFrame(() => {
       const el = document.getElementById("passage-diff");
-      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      el?.scrollIntoView({ behavior: "auto", block: "start" });
     });
   }, []);
 

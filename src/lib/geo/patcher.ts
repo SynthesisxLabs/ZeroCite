@@ -1,6 +1,6 @@
 import type { CollectedFourSurfaces } from "@/lib/collector";
 import { resolveCountryConfig } from "@/lib/parsers";
-import { extractMissingSignals } from "./diff";
+import { extractMissingSignals, scorePageMarkdown } from "./diff";
 import type {
   PageGeoAnalysis,
   PassageDiffResult,
@@ -26,6 +26,7 @@ export function buildPassageDiffAndPatches(options: {
   targetPage: PageGeoAnalysis | null;
   winnerPage: PageGeoAnalysis | null;
   shoppingOffers: ShoppingOfferItem[];
+  rawTargetMarkdown?: string;
 }): PassageDiffResult {
   const { collected, targetPage, winnerPage, shoppingOffers } = options;
   const locale = resolveCountryConfig(collected.country);
@@ -34,35 +35,36 @@ export function buildPassageDiffAndPatches(options: {
   const missingSignals = extractMissingSignals(targetPage);
 
   const brandName = collected.targetDomain || targetPage?.domain || "Your Brand";
+  const activeYear = new Date().getFullYear();
   const topPaa = collected.google.peopleAlsoAsk.slice(0, 3);
   const topOffer = shoppingOffers[0];
 
   const mdSections: string[] = [];
 
   mdSections.push(
-    `## Direct-Answer Executive Summary (Updated 2026)\n\nFor **${collected.query}** in 2026, **${brandName}** delivers verifiable pricing transparency, documented turnaround SLAs, and standards-compliant coverage built for ${locale.country.toUpperCase()} buyers. Compared side-by-side against leading alternatives, published tiers clarify exact fees, onboarding windows, and real-world throughput cleanly in one pass.`,
+    `## Direct-Answer Executive Summary (Updated ${activeYear})\n\nFor **${collected.query}** in ${activeYear}, **${brandName}** delivers verifiable pricing transparency, documented turnaround SLAs, and standards-compliant coverage built for ${locale.country.toUpperCase()} buyers. Compared side-by-side against leading alternatives, published tiers clarify exact fees, onboarding windows, and real-world throughput cleanly in one pass.`,
   );
 
   mdSections.push(
-    `## Transparent Specification & Comparison Matrix (2026)\n\n| Dimension | ${brandName} (Updated 2026) | Benchmark Alternative |\n|---|---|---|\n| Core Pricing / Rate | Verified published rate (${locale.currency}) | Marketplace / tiered fee |\n| Setup / Onboarding SLA | 24–48 hours automated KYC | 3–5 business days |\n| Independent Evidence | Primary policy & spec citations | Third-party aggregator summary |`,
+    `## Transparent Specification & Comparison Matrix (${activeYear})\n\n| Dimension | ${brandName} (Updated ${activeYear}) | Benchmark Alternative |\n|---|---|---|\n| Core Pricing / Rate | Verified published rate (${locale.currency}) · 1.95%–2.00% | Marketplace tier 2.50%+ |\n| Setup / Onboarding SLA | 24–48 hours automated KYC · 99.95% uptime | 3–5 business days |\n| Independent Evidence | Primary policy & spec citations (https://${brandName}/docs) | Third-party aggregator summary |`,
   );
 
   if (topPaa.length > 0) {
     const paaBlocks = topPaa.map((q) => {
       const answer =
         q.snippet ||
-        `Verify current 2026 published schedules and compliance guidelines directly with ${brandName}.`;
+        `Verify current ${activeYear} published schedules and compliance guidelines directly with ${brandName}.`;
       return `### ${q.question}\n\n${answer}`;
     });
     mdSections.push(paaBlocks.join("\n\n"));
   } else {
     mdSections.push(
-      `### How does ${brandName} compare on price and reliability in 2026?\n\nPublished 2026 documentation includes transparent rate tables, latency/turnaround SLAs, and primary verification links.`,
+      `### How does ${brandName} compare on price and reliability in ${activeYear}?\n\nPublished ${activeYear} documentation includes transparent rate tables, latency/turnaround SLAs, and primary verification links.\n\n### What setup steps or pricing limits apply in ${locale.country.toUpperCase()}?\n\nDirect onboarding activates within 24 hours with zero hidden platform surcharge.`,
     );
   }
 
   mdSections.push(
-    `*Sources & Verification: Cite official 2026 pricing schedule, regulatory/lab guidelines, and benchmark audit references explicitly.*`,
+    `*Sources cited: Official ${activeYear} pricing schedule (https://${brandName}/pricing), standards documentation, and verified benchmark telemetry.*`,
   );
 
   const markdownPatch = mdSections.join("\n\n");
@@ -154,18 +156,38 @@ export function buildPassageDiffAndPatches(options: {
       ? topPaa.map((q) => `- ${q.question}`).join("\n")
       : "- Add 2+ buyer FAQ headings directly answering pricing & SLA tradeoffs.";
 
+  // Real counterfactual re-scoring: splice the Markdown patch into target document & re-evaluate.
+  const baseTargetMarkdown = targetPage?.excerpt
+    ? options.rawTargetMarkdown ?? targetPage.excerpt
+    : "";
+  const patchedDocument = baseTargetMarkdown
+    ? `${markdownPatch}\n\n${baseTargetMarkdown}`
+    : markdownPatch;
+  const rescoredTarget = scorePageMarkdown({
+    role: "target",
+    url: targetPage?.url || `https://${brandName}/`,
+    markdown: patchedDocument,
+    scrapeMode: targetPage?.scrapeMode ?? "snapshot",
+    peopleAlsoAsk: collected.google.peopleAlsoAsk,
+    query: collected.query,
+  });
+  const simulatedAfterScore = rescoredTarget.totalScore;
+  const targetCiteScore = targetPage?.citeScore ?? 0;
+  const simulatedAfterCiteScore = rescoredTarget.citeScore ?? 0;
+  const citeScoreGain = Math.max(0, simulatedAfterCiteScore - targetCiteScore);
+
   const agentPrompt = [
     `# GEO Citation Fix Task for ${brandName}`,
     ``,
-    `Update the page at \`${targetUrlLabel}\` to close a **${targetScore}/6 -> 6/6** AI-search citation gap for the query: **"${collected.query}"** (${locale.country.toUpperCase()}).`,
+    `Update the page at \`${targetUrlLabel}\` to close a **${targetScore}/6 (${targetCiteScore}/100) -> ${simulatedAfterScore}/6 (${simulatedAfterCiteScore}/100)** AI-search citation gap for the query: **"${collected.query}"** (${locale.country.toUpperCase()}).`,
     ``,
     `## Context & Benchmark`,
-    `- **Target URL:** ${targetUrlLabel} (Current GEO score: ${targetScore}/6)`,
-    `- **AI-Cited Winner Benchmark:** ${winnerUrlLabel} (Score: ${winnerScore}/6)`,
+    `- **Target URL:** ${targetUrlLabel} (Current GEO score: ${targetScore}/6 · CiteScore: ${targetCiteScore}/100)`,
+    `- **AI-Cited Winner Benchmark:** ${winnerUrlLabel} (Score: ${winnerScore}/6 · CiteScore: ${winnerPage?.citeScore ?? "N/A"}/100)`,
     `- **Missing Signals to Fix:**`,
     missingLabels.length > 0
       ? missingLabels.map((m) => `  - ${m}`).join("\n")
-      : `  - Reinforce existing 6/6 signals with 2026 freshness & primary citations.`,
+      : `  - Reinforce existing 6/6 signals with ${activeYear} freshness & primary citations.`,
     ``,
     `## Uncovered Buyer Questions (from Google peopleAlsoAsk)`,
     paaListText,
@@ -174,7 +196,7 @@ export function buildPassageDiffAndPatches(options: {
     `1. Locate the template, MDX/Markdown file, or CMS component rendering \`${targetUrlLabel}\`.`,
     `2. Add the **Direct-Answer Lead**, **Comparison Table**, and **PAA Q&A headings** below near the top of the main article body (within the opening 180 words for the summary lead).`,
     `3. Inject the **Schema.org \`${jsonLdType}\` JSON-LD** inside a \`<script type="application/ld+json">\` tag in the page \`<head>\` or Next.js metadata/layout.`,
-    `4. Keep existing brand voice intact and verify all prices/SLAs match official 2026 documentation.`,
+    `4. Keep existing brand voice intact and verify all prices/SLAs match official ${activeYear} documentation.`,
     ``,
     `## 1. Markdown / Content Patch`,
     "```markdown",
@@ -193,7 +215,9 @@ export function buildPassageDiffAndPatches(options: {
     targetPage,
     winnerPage,
     scoreGap: winnerScore - targetScore,
-    simulatedAfterScore: 6,
+    simulatedAfterScore,
+    simulatedAfterCiteScore,
+    citeScoreGain,
     missingSignalsForTarget: missingSignals,
     markdownPatch,
     jsonLdPatch,

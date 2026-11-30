@@ -50,6 +50,7 @@ export interface CallScrapingdogOptions {
   bypassCache?: boolean;
   cacheMaxAgeMs?: number;
   expectText?: boolean;
+  timeoutMs?: number;
 }
 
 export interface ScrapingdogCallResult<T = unknown> {

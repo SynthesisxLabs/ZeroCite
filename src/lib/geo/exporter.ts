@@ -29,6 +29,12 @@ export function buildExportedMarkdownReport(
     lines.push(`- **Competitor Domain:** \`${report.competitorDomain}\``);
   }
   lines.push(`- **Cross-Engine Citation Overlap:** **${report.overlapPercent}%**`);
+  if (report.quantitativeMetrics) {
+    const q = report.quantitativeMetrics;
+    lines.push(
+      `- **Quantitative Visibility:** Target CiteScore **${q.targetCiteScore ?? "N/A"}/100** (${q.targetPawcPercent}% PAWC, ${q.targetMrr} MRR) vs Winner CiteScore **${q.winnerCiteScore ?? "N/A"}/100** (${q.winnerPawcPercent}% PAWC, ${q.winnerMrr} MRR)`,
+    );
+  }
   lines.push(
     `- **Estimated Live Credits Consumed:** **${report.totalEstimatedCredits} cr** *(Cache Saved: ${report.totalCacheSavedCredits} cr)*`,
   );

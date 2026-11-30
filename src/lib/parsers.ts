@@ -54,10 +54,61 @@ const SECOND_LEVEL_SUFFIXES = new Set([
   "co.in",
   "org.in",
   "net.in",
+  "gov.in",
   "co.uk",
   "org.uk",
   "ac.uk",
   "com.au",
+  "edu.au",
+  "co.jp",
+  "com.br",
+  "com.sg",
+  "co.za",
+  "co.nz",
+]);
+
+const GENERIC_BRAND_STEMS = new Set([
+  "best",
+  "shop",
+  "news",
+  "tech",
+  "guide",
+  "health",
+  "money",
+  "smart",
+  "cloud",
+  "compare",
+  "review",
+  "reviews",
+  "deals",
+  "store",
+  "blog",
+  "home",
+  "info",
+  "fast",
+  "free",
+  "docs",
+  "mail",
+  "help",
+  "wiki",
+  "data",
+]);
+
+const SHORT_UPPERCASE_BLOCKLIST = new Set([
+  "THE",
+  "AND",
+  "FOR",
+  "ALL",
+  "YOU",
+  "CAN",
+  "TOP",
+  "NEW",
+  "USE",
+  "API",
+  "SEO",
+  "GEO",
+  "FAQ",
+  "LLM",
 ]);
 
 /**
@@ -382,8 +433,38 @@ export function parseAiMode(payload: unknown): ParsedAiSurface {
   };
 }
 
+const OPENAI_ASSET_HOSTS = new Set([
+  "images.openai.com",
+  "oaiusercontent.com",
+  "cdn.oaistatic.com",
+]);
+
+function isOpenAiAssetUrl(rawUrl: string): boolean {
+  const host = normalizeDomain(rawUrl);
+  return OPENAI_ASSET_HOSTS.has(host) || rawUrl.includes("purpose=inline");
+}
+
+function stripMarkdownImagesAndPromptEcho(
+  rawMarkdown: string,
+  userPrompt: string,
+): string {
+  let cleaned = rawMarkdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  if (userPrompt) {
+    const trimmedPrompt = userPrompt.trim();
+    if (cleaned.toLowerCase().startsWith(trimmedPrompt.toLowerCase())) {
+      cleaned = cleaned.slice(trimmedPrompt.length).trim();
+    }
+  }
+  return cleaned;
+}
+
 /**
- * Parses `/chatgpt` `conversation[]` array without expecting top-level `citations`/`links`.
+ * Parses `/chatgpt` `conversation[]` (`content` / `response` / `message`) and
+ * top-level `markdown` (preserving `?utm_source=chatgpt.com` citation URLs while filtering OpenAI image CDNs).
  */
 export function parseChatGpt(
   payload: unknown,
@@ -391,15 +472,34 @@ export function parseChatGpt(
 ): ParsedChatGpt {
   const root = asRecord(payload) ?? {};
   const chunks: string[] = [];
+  const userPrompts: string[] = [];
 
   for (const turnRaw of asArray(root.conversation)) {
     const turn = asRecord(turnRaw);
     if (!turn) continue;
     const role = asString(turn.role).toLowerCase();
+
+    if (role === "user") {
+      if (typeof turn.content === "string" && turn.content.trim()) {
+        userPrompts.push(turn.content.trim());
+      } else if (typeof turn.message === "string" && turn.message.trim()) {
+        userPrompts.push(turn.message.trim());
+      }
+      continue;
+    }
+
     if (role && role !== "assistant") continue;
 
     if (typeof turn.message === "string" && turn.message.trim()) {
       chunks.push(turn.message.trim());
+    }
+    if (typeof turn.content === "string" && turn.content.trim()) {
+      chunks.push(turn.content.trim());
+    } else {
+      const contentBlocksText = flattenTextBlocks(turn.content);
+      if (contentBlocksText) {
+        chunks.push(contentBlocksText);
+      }
     }
     const responseBlocksText = flattenTextBlocks(turn.response);
     if (responseBlocksText) {
@@ -407,27 +507,43 @@ export function parseChatGpt(
     }
   }
 
-  const assistantMarkdown = chunks.join("\n\n").trim();
-  const urlMatches = assistantMarkdown.match(/https?:\/\/[^\s)>\]"']+/gi) ?? [];
+  const structuredText = chunks.join("\n\n").trim();
+  const topLevelMarkdown = stripMarkdownImagesAndPromptEcho(
+    asString(root.markdown),
+    userPrompts[0] ?? "",
+  );
+
+  const assistantMarkdown = structuredText || topLevelMarkdown;
+  const urlScanCorpus = [assistantMarkdown, topLevelMarkdown]
+    .filter(Boolean)
+    .join("\n\n");
+
+  const urlMatches =
+    urlScanCorpus.match(/https?:\/\/[^\s)>\]"']+/gi) ?? [];
   const extractedUrls = Array.from(
-    new Set(urlMatches.map((u) => u.replace(/[.,;]+$/, ""))),
+    new Set(
+      urlMatches
+        .map((u) => u.replace(/[.,;]+$/, ""))
+        .filter((u) => !isOpenAiAssetUrl(u)),
+    ),
   );
 
   const extractedDomainSet = new Set<string>(
     extractedUrls.map((u) => normalizeDomain(u)).filter(Boolean),
   );
 
-  // Also detect bare domain references like `razorpay.com` or `reddit.com` inside text.
+  // Also detect bare domain references like `razorpay.com` or `rbi.org.in` inside text.
   const bareDomains =
-    assistantMarkdown.match(
-      /\b([a-z0-9-]{2,}\.(?:com|in|io|ai|org|co|net|co\.in|co\.uk))\b/gi,
+    urlScanCorpus.match(
+      /\b([a-z0-9-]{2,}\.(?:co\.in|org\.in|net\.in|gov\.in|co\.uk|org\.uk|ac\.uk|co\.jp|com\.au|com\.sg|com|in|io|ai|org|co|net|dev|edu|gov|app))\b/gi,
     ) ?? [];
   for (const d of bareDomains) {
     const normalized = normalizeDomain(d);
-    if (normalized) extractedDomainSet.add(normalized);
+    if (normalized && !OPENAI_ASSET_HOSTS.has(normalized)) {
+      extractedDomainSet.add(normalized);
+    }
   }
 
-  const lowerAnswer = assistantMarkdown.toLowerCase();
   const mentions: ChatGptMention[] = [];
   const seenMentionDomains = new Set<string>();
 
@@ -435,11 +551,34 @@ export function parseChatGpt(
     const dom = normalizeDomain(url);
     if (dom && !seenMentionDomains.has(dom)) {
       seenMentionDomains.add(dom);
+      const snippet = extractContextWindow(assistantMarkdown, dom);
       mentions.push({
         domain: dom,
         matchedBy: "url",
         matchedTerm: url,
-        snippet: extractContextWindow(assistantMarkdown, dom),
+        snippet,
+        sentiment: classifyMentionSentiment(snippet),
+      });
+    }
+  }
+
+  // Register standalone bare domains mentioned directly in assistant prose.
+  for (const dom of extractedDomainSet) {
+    if (!dom || seenMentionDomains.has(dom)) continue;
+    const hostBoundary = new RegExp(
+      `(?:^|[^a-z0-9.-])${escapeRegExp(dom)}(?:$|[^a-z0-9-])`,
+      "i",
+    );
+    const match = assistantMarkdown.match(hostBoundary);
+    if (match) {
+      seenMentionDomains.add(dom);
+      const snippet = extractContextWindow(assistantMarkdown, dom);
+      mentions.push({
+        domain: dom,
+        matchedBy: "url",
+        matchedTerm: dom,
+        snippet,
+        sentiment: classifyMentionSentiment(snippet),
       });
     }
   }
@@ -448,31 +587,38 @@ export function parseChatGpt(
     const domain = normalizeDomain(rawDomain);
     if (!domain || seenMentionDomains.has(domain)) continue;
 
-    if (lowerAnswer.includes(domain)) {
+    // Boundary-anchored domain match prevents substring collisions (e.g. ai.com inside openai.com).
+    const hostBoundary = new RegExp(
+      `(?:^|[^a-z0-9.-])${escapeRegExp(domain)}(?:$|[^a-z0-9-])`,
+      "i",
+    );
+    if (hostBoundary.test(assistantMarkdown)) {
       seenMentionDomains.add(domain);
+      extractedDomainSet.add(domain);
+      const snippet = extractContextWindow(assistantMarkdown, domain);
       mentions.push({
         domain,
         matchedBy: "url",
         matchedTerm: domain,
-        snippet: extractContextWindow(assistantMarkdown, domain),
+        snippet,
+        sentiment: classifyMentionSentiment(snippet),
       });
       continue;
     }
 
-    const stem = brandStemFromDomain(domain);
-    if (stem.length >= 4) {
-      const regex = new RegExp(`\\b${escapeRegExp(stem)}\\b`, "i");
-      const match = assistantMarkdown.match(regex);
-      if (match) {
-        seenMentionDomains.add(domain);
-        extractedDomainSet.add(domain);
-        mentions.push({
-          domain,
-          matchedBy: "brand",
-          matchedTerm: match[0],
-          snippet: extractContextWindow(assistantMarkdown, match[0]),
-        });
-      }
+    const firstLabel = domain.split(".")[0] ?? "";
+    const matchedTerm = matchBrandAliasesInText(assistantMarkdown, firstLabel);
+    if (matchedTerm) {
+      seenMentionDomains.add(domain);
+      extractedDomainSet.add(domain);
+      const snippet = extractContextWindow(assistantMarkdown, matchedTerm);
+      mentions.push({
+        domain,
+        matchedBy: "brand",
+        matchedTerm,
+        snippet,
+        sentiment: classifyMentionSentiment(snippet),
+      });
     }
   }
 
@@ -486,6 +632,62 @@ export function parseChatGpt(
 
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchBrandAliasesInText(text: string, firstLabel: string): string | null {
+  const clean = firstLabel.toLowerCase();
+  if (!clean || GENERIC_BRAND_STEMS.has(clean)) return null;
+
+  // Exact uppercase match for 2-3 character acronym brands (e.g., IBM, TCS, AWS)
+  if (clean.length >= 2 && clean.length <= 3) {
+    const upper = clean.toUpperCase();
+    if (SHORT_UPPERCASE_BLOCKLIST.has(upper)) return null;
+    const acronymRegex = new RegExp(`\\b${escapeRegExp(upper)}\\b`);
+    const acronymMatch = text.match(acronymRegex);
+    return acronymMatch ? acronymMatch[0] : null;
+  }
+
+  const candidates = new Set<string>([clean]);
+  if (clean.includes("-")) {
+    candidates.add(clean.replace(/-/g, " "));
+  }
+  for (const suffix of ["india", "app", "hq", "labs"]) {
+    if (clean.endsWith(suffix) && clean.length - suffix.length >= 4) {
+      const stripped = clean.slice(0, clean.length - suffix.length);
+      if (!GENERIC_BRAND_STEMS.has(stripped)) candidates.add(stripped);
+    }
+  }
+  for (const compoundSuffix of ["data", "bank", "pay", "cloud", "desk", "flow", "base"]) {
+    if (clean.endsWith(compoundSuffix) && clean.length - compoundSuffix.length >= 3) {
+      const prefix = clean.slice(0, clean.length - compoundSuffix.length);
+      candidates.add(`${prefix} ${compoundSuffix}`);
+    }
+  }
+
+  for (const alias of candidates) {
+    if (alias.length < 4 || GENERIC_BRAND_STEMS.has(alias)) continue;
+    const regex = new RegExp(`\\b${escapeRegExp(alias)}\\b`, "i");
+    const match = text.match(regex);
+    if (match) return match[0];
+  }
+
+  return null;
+}
+
+function classifyMentionSentiment(
+  snippet: string,
+): "positive" | "neutral" | "negative" {
+  const neg =
+    /\b(?:avoid|skip|not recommended|overpriced|poor|worst|lacks|slow|expensive|unreliable|downtime)\b/i.test(
+      snippet,
+    );
+  const pos =
+    /\b(?:best|top|leading|recommended|trusted|great|excellent|ideal|popular|standout|transparent|verified|love|solid)\b/i.test(
+      snippet,
+    );
+  if (neg && !pos) return "negative";
+  if (pos && !neg) return "positive";
+  return "neutral";
 }
 
 function extractContextWindow(text: string, term: string): string {

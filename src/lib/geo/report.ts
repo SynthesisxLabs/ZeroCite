@@ -3,6 +3,7 @@ import { normalizeDomain } from "@/lib/parsers";
 import {
   type CollectedFourSurfaces,
   collectFourSurfacesLive,
+  type ScrapedPageResult,
   scrapeMarkdownPageWithFallback,
 } from "@/lib/collector";
 import {
@@ -14,7 +15,9 @@ import { buildExportedMarkdownReport } from "./exporter";
 import {
   buildDivergenceMatrix,
   buildRivalScorecard,
+  enrichMatrixQuantitativeMetrics,
   mergeShoppingOffers,
+  selectRivalScrapeUrl,
   selectTwoScrapeUrls,
 } from "./matrix";
 import { buildPassageDiffAndPatches } from "./patcher";
@@ -57,8 +60,12 @@ export async function executeAuditPipeline(
   let collected: CollectedFourSurfaces;
   let targetMarkdownData: { url: string; content: string; mode: PageGeoAnalysis["scrapeMode"] } | null =
     null;
+  let rivalMarkdownData: { url: string; content: string; mode: PageGeoAnalysis["scrapeMode"] } | null =
+    null;
   let winnerMarkdownData: { url: string; content: string; mode: PageGeoAnalysis["scrapeMode"] } | null =
     null;
+  let targetScrapeError: string | null = null;
+  let rivalScrapeError: string | null = null;
   const extraMetas: SurfaceExecutionMeta[] = [];
 
   const rawTarget =
@@ -134,6 +141,23 @@ export async function executeAuditPipeline(
       });
     }
   } else {
+    const speculativeScrapes = new Map<string, Promise<ScrapedPageResult | null>>();
+    const getOrStartScrape = (url: string, role: "target" | "winner" | "rival") => {
+      if (!url) return Promise.resolve(null);
+      const cacheKey = url;
+      const existing = speculativeScrapes.get(cacheKey);
+      if (existing) return existing;
+      const promise = scrapeMarkdownPageWithFallback({
+        url,
+        role,
+        sessionId,
+        bypassCache: input.forceRefresh,
+        allowDirectFallback: true,
+      });
+      speculativeScrapes.set(cacheKey, promise);
+      return promise;
+    };
+
     collected = await collectFourSurfacesLive({
       query: input.query,
       country: input.country,
@@ -142,6 +166,20 @@ export async function executeAuditPipeline(
       sessionId,
       bypassCache: input.forceRefresh,
       includeRaw: true,
+      onSearchSurfacesReady: (partial) => {
+        const provisional = buildDivergenceMatrix(partial);
+        const { targetUrl, winnerUrl } = selectTwoScrapeUrls(
+          partial,
+          provisional.topParadoxDomain,
+          provisional.topAiWinnerDomain,
+        );
+        const rivalUrl = selectRivalScrapeUrl(partial);
+        if (targetUrl) void getOrStartScrape(targetUrl, "target");
+        if (winnerUrl) void getOrStartScrape(winnerUrl, "winner");
+        if (rivalUrl && rivalUrl !== targetUrl && rivalUrl !== winnerUrl) {
+          void getOrStartScrape(rivalUrl, "rival");
+        }
+      },
     });
 
     const coreSurfaces = collected.surfacesMeta.filter(
@@ -165,34 +203,35 @@ export async function executeAuditPipeline(
           "All live Scrapingdog surfaces failed. Verify SCRAPINGDOG_API_KEY in .env.local or switch to Cached Demo.",
       };
     }
-  }
 
-  const { matrix, overlapPercent, topParadoxDomain, topAiWinnerDomain } =
-    buildDivergenceMatrix(collected);
+    const {
+      matrix: rawMatrix,
+      overlapPercent,
+      topParadoxDomain: rawParadox,
+      topAiWinnerDomain: rawWinner,
+    } = buildDivergenceMatrix(collected);
+    const matrix = enrichMatrixQuantitativeMetrics(collected, rawMatrix);
+    const topParadoxDomain = rawParadox
+      ? (matrix.find((r) => r.domain === rawParadox.domain) ?? rawParadox)
+      : null;
+    const topAiWinnerDomain = rawWinner
+      ? (matrix.find((r) => r.domain === rawWinner.domain) ?? rawWinner)
+      : null;
 
-  if (input.mode === "live") {
     const { targetUrl, winnerUrl } = selectTwoScrapeUrls(
       collected,
       topParadoxDomain,
       topAiWinnerDomain,
     );
+    const rivalUrl = selectRivalScrapeUrl(collected);
 
-    const [targetScraped, winnerScraped] = await Promise.all([
-      targetUrl
-        ? scrapeMarkdownPageWithFallback({
-            url: targetUrl,
-            role: "target",
-            sessionId,
-            bypassCache: input.forceRefresh,
-          })
-        : Promise.resolve(null),
-      winnerUrl
-        ? scrapeMarkdownPageWithFallback({
-            url: winnerUrl,
-            role: "winner",
-            sessionId,
-            bypassCache: input.forceRefresh,
-          })
+    const [targetScraped, winnerScraped, rivalScraped] = await Promise.all([
+      targetUrl ? getOrStartScrape(targetUrl, "target") : Promise.resolve(null),
+      winnerUrl ? getOrStartScrape(winnerUrl, "winner") : Promise.resolve(null),
+      rivalUrl && rivalUrl !== targetUrl
+        ? rivalUrl === winnerUrl
+          ? Promise.resolve(null)
+          : getOrStartScrape(rivalUrl, "rival")
         : Promise.resolve(null),
     ]);
 
@@ -204,6 +243,10 @@ export async function executeAuditPipeline(
           content: targetScraped.markdown,
           mode: targetScraped.scrapeMode,
         };
+      } else if (targetScraped.meta.status === "ERROR") {
+        targetScrapeError =
+          targetScraped.meta.note ??
+          `Scrape failed (HTTP ${targetScraped.meta.httpStatus}) for ${targetUrl}`;
       }
     }
 
@@ -217,7 +260,104 @@ export async function executeAuditPipeline(
         };
       }
     }
+
+    const effectiveRivalScraped =
+      rivalUrl && rivalUrl === winnerUrl ? winnerScraped : rivalScraped;
+    if (rivalScraped) {
+      extraMetas.push(rivalScraped.meta);
+    }
+    if (effectiveRivalScraped) {
+      if (effectiveRivalScraped.markdown) {
+        rivalMarkdownData = {
+          url: effectiveRivalScraped.url,
+          content: effectiveRivalScraped.markdown,
+          mode: effectiveRivalScraped.scrapeMode,
+        };
+      } else if (effectiveRivalScraped.meta.status === "ERROR") {
+        rivalScrapeError =
+          effectiveRivalScraped.meta.note ??
+          `Scrape failed (HTTP ${effectiveRivalScraped.meta.httpStatus}) for ${rivalUrl}`;
+      }
+    }
+
+    return buildFinalAuditResponse({
+      sessionId,
+      input,
+      collected,
+      matrix,
+      overlapPercent,
+      topParadoxDomain,
+      topAiWinnerDomain,
+      targetMarkdownData,
+      rivalMarkdownData,
+      winnerMarkdownData,
+      targetScrapeError,
+      rivalScrapeError,
+      extraMetas,
+    });
   }
+
+  const {
+    matrix: rawMatrix,
+    overlapPercent,
+    topParadoxDomain: rawParadox,
+    topAiWinnerDomain: rawWinner,
+  } = buildDivergenceMatrix(collected);
+  const matrix = enrichMatrixQuantitativeMetrics(collected, rawMatrix);
+  const topParadoxDomain = rawParadox
+    ? (matrix.find((r) => r.domain === rawParadox.domain) ?? rawParadox)
+    : null;
+  const topAiWinnerDomain = rawWinner
+    ? (matrix.find((r) => r.domain === rawWinner.domain) ?? rawWinner)
+    : null;
+
+  return buildFinalAuditResponse({
+    sessionId,
+    input,
+    collected,
+    matrix,
+    overlapPercent,
+    topParadoxDomain,
+    topAiWinnerDomain,
+    targetMarkdownData,
+    rivalMarkdownData: null,
+    winnerMarkdownData,
+    targetScrapeError: null,
+    rivalScrapeError: null,
+    extraMetas,
+  });
+}
+
+function buildFinalAuditResponse(params: {
+  sessionId: string;
+  input: RunAuditPipelineInput;
+  collected: CollectedFourSurfaces;
+  matrix: ReturnType<typeof buildDivergenceMatrix>["matrix"];
+  overlapPercent: number;
+  topParadoxDomain: ReturnType<typeof buildDivergenceMatrix>["topParadoxDomain"];
+  topAiWinnerDomain: ReturnType<typeof buildDivergenceMatrix>["topAiWinnerDomain"];
+  targetMarkdownData: { url: string; content: string; mode: PageGeoAnalysis["scrapeMode"] } | null;
+  rivalMarkdownData?: { url: string; content: string; mode: PageGeoAnalysis["scrapeMode"] } | null;
+  winnerMarkdownData: { url: string; content: string; mode: PageGeoAnalysis["scrapeMode"] } | null;
+  targetScrapeError?: string | null;
+  rivalScrapeError?: string | null;
+  extraMetas: SurfaceExecutionMeta[];
+}): RunAuditPipelineResult {
+  const {
+    sessionId,
+    input,
+    collected,
+    matrix,
+    overlapPercent,
+    topParadoxDomain,
+    topAiWinnerDomain,
+    targetMarkdownData,
+    rivalMarkdownData,
+    winnerMarkdownData,
+    targetScrapeError,
+    rivalScrapeError,
+    extraMetas,
+  } = params;
 
   const surfacesMeta = [...collected.surfacesMeta, ...extraMetas];
 
@@ -228,6 +368,18 @@ export async function executeAuditPipeline(
         markdown: targetMarkdownData.content,
         scrapeMode: targetMarkdownData.mode,
         peopleAlsoAsk: collected.google.peopleAlsoAsk,
+        query: collected.query,
+      })
+    : null;
+
+  const rivalPage = rivalMarkdownData
+    ? scorePageMarkdown({
+        role: "rival",
+        url: rivalMarkdownData.url,
+        markdown: rivalMarkdownData.content,
+        scrapeMode: rivalMarkdownData.mode,
+        peopleAlsoAsk: collected.google.peopleAlsoAsk,
+        query: collected.query,
       })
     : null;
 
@@ -238,6 +390,7 @@ export async function executeAuditPipeline(
         markdown: winnerMarkdownData.content,
         scrapeMode: winnerMarkdownData.mode,
         peopleAlsoAsk: collected.google.peopleAlsoAsk,
+        query: collected.query,
       })
     : null;
 
@@ -254,12 +407,53 @@ export async function executeAuditPipeline(
       : collected.targetDomain
         ? "single"
         : "query";
-  const passageDiff = buildPassageDiffAndPatches({
+  const baseDiff = buildPassageDiffAndPatches({
     collected,
     targetPage,
     winnerPage,
     shoppingOffers,
+    rawTargetMarkdown: targetMarkdownData?.content,
   });
+  const passageDiff = {
+    ...baseDiff,
+    rivalPage,
+  };
+
+  const targetMatrixRow =
+    (collected.targetDomain
+      ? matrix.find((r) => r.domain === collected.targetDomain)
+      : undefined) ??
+    topParadoxDomain ??
+    matrix[0];
+  const rivalMatrixRow = rivalScorecard
+    ? matrix.find((r) => r.domain === rivalScorecard.competitorDomain)
+    : topAiWinnerDomain;
+  const winnerMatrixRow = topAiWinnerDomain ?? matrix[0];
+
+  const chatMentions = collected.chatGpt.mentions;
+  const positiveMentions = chatMentions.filter(
+    (m) => m.sentiment !== "negative",
+  ).length;
+  const positiveMentionRatio =
+    chatMentions.length > 0
+      ? Math.round((positiveMentions / chatMentions.length) * 100) / 100
+      : 1;
+
+  const quantitativeMetrics = {
+    targetCiteScore: targetPage?.citeScore ?? null,
+    rivalCiteScore: rivalPage?.citeScore ?? null,
+    winnerCiteScore: winnerPage?.citeScore ?? null,
+    simulatedCiteScore: passageDiff.simulatedAfterCiteScore ?? null,
+    targetScrapeError: targetScrapeError ?? null,
+    rivalScrapeError: rivalScrapeError ?? null,
+    targetPawcPercent: targetMatrixRow?.pawcShare ?? 0,
+    rivalPawcPercent: rivalMatrixRow?.pawcShare ?? 0,
+    winnerPawcPercent: winnerMatrixRow?.pawcShare ?? 0,
+    targetMrr: targetMatrixRow?.mrr ?? 0,
+    rivalMrr: rivalMatrixRow?.mrr ?? 0,
+    winnerMrr: winnerMatrixRow?.mrr ?? 0,
+    positiveMentionRatio,
+  };
 
   const totalEstimatedCredits = surfacesMeta.reduce(
     (sum, m) => sum + (!m.cacheHit && m.status === "OK" ? m.estimatedCredits : 0),
@@ -310,11 +504,15 @@ export async function executeAuditPipeline(
       targetMarkdown: targetMarkdownData
         ? { url: targetMarkdownData.url, content: targetMarkdownData.content }
         : null,
+      rivalMarkdown: rivalMarkdownData
+        ? { url: rivalMarkdownData.url, content: rivalMarkdownData.content }
+        : null,
       winnerMarkdown: winnerMarkdownData
         ? { url: winnerMarkdownData.url, content: winnerMarkdownData.content }
         : null,
     },
     passageDiff,
+    quantitativeMetrics,
     surfacesMeta,
     totalEstimatedCredits,
     totalCacheSavedCredits,

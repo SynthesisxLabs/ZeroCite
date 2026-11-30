@@ -70,11 +70,21 @@ interface SubscriptionInfo {
   cachedUsed?: number;
 }
 
+interface SessionTelemetrySummary {
+  id: number;
+  endpoint: string;
+  cache_hit: number;
+  estimated_credits: number;
+  latency_ms: number;
+  status_code: number;
+}
+
 interface TesseraCloudViewProps {
   section: CloudSectionTab;
   onChangeSection: (section: CloudSectionTab) => void;
   userEmail?: string | null;
   loginHref: string;
+  sessionLogs?: SessionTelemetrySummary[];
   currentAuditParams: {
     query: string;
     targetDomain: string;
@@ -95,6 +105,7 @@ export function TesseraCloudView({
   onChangeSection,
   userEmail,
   loginHref,
+  sessionLogs = [],
   currentAuditParams,
   onReloadAuditRun,
   onDataChanged,
@@ -418,20 +429,63 @@ export function TesseraCloudView({
       )}
 
       {!userEmail ? (
-        <div className="rounded-xl border border-white/[0.08] bg-[#19191c] p-6 text-center">
-          <h2 className="text-sm font-semibold text-[#f4f4f5]">
-            Sign in to persist Workspaces, API Keys, Monitors &amp; Saved Runs
-          </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-xs text-[#a1a1aa]">
-            Authenticated sessions automatically save every audit to Supabase Postgres, issue{" "}
-            <code className="font-mono text-[#d4d4d8]">zc_live_*</code> SDK keys, and schedule recurring monitors.
-          </p>
-          <Link
-            href={loginHref}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#f4f4f5] px-4 py-2 text-xs font-semibold text-[#0d0d0f] hover:bg-white"
-          >
-            <span>Sign In to Cloud Workspace →</span>
-          </Link>
+        <div className="space-y-4">
+          <div className="rounded-xl border border-white/[0.08] bg-[#19191c] p-6 text-center">
+            <h2 className="text-sm font-semibold text-[#f4f4f5]">
+              Sign in to persist Workspaces, API Keys, Monitors &amp; URL Studio
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-md text-xs text-[#a1a1aa]">
+              Authenticated sessions automatically save every audit to Supabase Postgres, issue{" "}
+              <code className="font-mono text-[#d4d4d8]">zc_live_*</code> SDK keys, unlock the URL Studio scraper, and schedule recurring monitors.
+            </p>
+            <Link
+              href={loginHref}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#f4f4f5] px-4 py-2 text-xs font-semibold text-[#0d0d0f] hover:bg-white"
+            >
+              <span>Sign In to Cloud Workspace →</span>
+            </Link>
+          </div>
+
+          {section === "workspaces" && sessionLogs.length > 0 && (
+            <div className="rounded-xl border border-white/[0.08] bg-[#19191c] p-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-xs font-semibold text-[#f4f4f5]">
+                  Recent Audit Endpoint Telemetry ({sessionLogs.length})
+                </h3>
+                <span className="font-mono text-[10px] text-[#71717a]">
+                  Session trace · Sign in to save Postgres runs
+                </span>
+              </div>
+              <div className="divide-y divide-white/[0.06] text-xs">
+                {sessionLogs.slice(0, 8).map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="min-w-0 font-mono text-[#e4e4e7]">
+                      {log.endpoint}{" "}
+                      <span className="text-[#71717a]">({log.latency_ms}ms)</span>
+                    </div>
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                        log.status_code >= 400
+                          ? "bg-rose-500/15 text-rose-300"
+                          : log.cache_hit === 1
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : "bg-blue-500/15 text-blue-300"
+                      }`}
+                    >
+                      {log.status_code >= 400
+                        ? `HTTP ${log.status_code}`
+                        : log.cache_hit === 1
+                          ? "Cached · 0 cr"
+                          : `Live · ${log.estimated_credits} cr`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ) : loadingData ? (
         <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#19191c] p-6 text-xs text-[#a1a1aa]">
