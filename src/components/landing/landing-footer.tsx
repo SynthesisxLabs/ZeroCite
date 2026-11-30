@@ -20,7 +20,7 @@ export function LandingFooter() {
   }
 
   return (
-    <footer className="relative overflow-hidden bg-[#140a05] pt-20 text-[#fff0e4]">
+    <footer className="ts-site-footer bg-[#140a05] pt-20 text-[#fff0e4]">
       <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
         {/* Top Row: Install CTA + 2 Link Columns */}
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_max-content_max-content] lg:gap-20">
@@ -118,22 +118,11 @@ export function LandingFooter() {
         </div>
       </div>
 
-      {/* Giant Cropped Sunrise Wordmark (tasteskill.dev signature footer) */}
-      <div className="relative mt-10 flex justify-center overflow-hidden pt-6 select-none">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-48"
-          style={{
-            background:
-              "radial-gradient(65% 110% at 50% 100%, #ff5b14 0%, #7a230699 48%, transparent 80%)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="relative z-10 translate-y-[18%] text-center font-semibold tracking-[-0.055em] text-[#fff0e4]"
-          style={{ fontSize: "clamp(72px, 18vw, 240px)", lineHeight: 0.82 }}
-        >
-          ZeroCite
+      {/* Giant Cropped Sunrise Wordmark (exact tasteskill.dev .foot-sunrise / .fs-glow) */}
+      <div className="ts-foot-sunrise mt-20 select-none sm:mt-28" aria-hidden="true">
+        <div className="ts-fs-glow" />
+        <div className="ts-fs-fit">
+          <div className="ts-fs-word">ZeroCite</div>
         </div>
       </div>
     </footer>
