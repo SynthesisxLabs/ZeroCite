@@ -249,6 +249,22 @@ export function selectTwoScrapeUrls(
 }
 
 /**
+ * Picks the best URL for the explicit Rival domain when running 2-Website Compare mode.
+ */
+export function selectRivalScrapeUrl(
+  collected: CollectedFourSurfaces,
+): string {
+  const cleanRival = normalizeDomain(collected.competitorDomain);
+  if (!cleanRival) return "";
+  return (
+    collected.google.organicResults.find((r) => r.domain === cleanRival)?.link ||
+    collected.aiMode.references.find((r) => r.domain === cleanRival)?.link ||
+    collected.aiOverview.references.find((r) => r.domain === cleanRival)?.link ||
+    `https://${cleanRival}/`
+  );
+}
+
+/**
  * Computes head-to-head Citation Battle: explicit Target vs Rival when both are
  * supplied, Target vs auto-discovered AI Leader in 1-Website mode, or
  * Organic #1/Paradox vs AI Leader in Query-Only discovery mode.
@@ -431,4 +447,131 @@ export function mergeShoppingOffers(
   }
 
   return deduped;
+}
+
+/**
+ * Computes GEO-bench Position-Adjusted Word Count (PAWC %, arXiv:2311.09735)
+ * and Mean Reciprocal Rank (MRR) across AI Overview, AI Mode, and ChatGPT.
+ */
+export function enrichMatrixQuantitativeMetrics(
+  collected: CollectedFourSurfaces,
+  matrix: DomainMatrixRow[],
+): DomainMatrixRow[] {
+  const domainWeightedWords = new Map<string, number>();
+  let totalWeightedWords = 0;
+
+  const surfaces: Array<{
+    text: string;
+    refDomains: string[];
+  }> = [
+    {
+      text: collected.aiOverview.answerText,
+      refDomains: collected.aiOverview.references.map((r) => r.domain),
+    },
+    {
+      text: collected.aiMode.answerText,
+      refDomains: collected.aiMode.references.map((r) => r.domain),
+    },
+    {
+      text: collected.chatGpt.assistantMarkdown,
+      refDomains: collected.chatGpt.mentions.map((m) => m.domain),
+    },
+  ];
+
+  const matrixDomains = matrix.map((r) => r.domain);
+
+  for (const surf of surfaces) {
+    const cleanText = surf.text.trim();
+    if (!cleanText) continue;
+
+    const sentences = cleanText
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 12);
+
+    const n = sentences.length;
+    for (let i = 0; i < n; i += 1) {
+      const sentence = sentences[i];
+      const wc = sentence.split(/\s+/).filter(Boolean).length;
+      if (wc === 0) continue;
+
+      // Early citations carry sharply higher PAWC weight (decaying down to 0.25 at tail).
+      const posWeight =
+        n <= 1 ? 1 : Math.max(0.25, 1 - 0.7 * (i / (n - 1)));
+      const weightedWc = wc * posWeight;
+      totalWeightedWords += weightedWc;
+
+      const lower = sentence.toLowerCase();
+      const matched = new Set<string>();
+      for (const dom of matrixDomains) {
+        const stem = brandStemFromDomain(dom);
+        if (
+          lower.includes(dom) ||
+          (stem.length >= 4 && lower.includes(stem.toLowerCase()))
+        ) {
+          matched.add(dom);
+        }
+      }
+
+      if (matched.size > 0) {
+        const splitWeight = weightedWc / matched.size;
+        for (const dom of matched) {
+          domainWeightedWords.set(
+            dom,
+            (domainWeightedWords.get(dom) ?? 0) + splitWeight,
+          );
+        }
+      } else if (surf.refDomains.length > 0) {
+        const uniqueRefs = Array.from(new Set(surf.refDomains));
+        const splitWeight = weightedWc / uniqueRefs.length;
+        for (const dom of uniqueRefs) {
+          domainWeightedWords.set(
+            dom,
+            (domainWeightedWords.get(dom) ?? 0) + splitWeight,
+          );
+        }
+      }
+    }
+  }
+
+  const activeSurfaceCount =
+    1 +
+    (collected.aiOverview.answerText.trim() ||
+    collected.aiOverview.references.length > 0
+      ? 1
+      : 0) +
+    (collected.aiMode.answerText.trim() || collected.aiMode.references.length > 0
+      ? 1
+      : 0) +
+    (collected.chatGpt.assistantMarkdown.trim() ? 1 : 0);
+
+  return matrix.map((row) => {
+    const weighted = domainWeightedWords.get(row.domain) ?? 0;
+    const pawcShare =
+      totalWeightedWords > 0
+        ? Math.round((weighted / totalWeightedWords) * 1000) / 10
+        : 0;
+
+    const invRanks = [
+      row.organicRank ? 1 / row.organicRank : 0,
+      row.aiOverviewIndexes.length > 0
+        ? 1 / Math.max(1, Math.min(...row.aiOverviewIndexes))
+        : 0,
+      row.aiModeIndexes.length > 0
+        ? 1 / Math.max(1, Math.min(...row.aiModeIndexes))
+        : 0,
+      row.chatGptMentioned ? 1 : 0,
+    ];
+    const mrr =
+      Math.round(
+        (invRanks.reduce((a, b) => a + b, 0) / Math.max(1, activeSurfaceCount)) *
+          1000,
+      ) / 1000;
+
+    return {
+      ...row,
+      pawcShare,
+      mrr,
+    };
+  });
 }

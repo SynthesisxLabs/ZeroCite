@@ -57,6 +57,7 @@ import { AuditLoadingState } from "../audit/audit-loading-state";
 import { DiagnosisLens } from "../audit/diagnosis-lens";
 import { PreviewLens } from "../audit/preview-lens";
 import { RawTelemetryLens } from "../audit/raw-telemetry-lens";
+import { TesseraBenchmarkView } from "./tessera-benchmark-view";
 import { TesseraCloudView, type CloudSectionTab } from "./tessera-cloud-view";
 
 type DashboardTab =
@@ -65,6 +66,7 @@ type DashboardTab =
   | "preview"
   | "diff"
   | "telemetry"
+  | "benchmark"
   | "cloud";
 
 type ActivityFilter = "all" | "cached" | "live";
@@ -99,8 +101,9 @@ interface TesseraDashboardProps {
   isDemoPreview?: boolean;
 }
 
-function formatRelativeTime(epochMs: number): string {
-  const diffSec = Math.max(1, Math.floor((Date.now() - epochMs) / 1000));
+function formatRelativeTime(epochMs: number, referenceNow: number | null): string {
+  if (referenceNow === null) return "Logged";
+  const diffSec = Math.max(1, Math.floor((referenceNow - epochMs) / 1000));
   if (diffSec < 60) return `${diffSec}s ago`;
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin}m ago`;
@@ -142,6 +145,7 @@ export function TesseraDashboard({
   const pathname = usePathname();
   const router = useRouter();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const commandQueryRef = useRef<HTMLInputElement | null>(null);
 
   const wb = useAuditWorkbench({
     initialReport,
@@ -156,6 +160,8 @@ export function TesseraDashboard({
   const [rightRailOpen, setRightRailOpen] = useState(true);
   const [cloudSection, setCloudSection] = useState<CloudSectionTab>("workspaces");
   const [copiedPatch, setCopiedPatch] = useState(false);
+  const [copiedCursorPrompt, setCopiedCursorPrompt] = useState(false);
+  const [hydratedNow, setHydratedNow] = useState<number | null>(null);
 
   const [workspaces, setWorkspaces] = useState<WorkspaceSummary[]>([]);
   const [monitors, setMonitors] = useState<MonitorSummary[]>([]);
@@ -200,6 +206,10 @@ export function TesseraDashboard({
   }, [loadWorkspaceSidebarMeta]);
 
   useEffect(() => {
+    setHydratedNow(Date.now());
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -220,6 +230,18 @@ export function TesseraDashboard({
     router.refresh();
   }
 
+  function focusCommandComposer(enableLive = false) {
+    setComposerOpen(true);
+    setActiveTab("summary");
+    if (enableLive) {
+      wb.setMode("live");
+    }
+    requestAnimationFrame(() => {
+      commandQueryRef.current?.focus();
+      commandQueryRef.current?.select();
+    });
+  }
+
   function openCloudSection(section: CloudSectionTab) {
     setCloudSection(section);
     setActiveTab("cloud");
@@ -231,24 +253,30 @@ export function TesseraDashboard({
     else if (tab === "preview") wb.setActiveLens("preview");
     else if (tab === "diff") {
       wb.setActiveLens("diagnosis");
-      setTimeout(() => {
+      requestAnimationFrame(() => {
         document
           .getElementById("passage-diff")
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 40);
+          ?.scrollIntoView({ behavior: "auto", block: "start" });
+      });
     } else if (tab === "telemetry") {
       wb.setActiveLens("raw");
     }
   }
 
-  async function handleCopyAgentPatch() {
+  async function handleCopyAgentPatch(mode: "sidebar" | "patch" = "patch") {
     if (!wb.report?.passageDiff?.agentPrompt) return;
     try {
       await navigator.clipboard.writeText(wb.report.passageDiff.agentPrompt);
-      setCopiedPatch(true);
-      setTimeout(() => setCopiedPatch(false), 1800);
+      if (mode === "sidebar") {
+        setCopiedCursorPrompt(true);
+        setTimeout(() => setCopiedCursorPrompt(false), 1800);
+      } else {
+        setCopiedPatch(true);
+        setTimeout(() => setCopiedPatch(false), 1800);
+        switchWorkbenchSubTab("diff");
+      }
     } catch {
-      setCopiedPatch(false);
+      if (mode === "patch") switchWorkbenchSubTab("diff");
     }
   }
 
@@ -309,6 +337,18 @@ export function TesseraDashboard({
   const aiOverviewCited = Boolean(targetRow?.aiOverviewCited);
   const aiModeCited = Boolean(targetRow?.aiModeCited);
   const chatGptCited = Boolean(targetRow?.chatGptMentioned);
+  const chatGptMeta = report?.surfacesMeta.find((s) => s.surface === "chatgpt");
+  const chatGptUnavailable = Boolean(
+    report && !report.chatGptAnswer && chatGptMeta?.status !== "OK",
+  );
+  const activeAiSurfaceCount = report
+    ? Math.max(
+        1,
+        (report.aiOverviewAnswer || report.preview.aiOverviewRefs.length > 0 ? 1 : 0) +
+          (report.aiModeAnswer || report.preview.aiModeRefs.length > 0 ? 1 : 0) +
+          (report.chatGptAnswer ? 1 : 0),
+      )
+    : 3;
 
   const organicPct = organicRank ? Math.max(20, 110 - organicRank * 10) : 0;
   const aioPct = report ? (aiOverviewCited ? 95 : report.preview.aiOverviewRefs.length ? 30 : 12) : 0;
@@ -334,7 +374,14 @@ export function TesseraDashboard({
     {
       label: rivalLabel.slice(0, 9),
       initial: (rivalLabel[0] || "L").toUpperCase(),
-      value: Math.max(38, Math.min(82, rivalAiCount * 24 + 22)),
+      value: Math.max(
+        24,
+        Math.min(
+          92,
+          report?.quantitativeMetrics?.rivalCiteScore ??
+            (rivalAiCount * 24 + 22),
+        ),
+      ),
       accent: "bg-[#f97316]",
       ring: "bg-[#c4b5fd] text-[#1e1b4b]",
       highlight: false,
@@ -580,7 +627,7 @@ export function TesseraDashboard({
               </div>
               <button
                 type="button"
-                onClick={() => setComposerOpen(true)}
+                onClick={() => focusCommandComposer()}
                 className="flex w-full items-center gap-2 rounded-lg border border-white/[0.09] bg-[#161619] px-3 py-1.5 text-xs font-medium text-[#e4e4e7] transition hover:border-white/20 hover:bg-[#1d1d21]"
               >
                 <Plus className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
@@ -744,11 +791,11 @@ export function TesseraDashboard({
               <div className="space-y-0.5 text-xs">
                 <button
                   type="button"
-                  onClick={() => void handleCopyAgentPatch()}
+                  onClick={() => void handleCopyAgentPatch("sidebar")}
                   className="flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[#a1a1aa] hover:bg-[#19191c] hover:text-white"
                 >
                   <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{copiedPatch ? "Copied Agent Prompt" : "Copy Cursor Prompt"}</span>
+                  <span>{copiedCursorPrompt ? "Copied Agent Prompt" : "Copy Cursor Prompt"}</span>
                 </button>
                 <button
                   type="button"
@@ -876,20 +923,21 @@ export function TesseraDashboard({
             </div>
           </div>
 
-          {/* Horizontal Tab Strip (Tessera white active bottom bar) */}
+          {/* Horizontal Tab Strip (Single-row aligned across 1280px+ and 1440px+) */}
           <div
             role="tablist"
             aria-label="Dashboard workspace views"
-            className="mt-3 flex flex-wrap items-center gap-5 border-b border-white/[0.08] text-xs"
+            className="mt-3 flex flex-nowrap items-center gap-3.5 overflow-x-auto border-b border-white/[0.08] text-xs whitespace-nowrap sm:gap-4"
           >
             {(
               [
                 { id: "summary", label: "Summary", icon: LayoutGrid },
                 { id: "matrix", label: "4-Surface Matrix", icon: Layers },
-                { id: "preview", label: "SERP & AI Preview", icon: Eye },
+                { id: "preview", label: "SERP & AI", icon: Eye },
                 { id: "diff", label: "6-Signal Diff", icon: FileCode2 },
-                { id: "telemetry", label: "Raw Telemetry", icon: Terminal },
-                { id: "cloud", label: "Workspaces & Cloud", icon: Cloud },
+                { id: "telemetry", label: "Telemetry", icon: Terminal },
+                { id: "benchmark", label: "Benchmark", icon: Activity },
+                { id: "cloud", label: "Cloud Hub", icon: Cloud },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -901,7 +949,7 @@ export function TesseraDashboard({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => switchWorkbenchSubTab(tab.id)}
-                  className={`tessera-tab inline-flex items-center gap-1.5 border-b-2 py-2.5 font-medium transition ${
+                  className={`tessera-tab inline-flex shrink-0 items-center gap-1.5 border-b-2 py-2.5 font-medium transition ${
                     selected
                       ? "border-[#f4f4f5] text-[#f4f4f5]"
                       : "border-transparent text-[#71717a] hover:text-[#d4d4d8]"
@@ -964,7 +1012,11 @@ export function TesseraDashboard({
                 </span>
               </div>
 
-              <div
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void wb.executeAudit();
+                }}
                 className={`grid grid-cols-1 gap-2.5 ${
                   wb.auditScope === "compare"
                     ? "md:grid-cols-[minmax(0,1fr)_minmax(120px,0.55fr)_36px_minmax(120px,0.55fr)_74px_auto]"
@@ -981,6 +1033,7 @@ export function TesseraDashboard({
                     Search Query
                   </label>
                   <input
+                    ref={commandQueryRef}
                     id={`${baseId}-query`}
                     type="text"
                     value={wb.query}
@@ -1079,9 +1132,8 @@ export function TesseraDashboard({
 
                 <div className="flex items-end">
                   <button
-                    type="button"
+                    type="submit"
                     disabled={wb.loading}
-                    onClick={() => void wb.executeAudit()}
                     className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-[#3b82f6] px-3.5 text-xs font-semibold text-white hover:bg-[#2563eb] disabled:opacity-60 md:w-auto"
                   >
                     {wb.loading ? (
@@ -1095,11 +1147,21 @@ export function TesseraDashboard({
                         : wb.auditScope === "single"
                           ? "Audit Site"
                           : "Discover"}{" "}
-                      ({wb.mode === "live" ? "~37 cr" : "0 cr"})
+                      (
+                      {wb.mode === "live" ||
+                      (Boolean(wb.account?.configured) &&
+                        !STAGE_PRESETS.some(
+                          (p) =>
+                            p.query.trim().toLowerCase() ===
+                            wb.query.trim().toLowerCase(),
+                        ))
+                        ? "~37 cr"
+                        : "0 cr"}
+                      )
                     </span>
                   </button>
                 </div>
-              </div>
+              </form>
 
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-3">
                 <div className="flex flex-wrap gap-1.5">
@@ -1235,7 +1297,7 @@ export function TesseraDashboard({
                       </span>
                     </div>
                     <div className="mt-2 font-mono text-2xl font-semibold text-[#f4f4f5] tabular-nums">
-                      {aiCitationsCount}/3
+                      {aiCitationsCount}/{activeAiSurfaceCount}
                     </div>
                     <div className="mt-1.5 flex items-center gap-1 text-[11px] text-[#22c55e]">
                       <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -1273,18 +1335,29 @@ export function TesseraDashboard({
                   <div className="rounded-xl border border-white/[0.07] bg-[#19191c] p-4">
                     <div className="flex items-start justify-between">
                       <span className="text-xs text-[#a1a1aa]">
-                        Passage signal score
+                        CiteScore · Passage fit
                       </span>
                       <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#7c3aed] text-white">
                         <Users className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </div>
                     <div className="mt-2 font-mono text-2xl font-semibold text-[#f4f4f5] tabular-nums">
-                      {targetScore}/6
+                      {report?.quantitativeMetrics?.targetCiteScore !== null &&
+                      report?.quantitativeMetrics?.targetCiteScore !== undefined ? (
+                        `${report.quantitativeMetrics.targetCiteScore}/100`
+                      ) : report?.quantitativeMetrics?.targetScrapeError ? (
+                        <span className="text-base text-amber-300">Unreachable</span>
+                      ) : (
+                        "0/100"
+                      )}
                     </div>
                     <div className="mt-1.5 flex items-center gap-1 text-[11px] text-[#22c55e]">
-                      <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                      <span>+{gapSignalsCount} patchable to {simulatedScore}/6</span>
+                      <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {report?.quantitativeMetrics?.targetScrapeError
+                          ? `Rival: ${report.quantitativeMetrics.rivalCiteScore ?? report.quantitativeMetrics.winnerCiteScore ?? "—"}/100 · Check TLD`
+                          : `${targetScore}/6 signals · +${report?.passageDiff.citeScoreGain ?? 0} simulated`}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1330,10 +1403,20 @@ export function TesseraDashboard({
                     },
                     {
                       title: "ChatGPT",
-                      sub: chatGptCited ? "Direct Mention" : "Omitted",
-                      pct: gptPct,
-                      color: chatGptCited ? "#22c55e" : "#ef4444",
-                      badge: `${report?.preview.chatGptMatches.length ?? 0} hits`,
+                      sub: chatGptCited
+                        ? "Direct Mention"
+                        : chatGptUnavailable
+                          ? "Guest blocked"
+                          : "Omitted",
+                      pct: chatGptUnavailable ? 0 : gptPct,
+                      color: chatGptCited
+                        ? "#22c55e"
+                        : chatGptUnavailable
+                          ? "#71717a"
+                          : "#ef4444",
+                      badge: chatGptUnavailable
+                        ? "Upstream empty"
+                        : `${report?.preview.chatGptMatches.length ?? 0} hits`,
                     },
                   ].map((surf) => (
                     <button
@@ -1620,7 +1703,7 @@ export function TesseraDashboard({
                               </span>
                             </div>
                             <div className="text-[11px] text-[#71717a]">
-                              {formatRelativeTime(log.created_at)} · ZeroCite Scraper Telemetry
+                              {formatRelativeTime(log.created_at, hydratedNow)} · ZeroCite Scraper Telemetry
                             </div>
                           </div>
                         </div>
@@ -1661,6 +1744,11 @@ export function TesseraDashboard({
             </div>
           )}
 
+          {/* EMBEDDED QUANTITATIVE BENCHMARK LAB VIEW */}
+          {!wb.loading && activeTab === "benchmark" && (
+            <TesseraBenchmarkView report={report} />
+          )}
+
           {/* EMBEDDED WORKSPACES, KEYS, MONITORS & BILLING VIEW */}
           {!wb.loading && activeTab === "cloud" && (
             <TesseraCloudView
@@ -1668,6 +1756,7 @@ export function TesseraDashboard({
               onChangeSection={setCloudSection}
               userEmail={userEmail}
               loginHref={loginHref}
+              sessionLogs={wb.sessionLogs}
               currentAuditParams={{
                 query: wb.query,
                 targetDomain: wb.auditScope === "query" ? "" : wb.targetDomain,
@@ -1706,6 +1795,7 @@ export function TesseraDashboard({
           {!wb.loading &&
             report &&
             activeTab !== "summary" &&
+            activeTab !== "benchmark" &&
             activeTab !== "cloud" && (
               <div className={activeTab === "preview" ? "mt-4" : "tessera-lenses mt-4"}>
                 {(activeTab === "matrix" || activeTab === "diff") && (
@@ -1730,6 +1820,9 @@ export function TesseraDashboard({
                     onJumpToFix={() => {
                       wb.jumpToPatchFix();
                       setActiveTab("diff");
+                    }}
+                    onRetryAudit={() => {
+                      void wb.executeAudit({ forceRefresh: true, mode: "live" });
                     }}
                   />
                 )}
@@ -1794,10 +1887,7 @@ export function TesseraDashboard({
                 <div className="mt-3 grid grid-cols-3 gap-1.5 text-[11px]">
                   <button
                     type="button"
-                    onClick={() => {
-                      wb.setMode("live");
-                      setComposerOpen(true);
-                    }}
+                    onClick={() => focusCommandComposer(true)}
                     className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-white/[0.09] bg-[#19191c] font-medium text-[#e4e4e7] hover:bg-[#222226]"
                   >
                     <Activity className="h-3 w-3" aria-hidden="true" />
@@ -1972,7 +2062,7 @@ export function TesseraDashboard({
             <div className="mt-3 flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => void handleCopyAgentPatch()}
+                onClick={() => void handleCopyAgentPatch("patch")}
                 className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-white px-2.5 text-[11px] font-semibold text-[#0d0d0f] hover:bg-zinc-100"
               >
                 <Sparkles className="h-3 w-3" aria-hidden="true" />

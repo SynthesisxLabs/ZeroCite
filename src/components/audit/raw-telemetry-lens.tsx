@@ -57,6 +57,13 @@ export function RawTelemetryLens({
         return [
           `# Target Markdown (${raw.targetMarkdown?.url ?? "N/A"})`,
           raw.targetMarkdown?.content ?? "No target Markdown scraped.",
+          ...(raw.rivalMarkdown
+            ? [
+                "",
+                `# Rival Markdown (${raw.rivalMarkdown.url})`,
+                raw.rivalMarkdown.content,
+              ]
+            : []),
           "",
           `# AI Winner Markdown (${raw.winnerMarkdown?.url ?? "N/A"})`,
           raw.winnerMarkdown?.content ?? "No winner Markdown scraped.",
@@ -66,7 +73,9 @@ export function RawTelemetryLens({
 
   const activeMeta = report.surfacesMeta.find((s) =>
     selectedEndpoint === "scrape"
-      ? s.surface === "scrape_target" || s.surface === "scrape_winner"
+      ? s.surface === "scrape_target" ||
+        s.surface === "scrape_rival" ||
+        s.surface === "scrape_winner"
       : s.surface === selectedEndpoint,
   );
 
@@ -75,7 +84,7 @@ export function RawTelemetryLens({
     { id: "ai_overview", label: "/google/ai_overview" },
     { id: "ai_mode", label: "/google/ai_mode" },
     { id: "chatgpt", label: "/chatgpt" },
-    { id: "scrape", label: "/scrape (2 URLs)" },
+    { id: "scrape", label: "/scrape (URLs)" },
   ];
 
   return (
@@ -166,18 +175,18 @@ export function RawTelemetryLens({
             </dl>
           </section>
 
-          {/* SQLite credit_audit_log */}
+          {/* Credit Audit Log */}
           <section className="rounded-xl border border-[#e4e4e7] bg-white p-4">
             <div className="flex items-center gap-1.5">
               <Database className="h-3.5 w-3.5 text-[#52525b]" aria-hidden="true" />
               <h2 className="text-xs font-semibold uppercase tracking-wide text-[#52525b]">
-                SQLite credit_audit_log
+                Credit Audit Log
               </h2>
             </div>
 
             {sessionLogs.length === 0 ? (
               <p className="mt-3 text-xs text-[#71717a]">
-                No SQLite live calls recorded yet in this session.
+                No live telemetry calls recorded yet in this session.
               </p>
             ) : (
               <div className="mt-3 overflow-x-auto">

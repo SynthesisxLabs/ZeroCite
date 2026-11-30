@@ -79,6 +79,7 @@ export interface ChatGptMention {
   matchedBy: "url" | "brand";
   matchedTerm: string;
   snippet: string;
+  sentiment?: "positive" | "neutral" | "negative";
 }
 
 export interface ParsedChatGpt {
@@ -89,7 +90,14 @@ export interface ParsedChatGpt {
 }
 
 export interface SurfaceExecutionMeta {
-  surface: "google" | "ai_overview" | "ai_mode" | "chatgpt" | "scrape_target" | "scrape_winner";
+  surface:
+    | "google"
+    | "ai_overview"
+    | "ai_mode"
+    | "chatgpt"
+    | "scrape_target"
+    | "scrape_rival"
+    | "scrape_winner";
   endpoint: string;
   status: SurfaceStatus;
   httpStatus: number;
@@ -115,6 +123,8 @@ export interface DomainMatrixRow {
   aiSurfaceCount: number;
   isForumHijacker: boolean;
   statusTag: "PARADOX" | "AI_WINNER_UNDERDOG" | "BALANCED" | "FORUM_HIJACKER" | "ORGANIC_ONLY";
+  pawcShare?: number;
+  mrr?: number;
 }
 
 export interface RivalScorecard {
@@ -152,23 +162,28 @@ export interface SignalScoreDetail {
 }
 
 export interface PageGeoAnalysis {
-  role: "target" | "winner";
+  role: "target" | "winner" | "rival";
   url: string;
   domain: string;
-  scrapeMode: "static" | "dynamic_fallback" | "snapshot";
+  scrapeMode: "static" | "dynamic_fallback" | "snapshot" | "direct_fetch";
   markdownLength: number;
   wordCount: number;
   excerpt: string;
   totalScore: number;
   maxScore: 6;
+  citeScore?: number;
+  uniqueQuantCount?: number;
   signals: SignalScoreDetail[];
 }
 
 export interface PassageDiffResult {
   targetPage: PageGeoAnalysis | null;
+  rivalPage?: PageGeoAnalysis | null;
   winnerPage: PageGeoAnalysis | null;
   scoreGap: number;
   simulatedAfterScore: number;
+  simulatedAfterCiteScore?: number;
+  citeScoreGain?: number;
   missingSignalsForTarget: SignalId[];
   markdownPatch: string;
   jsonLdPatch: string;
@@ -215,7 +230,24 @@ export interface RawSurfacePayloads {
   aiMode?: unknown;
   chatGpt?: unknown;
   targetMarkdown?: { url: string; content: string } | null;
+  rivalMarkdown?: { url: string; content: string } | null;
   winnerMarkdown?: { url: string; content: string } | null;
+}
+
+export interface QuantitativeAuditMetrics {
+  targetCiteScore: number | null;
+  rivalCiteScore?: number | null;
+  winnerCiteScore: number | null;
+  simulatedCiteScore: number | null;
+  targetScrapeError?: string | null;
+  rivalScrapeError?: string | null;
+  targetPawcPercent: number;
+  rivalPawcPercent: number;
+  winnerPawcPercent: number;
+  targetMrr: number;
+  rivalMrr?: number;
+  winnerMrr: number;
+  positiveMentionRatio: number;
 }
 
 export interface AuditReportPayload {
@@ -241,6 +273,7 @@ export interface AuditReportPayload {
   preview: PreviewSurfaceData;
   rawPayloads?: RawSurfacePayloads;
   passageDiff: PassageDiffResult;
+  quantitativeMetrics?: QuantitativeAuditMetrics;
   surfacesMeta: SurfaceExecutionMeta[];
   totalEstimatedCredits: number;
   totalCacheSavedCredits: number;

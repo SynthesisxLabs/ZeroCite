@@ -58,16 +58,59 @@ function tokenizeKeywords(text: string): string[] {
     .filter((tok) => tok.length >= 3 && !STOPWORDS.has(tok));
 }
 
+export interface GeoFeatureVector {
+  leadFit: number;
+  tableRichness: number;
+  statDensity: number;
+  freshnessScore: number;
+  paaCoverage: number;
+  attributionDensity: number;
+}
+
+export const CITE_SCORE_WEIGHTS: Record<keyof GeoFeatureVector, number> = {
+  leadFit: 18,
+  tableRichness: 20,
+  statDensity: 22,
+  freshnessScore: 10,
+  paaCoverage: 14,
+  attributionDensity: 16,
+};
+
+export function computeCiteScoreFromFeatures(
+  features: GeoFeatureVector,
+  ablateSignal?: SignalId,
+): number {
+  const signalMap: Record<SignalId, keyof GeoFeatureVector> = {
+    direct_answer_lead: "leadFit",
+    comparison_table: "tableRichness",
+    numerical_density: "statDensity",
+    freshness_markers: "freshnessScore",
+    paa_alignment: "paaCoverage",
+    attribution_schema: "attributionDensity",
+  };
+  const ablatedKey = ablateSignal ? signalMap[ablateSignal] : null;
+  let score = 0;
+  let maxWeight = 0;
+  (Object.keys(CITE_SCORE_WEIGHTS) as Array<keyof GeoFeatureVector>).forEach((key) => {
+    if (key === ablatedKey) return;
+    const w = CITE_SCORE_WEIGHTS[key];
+    maxWeight += w;
+    score += Math.max(0, Math.min(1, features[key])) * w;
+  });
+  return maxWeight > 0 ? Math.round((score / maxWeight) * 100) : 0;
+}
+
 /**
- * Runs deterministic 6-signal GEO passage analysis on extracted Markdown
- * calibrated against arXiv:2311.09735 and chunk-retrieval benchmarks.
+ * Runs deterministic 6-signal GEO passage analysis + continuous calibrated CiteScore (0-100)
+ * on extracted Markdown calibrated against arXiv:2311.09735 and chunk-retrieval benchmarks.
  */
 export function scorePageMarkdown(options: {
-  role: "target" | "winner";
+  role: "target" | "winner" | "rival";
   url: string;
   markdown: string;
   scrapeMode: PageGeoAnalysis["scrapeMode"];
   peopleAlsoAsk: PeopleAlsoAskItem[];
+  query?: string;
 }): PageGeoAnalysis {
   const markdown = options.markdown.trim();
   const totalWords = countWords(markdown);
@@ -84,12 +127,28 @@ export function scorePageMarkdown(options: {
     if (openingWordsBudget >= 180) break;
   }
 
-  // 1. Direct-Answer Lead (35-80 word declarative paragraph within opening 180 words).
+  // 1. Direct-Answer Lead (30-85 word declarative paragraph within opening 180 words).
   const matchingLead = openingProse.find((p) => {
     const wc = countWords(p);
     return wc >= 30 && wc <= 85;
   });
   const s1Passed = Boolean(matchingLead);
+
+  let leadFit = 0;
+  if (matchingLead) {
+    leadFit = 0.85;
+    if (options.query) {
+      const qToks = tokenizeKeywords(options.query);
+      const leadToks = new Set(tokenizeKeywords(matchingLead));
+      const matched = qToks.filter((t) => leadToks.has(t)).length;
+      leadFit = qToks.length > 0 ? Math.min(1, 0.78 + 0.22 * (matched / Math.min(3, qToks.length))) : 0.92;
+    } else {
+      leadFit = 0.95;
+    }
+  } else if (openingProse[0]) {
+    const firstWc = countWords(openingProse[0]);
+    if (firstWc >= 18 && firstWc <= 120) leadFit = 0.4;
+  }
 
   // 2. Structured Comparison Table (Markdown pipe table >= 3 rows or HTML table).
   const tableRows = markdown
@@ -97,24 +156,50 @@ export function scorePageMarkdown(options: {
     .filter((line) => /^\s*\|.+\|\s*$/.test(line) && !/^\s*\|[\s:-]+\|/.test(line));
   const hasHtmlTable = /<table[\s>][\s\S]*?<tr[\s>][\s\S]*?<tr[\s>]/i.test(markdown);
   const s2Passed = tableRows.length >= 3 || hasHtmlTable;
+  const tableRichness =
+    tableRows.length >= 3
+      ? Math.min(1, tableRows.length / 4)
+      : hasHtmlTable
+        ? 0.9
+        : Math.min(0.45, tableRows.length * 0.18);
 
-  // 3. Numerical & Price Density (>= 6 distinct quantitative tokens per 500 words).
+  // 3. Numerical & Price Density (>= 6 deduplicated quantitative tokens per 500 words).
+  const currentYear = new Date().getFullYear();
+  const yearCutoff = new RegExp(`^20(?:1[5-9]|2[0-${Math.min(9, (currentYear % 10) + 1)}])$`);
   const quantMatches =
     markdown.match(
       /(?:₹|\$|€|£)?\d+(?:[.,]\d+)?(?:\s?(?:%|ms|s|g|kg|hrs?|hours?|days?|cr|credits?|T\+\d|X|K|M))?/gi,
     ) ?? [];
-  const filteredQuant = quantMatches.filter(
-    (tok) => !/^202[0-6]$/.test(tok), // separate year tokens from numerical density
+  const filteredQuant = Array.from(
+    new Set(
+      quantMatches
+        .map((tok) => tok.trim().toLowerCase())
+        .filter((tok) => !yearCutoff.test(tok)),
+    ),
   );
   const densityPer500 =
-    totalWords > 0 ? Math.round((filteredQuant.length / Math.max(totalWords, 120)) * 500) : 0;
+    totalWords > 0
+      ? Math.round((filteredQuant.length / Math.max(totalWords, 120)) * 500)
+      : 0;
   const s3Passed = filteredQuant.length >= 6 && densityPer500 >= 6;
-
-  // 4. Freshness & Temporal Markers (2025/2026 or Updated markers).
-  const freshnessMatch = markdown.match(
-    /\b(?:2025|2026|updated\s+(?:in\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|latest\s+(?:circular|pricing|2026))\b/i,
+  const statDensity = Math.min(
+    1,
+    0.5 * Math.min(1, filteredQuant.length / 8) + 0.5 * Math.min(1, densityPer500 / 8),
   );
+
+  // 4. Freshness & Temporal Markers (rolling current/previous year or Updated markers).
+  const rollingYears = `${currentYear}|${currentYear - 1}`;
+  const freshnessRegex = new RegExp(
+    `\\b(?:${rollingYears}|updated\\s+(?:in\\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|latest\\s+(?:circular|pricing|${rollingYears})|${currentYear}-\\d{2}-\\d{2})\\b`,
+    "i",
+  );
+  const freshnessMatch = markdown.match(freshnessRegex);
   const s4Passed = Boolean(freshnessMatch);
+  const freshnessScore = freshnessMatch
+    ? freshnessMatch[0].includes(String(currentYear))
+      ? 1
+      : 0.78
+    : 0;
 
   // 5. PAA Question Alignment (headings intersecting >= 2 PAA questions, or >=2 question-form headings).
   const headings = markdown
@@ -142,22 +227,39 @@ export function scorePageMarkdown(options: {
   }
   const requiredPaa = options.peopleAlsoAsk.length === 1 ? 1 : 2;
   const s5Passed = matchedPaaCount >= requiredPaa;
+  const paaCoverage =
+    options.peopleAlsoAsk.length > 0
+      ? Math.min(1, matchedPaaCount / Math.min(3, options.peopleAlsoAsk.length))
+      : Math.min(1, matchedPaaCount / 3);
 
   // 6. Attribution & Schema Readiness (sources cited / authority markers / schema metadata cues).
-  const attributionMatch = markdown.match(
-    /(?:sources?\s+cited|according\s+to|verified\s+against|per\s+the\b|RBI|NPCI|FSSAI|NABL|Eurofins|application\/ld\+json|schema\.org|https?:\/\/)/i,
-  );
+  const attributionMatches =
+    markdown.match(
+      /(?:sources?\s+cited|according\s+to|verified\s+against|per\s+the\b|RBI|NPCI|FSSAI|NABL|Eurofins|ISO\s*\d+|SOC\s*2|HIPAA|GDPR|application\/ld\+json|schema\.org|https?:\/\/[^\s)]+)/gi,
+    ) ?? [];
+  const attributionMatch = attributionMatches[0] ?? null;
   const s6Passed = Boolean(attributionMatch);
+  const attributionDensity = Math.min(1, attributionMatches.length / 3);
+
+  const features: GeoFeatureVector = {
+    leadFit,
+    tableRichness,
+    statDensity,
+    freshnessScore,
+    paaCoverage,
+    attributionDensity,
+  };
+  const citeScore = computeCiteScoreFromFeatures(features);
 
   const signals: SignalScoreDetail[] = [
     {
       id: "direct_answer_lead",
-      label: "Direct-Answer Lead (35–80w)",
+      label: "Direct-Answer Lead (30–85w)",
       passed: s1Passed,
       points: s1Passed ? 1 : 0,
       evidence: matchingLead
         ? `Found ${countWords(matchingLead)}-word lead answer in opening 180 words.`
-        : "Opening 180 words lack a self-contained 35–80 word declarative verdict paragraph.",
+        : "Opening 180 words lack a self-contained 30–85 word declarative verdict paragraph.",
       recommendation:
         "Add a 45–60 word declarative summary right below the H1 answering who/pricing/verdict.",
     },
@@ -177,20 +279,20 @@ export function scorePageMarkdown(options: {
       label: "Numerical & Price Density",
       passed: s3Passed,
       points: s3Passed ? 1 : 0,
-      evidence: `${filteredQuant.length} concrete figures (~${densityPer500}/500 words).`,
+      evidence: `${filteredQuant.length} unique figures (~${densityPer500}/500 words).`,
       recommendation:
         "Replace vague adjectives with concrete ₹/$ rates, % fees, SLAs, or measured specs (arXiv:2311.09735).",
     },
     {
       id: "freshness_markers",
-      label: "2025/2026 Freshness Markers",
+      label: `${currentYear - 1}/${currentYear} Freshness Markers`,
       passed: s4Passed,
       points: s4Passed ? 1 : 0,
       evidence: freshnessMatch
         ? `Matched marker "${freshnessMatch[0]}".`
-        : "Zero explicit 2025/2026 or Updated date markers found.",
+        : `Zero explicit ${currentYear - 1}/${currentYear} or Updated date markers found.`,
       recommendation:
-        "Include explicit 'Updated 2026' heading date and current-year policy/pricing references.",
+        `Include explicit 'Updated ${currentYear}' heading date and current-year policy/pricing references.`,
     },
     {
       id: "paa_alignment",
@@ -207,7 +309,7 @@ export function scorePageMarkdown(options: {
       passed: s6Passed,
       points: s6Passed ? 1 : 0,
       evidence: attributionMatch
-        ? `Detected attribution/evidence marker ("${attributionMatch[0]}").`
+        ? `Detected ${attributionMatches.length} citation/evidence marker(s), e.g. "${attributionMatch}".`
         : "Missing outbound source citations, primary standards, or JSON-LD product/FAQ markup cues.",
       recommendation:
         "Cite verifiable standards/sources explicitly and embed compliant JSON-LD schema.",
@@ -226,7 +328,37 @@ export function scorePageMarkdown(options: {
     excerpt: markdown.slice(0, 650),
     totalScore,
     maxScore: 6,
+    citeScore,
+    uniqueQuantCount: filteredQuant.length,
     signals,
+  };
+}
+
+/**
+ * Extracts normalized [0..1] feature vector cleanly for out-of-fold ablation & AUROC calibration.
+ */
+export function extractPageFeatureVector(options: {
+  markdown: string;
+  peopleAlsoAsk: PeopleAlsoAskItem[];
+  query?: string;
+}): GeoFeatureVector {
+  const analysis = scorePageMarkdown({
+    role: "winner",
+    url: "https://benchmark.local/",
+    markdown: options.markdown,
+    scrapeMode: "snapshot",
+    peopleAlsoAsk: options.peopleAlsoAsk,
+    query: options.query,
+  });
+
+  const sMap = new Map(analysis.signals.map((s) => [s.id, s]));
+  return {
+    leadFit: sMap.get("direct_answer_lead")?.passed ? 1 : 0.15,
+    tableRichness: sMap.get("comparison_table")?.passed ? 1 : 0.1,
+    statDensity: Math.min(1, (analysis.uniqueQuantCount ?? 0) / 8),
+    freshnessScore: sMap.get("freshness_markers")?.passed ? 1 : 0,
+    paaCoverage: sMap.get("paa_alignment")?.passed ? 1 : 0.1,
+    attributionDensity: sMap.get("attribution_schema")?.passed ? 1 : 0.1,
   };
 }
 
