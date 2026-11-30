@@ -78,6 +78,8 @@ npm run dev                    # Open http://localhost:3000
 ---
 
 ## Documentation
+* [Product Requirements Document (PRD)](docs/PRD.md)
+* [Research & Development Technical Dossier (R&D)](docs/RND.md)
 * [Architecture & Verified Scrapingdog Contracts](ARCHITECTURE.md)
 * [Unified 24-Hour Build Plan](PLAN.md)
 * [AI Engineering Contract](AGENTS.md)
