@@ -1,5 +1,7 @@
 export type SupportedCountry = "in" | "us" | "uk";
 
+export type AuditScope = "compare" | "single" | "query";
+
 export type SurfaceStatus = "OK" | "NOT_PRESENT" | "ERROR" | "SKIPPED";
 
 export interface OrganicResultItem {
@@ -116,6 +118,7 @@ export interface DomainMatrixRow {
 }
 
 export interface RivalScorecard {
+  benchmarkMode?: "explicit_rival" | "auto_ai_leader" | "query_discovery";
   targetDomain: string;
   competitorDomain: string;
   targetOrganicRank: number | null;
@@ -217,6 +220,7 @@ export interface RawSurfacePayloads {
 
 export interface AuditReportPayload {
   auditId: string;
+  auditScope?: AuditScope;
   mode: "cached" | "live";
   query: string;
   country: SupportedCountry;

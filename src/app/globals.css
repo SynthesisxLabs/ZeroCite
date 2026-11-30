@@ -784,3 +784,223 @@ dialog.cloud-hub-dialog::backdrop {
     animation: none;
   }
 }
+
+/* ============================================================
+   Tessera-Inspired Obsidian Work OS Dashboard (/dashboard)
+   Scoped via .tessera-shell so light /audit & / never bleed.
+   ============================================================ */
+:root {
+  --tessera-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --tessera-oklab: in oklab;
+  }
+}
+
+.tessera-shell {
+  color-scheme: only dark;
+  background-color: #0d0d0f;
+  color: #f4f4f5;
+  accent-color: #3b82f6;
+}
+
+.tessera-hatch {
+  background-color: #161619;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.04) 0 4px,
+    transparent 0 10px
+  );
+}
+
+.tessera-profile-aurora {
+  background:
+    radial-gradient(85% 95% at 18% 15%, rgba(251, 207, 232, 0.92), transparent 65%),
+    radial-gradient(75% 90% at 85% 25%, rgba(191, 219, 254, 0.9), transparent 62%),
+    linear-gradient(135deg var(--tessera-oklab), #fde68a 0%, #fce7f3 48%, #dbeafe 100%);
+}
+
+.tessera-ai-aurora {
+  background:
+    radial-gradient(80% 75% at 22% 15%, rgba(59, 130, 246, 0.24), transparent 65%),
+    radial-gradient(75% 75% at 82% 80%, rgba(249, 115, 22, 0.22), transparent 62%),
+    linear-gradient(155deg var(--tessera-oklab), #1e293b 0%, #16161a 55%, #1c1917 100%);
+}
+
+[role="tab"].tessera-tab[aria-selected="true"]::after {
+  content: none;
+}
+
+/* ============================================================
+   Scoped Dark Tessera Overrides for PR #4 Workbench Lenses
+   Uses exact token selectors [class~="..."] so hover states &
+   PR #4 light /audit source files stay untouched cleanly.
+   ============================================================ */
+.tessera-lenses [class~="bg-white"],
+.tessera-lenses [class~="bg-white/95"] {
+  background-color: #19191c;
+}
+
+.tessera-lenses [class~="bg-[#fafafa]"],
+.tessera-lenses [class~="bg-[#f8f9fa]"],
+.tessera-lenses [class~="bg-[#f8f9ff]"],
+.tessera-lenses [class~="bg-[#f4f4f4]"] {
+  background-color: #141416;
+}
+
+.tessera-lenses [class~="bg-[#f4f4f5]"],
+.tessera-lenses [class~="bg-[#f1f3f4]"],
+.tessera-lenses [class~="bg-[#e8eaed]"] {
+  background-color: #222226;
+}
+
+.tessera-lenses [class~="border-[#e4e4e7]"],
+.tessera-lenses [class~="border-[#e5e5e5]"],
+.tessera-lenses [class~="border-[#ececec]"],
+.tessera-lenses [class~="border-[#dadce0]"],
+.tessera-lenses [class~="border-[#dfe1e5]"],
+.tessera-lenses [class~="border-[#e8eaed]"] {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.tessera-lenses [class~="divide-[#e4e4e7]"] > :not(:last-child),
+.tessera-lenses [class~="divide-[#eef0f3]"] > :not(:last-child) {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.tessera-lenses [class~="text-[#18181b]"],
+.tessera-lenses [class~="text-[#0d0d0d]"],
+.tessera-lenses [class~="text-[#1f1f1f]"],
+.tessera-lenses [class~="text-[#202124]"] {
+  color: #f4f4f5;
+}
+
+.tessera-lenses [class~="text-[#52525b]"],
+.tessera-lenses [class~="text-[#3c4043]"],
+.tessera-lenses [class~="text-[#4d5156]"],
+.tessera-lenses [class~="text-[#5d5d5d]"],
+.tessera-lenses [class~="text-[#5f6368]"] {
+  color: #a1a1aa;
+}
+
+.tessera-lenses [class~="text-[#71717a]"],
+.tessera-lenses [class~="text-[#70757a]"],
+.tessera-lenses [class~="text-[#6b7280]"] {
+  color: #8e8e98;
+}
+
+/* Google / AI links on dark surfaces */
+.tessera-lenses [class~="text-[#1a0dab]"],
+.tessera-lenses [class~="text-[#1a73e8]"],
+.tessera-lenses [class~="text-[#1967d2]"],
+.tessera-lenses [class~="text-[#4338ca]"],
+.tessera-lenses [class~="text-[#4f46e5]"] {
+  color: #93c5fd;
+}
+
+/* Primary action pills inside lenses */
+.tessera-lenses [class~="bg-[#18181b]"] {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.tessera-lenses [class~="bg-[#18181b]"]:hover {
+  background-color: #1d4ed8;
+}
+
+/* Semantic badges (Rose / Emerald / Orange / Indigo / Amber / Blue + opacity modifiers) */
+.tessera-lenses [class*="bg-[#fff1f2]"],
+.tessera-lenses [class*="bg-rose-50"] {
+  background-color: rgba(244, 63, 94, 0.12);
+}
+.tessera-lenses tr[class*="bg-[#fff1f2]"] td,
+.tessera-lenses tr[class*="bg-[#fff1f2]"] th {
+  background-color: #211519;
+}
+.tessera-lenses [class~="text-[#be123c]"] {
+  color: #fda4af;
+}
+.tessera-lenses [class~="border-rose-200"] {
+  border-color: rgba(244, 63, 94, 0.32);
+}
+
+.tessera-lenses [class*="bg-[#ecfdf5]"] {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+.tessera-lenses [class~="text-[#047857]"] {
+  color: #6ee7b7;
+}
+.tessera-lenses [class~="border-emerald-200"] {
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+.tessera-lenses [class*="bg-[#fff7ed]"] {
+  background-color: rgba(249, 115, 22, 0.15);
+}
+.tessera-lenses [class~="text-[#c2410c]"] {
+  color: #fdba74;
+}
+.tessera-lenses [class~="border-orange-200"] {
+  border-color: rgba(249, 115, 22, 0.32);
+}
+
+.tessera-lenses [class*="bg-[#fffbeb]"] {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+.tessera-lenses [class~="text-[#b45309]"] {
+  color: #fcd34d;
+}
+.tessera-lenses [class~="border-amber-200"] {
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+.tessera-lenses [class*="bg-[#eef2ff]"],
+.tessera-lenses [class*="bg-[#e8f0fe]"],
+.tessera-lenses [class*="bg-[#d2e3fc]"] {
+  background-color: rgba(59, 130, 246, 0.14);
+}
+.tessera-lenses [class~="border-indigo-200"],
+.tessera-lenses [class~="border-[#1a73e8]"] {
+  border-color: rgba(59, 130, 246, 0.34);
+}
+
+/* Sticky dark table & mobile card collapse */
+.tessera-lenses .cd-table thead th {
+  background: #141416;
+  color: #a1a1aa;
+}
+
+.tessera-lenses .cd-table tbody th {
+  background: #19191c;
+}
+
+.tessera-lenses .cd-table tbody tr:hover td,
+.tessera-lenses .cd-table tbody tr:hover th {
+  background: #1f1f24;
+}
+
+@container (width < 640px) {
+  .tessera-lenses .cd-table-responsive tr {
+    background: #19191c;
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  .tessera-lenses .cd-table-responsive tbody th,
+  .tessera-lenses .cd-table-responsive td {
+    border-bottom-color: rgba(255, 255, 255, 0.07);
+  }
+  .tessera-lenses .cd-table-responsive td::before {
+    color: #a1a1aa;
+  }
+}
+
+.tessera-lenses #rival-shopping,
+.tessera-lenses #passage-diff {
+  scroll-margin-top: 4.5rem;
+}
+
+.tessera-lenses .line-shimmer {
+  background: linear-gradient(90deg, #19191c 0%, #27272e 45%, #19191c 90%);
+  background-size: 200% 100%;
+}

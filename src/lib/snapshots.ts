@@ -91,9 +91,13 @@ export function hydrateSnapshotIntoCollected(
   const aiOverview = parseAiOverview(snapshot.raw.aiOverview);
   const aiMode = parseAiMode(snapshot.raw.aiMode);
 
-  const targetDomain = normalizeDomain(overrideTarget || snapshot.targetDomain);
+  const targetDomain = normalizeDomain(
+    overrideTarget !== undefined ? overrideTarget : snapshot.targetDomain,
+  );
   const competitorDomain = normalizeDomain(
-    overrideCompetitor || snapshot.competitorDomain,
+    overrideCompetitor !== undefined
+      ? overrideCompetitor
+      : snapshot.competitorDomain,
   );
 
   const candidateDomains = Array.from(
