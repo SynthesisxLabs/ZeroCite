@@ -24,6 +24,7 @@ interface PreviewLensProps {
   surface: PreviewSurface;
   onChangeSurface: (surface: PreviewSurface) => void;
   onJumpToFix: () => void;
+  onRetryAudit?: () => void;
 }
 
 interface RawCitationLink {
@@ -546,19 +547,51 @@ function GoogleAiModeHeader({
 function ChatGptMarkdownBody({
   text,
   statusNote,
+  aiModeRefCount,
+  onViewAiMode,
+  onRetryAudit,
 }: {
   text: string;
   statusNote?: string;
+  aiModeRefCount?: number;
+  onViewAiMode?: () => void;
+  onRetryAudit?: () => void;
 }) {
   if (!text) {
     return (
-      <div className="rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-4 text-[14px] text-[#5d5d5d]">
-        <p className="font-medium text-[#0d0d0d]">
-          No ChatGPT assistant response captured for this query.
-        </p>
-        <p className="mt-1 text-xs text-[#6b7280]">
-          {statusNote ||
-            "Scrapingdog /chatgpt returned an empty conversation[]. Empty responses are not cached — run again with Live Run to retry."}
+      <div className="space-y-3 rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-4 text-[14px] text-[#5d5d5d]">
+        <div>
+          <p className="font-semibold text-[#0d0d0d]">
+            ChatGPT web session blocked by upstream OpenAI guest wall
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-[#52525b]">
+            {statusNote ||
+              "Scrapingdog /chatgpt opens an anonymous guest session on chatgpt.com, which frequently shows 'Web search — Log in to use' or 'Sign in to continue' and returns empty conversation[]. Empty replies cost 0 audit credits and are never cached."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {onRetryAudit && (
+            <button
+              type="button"
+              onClick={onRetryAudit}
+              className="rounded-lg bg-[#0d0d0d] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#262626]"
+            >
+              Retry ChatGPT (Live Run)
+            </button>
+          )}
+          {onViewAiMode && (
+            <button
+              type="button"
+              onClick={onViewAiMode}
+              className="rounded-lg border border-[#d4d4d8] bg-white px-3 py-1.5 text-xs font-medium text-[#18181b] transition hover:bg-[#f4f4f5]"
+            >
+              View Google AI Mode ({aiModeRefCount ?? 0} citations) &rarr;
+            </button>
+          )}
+        </div>
+        <p className="text-[11px] text-[#71717a]">
+          Tip: Add <code className="font-mono text-[#18181b]">OPENAI_API_KEY</code> to{" "}
+          <code className="font-mono text-[#18181b]">.env.local</code> to enable automatic 2s official OpenAI web-search fallback whenever Scrapingdog hits a guest login wall.
         </p>
       </div>
     );
@@ -620,6 +653,7 @@ export function PreviewLens({
   surface,
   onChangeSurface,
   onJumpToFix,
+  onRetryAudit,
 }: PreviewLensProps) {
   const preview = report.preview ?? {
     organicResults: [],
@@ -670,7 +704,7 @@ export function PreviewLens({
       label: "ChatGPT",
       countLabel: report.chatGptAnswer
         ? `${preview.chatGptMatches.length} matched`
-        : "Empty",
+        : "Unavailable",
     },
   ];
 
@@ -1020,6 +1054,9 @@ export function PreviewLens({
                     report.surfacesMeta.find((s) => s.surface === "chatgpt")
                       ?.note
                   }
+                  aiModeRefCount={preview.aiModeRefs.length}
+                  onViewAiMode={() => onChangeSurface("ai_mode")}
+                  onRetryAudit={onRetryAudit}
                 />
 
                 <div className="flex flex-wrap items-center gap-2 pt-2">

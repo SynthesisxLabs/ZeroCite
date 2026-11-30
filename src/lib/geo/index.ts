@@ -4,3 +4,4 @@ export * from "./diff";
 export * from "./patcher";
 export * from "./exporter";
 export * from "./report";
+export * from "./benchmark";

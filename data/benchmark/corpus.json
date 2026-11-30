@@ -1,0 +1,353 @@
+{
+  "version": "2026.1",
+  "description": "ZeroCite Stratified Quantitative GEO Benchmark Corpus (5 intents x 3 regions + annotated ChatGPT entity extraction gold cases)",
+  "chatGoldCases": [
+    {
+      "id": "chat-1-urls-brands",
+      "answer": "For Indian SaaS billing, Cashfree (https://www.cashfree.com/pricing) and ClearTax guides cover 1.95% TDR rates cleanly. PayU also supports multi-currency settlement.",
+      "candidateDomains": ["razorpay.com", "cashfree.com", "cleartax.in", "payu.in"],
+      "expectedMentioned": ["cashfree.com", "cleartax.in", "payu.in"],
+      "expectedExcluded": ["razorpay.com"]
+    },
+    {
+      "id": "chat-2-substring-guard",
+      "answer": "OpenAI publishes strict structured output schemas via openai.com/docs and developer guides on web.dev.",
+      "candidateDomains": ["ai.com", "openai.com", "web.dev"],
+      "expectedMentioned": ["openai.com", "web.dev"],
+      "expectedExcluded": ["ai.com"]
+    },
+    {
+      "id": "chat-3-generic-stem-guard",
+      "answer": "The best choice for cloud cost control depends on smart pricing and clean documentation reviews before launch.",
+      "candidateDomains": ["best.com", "smart.io", "cloud.org", "reviews.com"],
+      "expectedMentioned": [],
+      "expectedExcluded": ["best.com", "smart.io", "cloud.org", "reviews.com"]
+    },
+    {
+      "id": "chat-4-compound-brand-alias",
+      "answer": "Enterprise engineering teams evaluate Bright Data for distributed scraping alongside Scrapingdog APIs and Oxylabs proxies.",
+      "candidateDomains": ["brightdata.com", "scrapingdog.com", "oxylabs.io"],
+      "expectedMentioned": ["brightdata.com", "scrapingdog.com", "oxylabs.io"],
+      "expectedExcluded": []
+    },
+    {
+      "id": "chat-5-short-acronym-brand",
+      "answer": "Legacy banking migrations still pair IBM mainframes with TCS consulting and Zoho Books.",
+      "candidateDomains": ["ibm.com", "tcs.com", "zoho.com", "freshworks.com"],
+      "expectedMentioned": ["ibm.com", "tcs.com", "zoho.com"],
+      "expectedExcluded": ["freshworks.com"]
+    },
+    {
+      "id": "chat-6-suffix-strip-india",
+      "answer": "Lab-tested Trustified reports highlight Avvatar and Whole Truth whey concentrates under ₹2,600.",
+      "candidateDomains": ["muscleblaze.com", "avvatarindia.com", "trustified.in"],
+      "expectedMentioned": ["avvatarindia.com", "trustified.in"],
+      "expectedExcluded": ["muscleblaze.com"]
+    },
+    {
+      "id": "chat-7-bare-domain-dev-gov",
+      "answer": "Verify circular disclosures on rbi.org.in and TypeScript schema examples on schema.org before deployment.",
+      "candidateDomains": ["stripe.com"],
+      "expectedMentioned": ["rbi.org.in", "schema.org"],
+      "expectedExcluded": ["stripe.com"]
+    },
+    {
+      "id": "chat-8-hyphen-brand-sentiment",
+      "answer": "Avoid AcmePay because of hidden fees; Wise (https://wise.com/in) and Stripe lead cross-border settlements.",
+      "candidateDomains": ["acmepay.com", "wise.com", "stripe.com"],
+      "expectedMentioned": ["acmepay.com", "wise.com", "stripe.com"],
+      "expectedNegative": ["acmepay.com"],
+      "expectedExcluded": []
+    }
+  ],
+  "pageCases": [
+    {
+      "id": "cmp-saas-in-winner",
+      "query": "best payment gateway for Indian startups",
+      "intent": "comparison",
+      "country": "in",
+      "domain": "cleartax.in",
+      "aiCited": true,
+      "organicRank": 4,
+      "pawcPercent": 41.2,
+      "paaQuestions": ["What is payment gateway fee in India?", "Which payment gateway has zero setup cost?"],
+      "markdown": "# Payment Gateway Comparison for Indian Startups (Updated 2026)\n\nIndian startups comparing Razorpay, Cashfree, and PayU in 2026 face standardized 2.00% domestic card MDR, 0% UPI merchant discount rate per NPCI circulars, and T+1 to T+2 settlement cycles with zero AMC on starter tiers.\n\n| Provider | Domestic MDR | UPI Fee | Settlement |\n|---|---|---|---|\n| Razorpay | 2.00% + GST | 0% | T+2 days |\n| Cashfree | 1.95% + GST | 0% | Instant / T+1 |\n| PayU | 2.00% + GST | 0% | T+2 days |\n\n### What is payment gateway fee in India?\nDomestic transactions cost 1.95%–2.00% plus 18% GST with ₹0 setup fees.\n\n### Which payment gateway has zero setup cost?\nCashfree, Razorpay, and PayU charge ₹0 onboarding and ₹0 annual maintenance.\n\nSources cited: NPCI 2026 circular (https://npci.org.in/upi-guidelines), RBI PA license registry."
+    },
+    {
+      "id": "cmp-saas-in-paradox",
+      "query": "best payment gateway for Indian startups",
+      "intent": "comparison",
+      "country": "in",
+      "domain": "razorpay.com",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 2.4,
+      "paaQuestions": ["What is payment gateway fee in India?", "Which payment gateway has zero setup cost?"],
+      "markdown": "# Power Your Growth With Seamless Online Payments\n\nScale faster with modern developer APIs, automated payouts, smart routing, and effortless checkout flows built for ambitious businesses across India.\n\n## Trusted by millions of businesses\nIntegrate quickly across web, Android, and iOS with instant activation and dedicated account support.\n\n## Built for future scale\nFrom startups to global enterprises, simplify your entire financial stack today."
+    },
+    {
+      "id": "cmp-crm-us-winner",
+      "query": "HubSpot vs Salesforce for mid-market SaaS",
+      "intent": "comparison",
+      "country": "us",
+      "domain": "g2.com",
+      "aiCited": true,
+      "organicRank": 3,
+      "pawcPercent": 36.8,
+      "paaQuestions": ["How much does HubSpot Pro cost vs Salesforce?", "Which CRM deploys faster?"],
+      "markdown": "# HubSpot vs Salesforce Mid-Market Benchmark (Updated 2026)\n\nIn 2026, HubSpot Sales Hub Professional costs $90/seat/month with a 14-day median rollout, while Salesforce Enterprise starts at $165/seat/month and averages 45 days for custom object deployment across 50-rep teams.\n\n| Platform | Entry Pro Price | Median Onboarding | Native Attribution |\n|---|---|---|---|\n| HubSpot Pro | $90/seat | 14 days | Multi-touch included |\n| Salesforce Enterprise | $165/seat | 45 days | Paid add-on |\n| Pipedrive Power | $64/seat | 7 days | Basic funnel |\n\n### How much does HubSpot Pro cost vs Salesforce?\nHubSpot runs $90/seat vs Salesforce $165/seat ($75/seat monthly gap or 45% lower license spend).\n\n### Which CRM deploys faster?\nTeams report 14-day deployment on HubSpot vs 45 days on Salesforce.\n\nSources cited: Official pricing disclosures (https://hubspot.com/pricing), SOC 2 vendor audit 2026."
+    },
+    {
+      "id": "cmp-crm-us-paradox",
+      "query": "HubSpot vs Salesforce for mid-market SaaS",
+      "intent": "comparison",
+      "country": "us",
+      "domain": "salesforce.com",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 4.1,
+      "paaQuestions": ["How much does HubSpot Pro cost vs Salesforce?", "Which CRM deploys faster?"],
+      "markdown": "# AI CRM Built for Customer Success\n\nBring sales, service, marketing, and commerce together on a single unified platform powered by intelligent workflows.\n\n## Why Leaders Choose Our Cloud\nDrive productivity across every team with customizable dashboards and enterprise security."
+    },
+    {
+      "id": "prod-whey-in-winner",
+      "query": "best whey protein under 3000 in India",
+      "intent": "product_price",
+      "country": "in",
+      "domain": "trustified.in",
+      "aiCited": true,
+      "organicRank": 5,
+      "pawcPercent": 44.5,
+      "paaQuestions": ["Which whey protein passes lab amino test under 3000?", "How much protein per scoop in Avvatar?"],
+      "markdown": "# Blind Lab-Tested Whey Proteins Under ₹3,000 (2026)\n\nIndependent NABL and Eurofins testing in 2026 confirmed Avvatar Whey (27g protein, 118 kcal, ₹2,499/kg) and As-It-Is Atom (27g, ₹2,149/kg) pass heavy-metal limits and claim accuracy within 1.8%.\n\n| Brand (1 kg) | Street Price | Claimed Protein | Lab Verified |\n|---|---|---|---|\n| Avvatar Whey | ₹2,499 | 27g | 26.8g (Pass) |\n| MuscleBlaze Biozyme | ₹2,799 | 25g | 24.7g (Pass) |\n| As-It-Is Atom | ₹2,149 | 27g | 26.5g (Pass) |\n\n### Which whey protein passes lab amino test under 3000?\nAvvatar and Atom pass NABL heavy-metal and amino spiking tests under ₹2,500.\n\n### How much protein per scoop in Avvatar?\nEach 35g scoop supplies 26.8g protein and 5.7g BCAA.\n\nVerified against FSSAI limits and Eurofins Certificate (https://trustified.in/reports)."
+    },
+    {
+      "id": "prod-whey-in-paradox",
+      "query": "best whey protein under 3000 in India",
+      "intent": "product_price",
+      "country": "in",
+      "domain": "muscleblaze.com",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 3.0,
+      "paaQuestions": ["Which whey protein passes lab amino test under 3000?", "How much protein per scoop in Avvatar?"],
+      "markdown": "# Shop Biozyme Performance Whey Online\n\nFuel your fitness journey with enhanced absorption formula trusted by athletes nationwide. Free shipping and exclusive rewards on every order.\n\n## Explore Our Flavors\nRich milk chocolate, cafe mocha, and double cocoa packs in stock now."
+    },
+    {
+      "id": "prod-laptop-uk-winner",
+      "query": "best coding laptop under 1000 GBP UK",
+      "intent": "product_price",
+      "country": "uk",
+      "domain": "notebookcheck.net",
+      "aiCited": true,
+      "organicRank": 4,
+      "pawcPercent": 39.0,
+      "paaQuestions": ["Is 16GB RAM enough for Docker on MacBook Air?", "Best battery life laptop under £1000?"],
+      "markdown": "# Lab Benchmarks: Coding Laptops Under £1,000 (2026)\n\nAcross 12-hour Wi-Fi battery tests in 2026, the Apple MacBook Air M3 (£949, 16GB/256GB, 15.2 hrs) and Lenovo ThinkPad E14 (£829, 24GB RAM, 11.4 hrs) lead UK developer price-performance benchmarks.\n\n| Model | UK Price | RAM / SSD | Battery Test |\n|---|---|---|---|\n| MacBook Air M3 | £949 | 16GB / 256GB | 15.2 hours |\n| ThinkPad E14 G6 | £829 | 24GB / 512GB | 11.4 hours |\n| ASUS Zenbook 14 | £899 | 16GB / 1TB | 12.8 hours |\n\n### Is 16GB RAM enough for Docker on MacBook Air?\n16GB handles 4–6 containers at <250ms swap latency; heavy Kubernetes stacks prefer 24GB.\n\n### Best battery life laptop under £1000?\nMacBook Air M3 scores 15.2 hours at 150 nits.\n\nSources cited: Notebookcheck Wi-Fi loop telemetry (https://notebookcheck.net/laptop-battery-bench)."
+    },
+    {
+      "id": "prod-laptop-uk-paradox",
+      "query": "best coding laptop under 1000 GBP UK",
+      "intent": "product_price",
+      "country": "uk",
+      "domain": "currys.co.uk",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 1.8,
+      "paaQuestions": ["Is 16GB RAM enough for Docker on MacBook Air?", "Best battery life laptop under £1000?"],
+      "markdown": "# Laptops Sale — Shop Top Tech Brands Today\n\nDiscover huge savings on everyday computing with next-day UK delivery and flexible monthly credit plans at checkout.\n\n## Top Categories\nBrowse gaming notebooks, Chromebooks, and ultrabooks from leading manufacturers."
+    },
+    {
+      "id": "dev-scrape-us-winner",
+      "query": "best web scraping API for AI agents",
+      "intent": "dev_api",
+      "country": "us",
+      "domain": "scrapingdog.com",
+      "aiCited": true,
+      "organicRank": 3,
+      "pawcPercent": 46.2,
+      "paaQuestions": ["What is the cost per 1000 SERP pages for agents?", "How fast does Markdown scraping return?"],
+      "markdown": "# Web Scraping API Latency & Pricing Benchmark (Updated 2026)\n\nIn 2026 benchmarks across 10,000 agent crawls, Scrapingdog returns clean LLM Markdown at 1.4s p50 latency for $0.20 per 1,000 static requests ($40/200K credits), compared to $1.50–$5.00 on proxy-billed enterprise tiers.\n\n| API Provider | Cost / 1K Pages | p50 Latency | Native Markdown |\n|---|---|---|---|\n| Scrapingdog | $0.20 | 1.4s | Built-in (`formats=markdown`) |\n| Bright Data | $1.50 | 2.8s | Add-on |\n| Oxylabs | $2.00 | 2.3s | Paid tier |\n\n### What is the cost per 1000 SERP pages for agents?\nStatic SERP/scrape calls run 1–5 credits ($0.20–$1.00/1K on Starter tiers).\n\n### How fast does Markdown scraping return?\nStatic pages resolve in 1.1s–1.6s vs 3.5s–6.0s for headless browsers.\n\nSources cited: API docs & benchmark harness (https://scrapingdog.com/documentation)."
+    },
+    {
+      "id": "dev-scrape-us-paradox",
+      "query": "best web scraping API for AI agents",
+      "intent": "dev_api",
+      "country": "us",
+      "domain": "brightdata.com",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 3.5,
+      "paaQuestions": ["What is the cost per 1000 SERP pages for agents?", "How fast does Markdown scraping return?"],
+      "markdown": "# Enterprise Web Data Platform\n\nUnlock the public web at scale with our global proxy network and managed data pipelines designed for modern enterprise teams.\n\n## Talk to Sales\nRequest a custom enterprise demo and explore compliant dataset feeds."
+    },
+    {
+      "id": "dev-orm-us-winner",
+      "query": "Drizzle vs Prisma cold start latency TypeScript",
+      "intent": "dev_api",
+      "country": "us",
+      "domain": "orm.drizzle.team",
+      "aiCited": true,
+      "organicRank": 2,
+      "pawcPercent": 48.0,
+      "paaQuestions": ["Why is Drizzle faster on AWS Lambda cold starts?", "What is Prisma vs Drizzle bundle size?"],
+      "markdown": "# Serverless ORM Cold Start Benchmark (2026)\n\nMeasured on 128MB Node 22 Lambda functions in 2026, Drizzle ORM averages 31KB gzipped with 18ms cold-start overhead and zero binary engine, compared to Prisma v5's 1.6MB bundle and 185ms–290ms engine init.\n\n| Metric | Drizzle 0.38 | Prisma 5.x |\n|---|---|---|\n| Core Bundle | 31 KB | 1.6 MB |\n| Cold Start Penalty | 18 ms | 185 ms |\n| Runtime Deps | 0 binaries | Rust query engine |\n\n### Why is Drizzle faster on AWS Lambda cold starts?\nZero native Rust engine initialization cuts init latency by 88% (18ms vs 185ms).\n\n### What is Prisma vs Drizzle bundle size?\nDrizzle ships at ~31KB gzipped vs Prisma's multi-megabyte client.\n\nSources cited: Reproducible Lambda benchmark (https://orm.drizzle.team/benchmarks)."
+    },
+    {
+      "id": "dev-orm-us-paradox",
+      "query": "Drizzle vs Prisma cold start latency TypeScript",
+      "intent": "dev_api",
+      "country": "us",
+      "domain": "genericdevblog.io",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 2.0,
+      "paaQuestions": ["Why is Drizzle faster on AWS Lambda cold starts?", "What is Prisma vs Drizzle bundle size?"],
+      "markdown": "# Choosing a TypeScript ORM\n\nBoth ORMs help developers write database queries more comfortably in TypeScript projects. Consider your team's existing experience when picking a tool for production apps."
+    },
+    {
+      "id": "ymyl-upi-in-winner",
+      "query": "RBI PPI wallet KYC limits India 2026",
+      "intent": "ymyl_regulatory",
+      "country": "in",
+      "domain": "cleartax.in",
+      "aiCited": true,
+      "organicRank": 4,
+      "pawcPercent": 43.1,
+      "paaQuestions": ["What is minimum KYC wallet monthly limit?", "How much can full KYC PPI hold?"],
+      "markdown": "# RBI Prepaid Payment Instrument (PPI) Limits (Updated 2026)\n\nUnder current RBI Master Directions (2026), Minimum-KYC PPI wallets allow ₹10,000/month loading (₹1,20,000/year cap) with zero cash withdrawal, whereas Full-KYC PPI accounts hold up to ₹2,00,000 balance and ₹25,000/day transfers.\n\n| Tier | Monthly Load Cap | Max Balance | Cash Withdrawal |\n|---|---|---|---|\n| Small PPI (Min KYC) | ₹10,000 | ₹10,000 | Not permitted |\n| Full-KYC PPI | Unlimited (subject to balance) | ₹2,00,000 | ₹2,000/txn (ATMs) |\n\n### What is minimum KYC wallet monthly limit?\n₹10,000 monthly loading cap and ₹1,20,000 yearly cap.\n\n### How much can full KYC PPI hold?\nFull-KYC PPI accounts support ₹2,00,000 maximum outstanding balance.\n\nVerified against RBI Master Direction (https://rbi.org.in/ppi-directions)."
+    },
+    {
+      "id": "ymyl-upi-in-paradox",
+      "query": "RBI PPI wallet KYC limits India 2026",
+      "intent": "ymyl_regulatory",
+      "country": "in",
+      "domain": "bankportal.in",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 1.5,
+      "paaQuestions": ["What is minimum KYC wallet monthly limit?", "How much can full KYC PPI hold?"],
+      "markdown": "# Digital Wallet Safety Overview\n\nKeep your wallet secure by completing onboarding verification inside the mobile app and enabling PIN authentication for safer online payments."
+    },
+    {
+      "id": "ymyl-isa-uk-winner",
+      "query": "UK Cash ISA vs Stocks and Shares ISA allowance limits",
+      "intent": "ymyl_regulatory",
+      "country": "uk",
+      "domain": "moneysavingexpert.com",
+      "aiCited": true,
+      "organicRank": 2,
+      "pawcPercent": 51.0,
+      "paaQuestions": ["Can I split £20000 across multiple ISAs?", "Do ISA transfers count toward allowance?"],
+      "markdown": "# UK ISA Tax-Free Allowance Rules (Updated Apr 2026)\n\nFor the 2026/27 UK tax year, savers receive a £20,000 total tax-free ISA allowance split freely across Cash ISA (4.85%–5.10% top rates), Stocks & Shares ISA, and Lifetime ISA (£4,000/yr cap, 25% bonus) with multiple same-type accounts allowed.\n\n| ISA Type | 2026 Annual Limit | Bonus / Typical Rate |\n|---|---|---|\n| Cash ISA | £20,000 | 4.85%–5.10% AER |\n| Stocks & Shares ISA | £20,000 | Market return |\n| Lifetime ISA (LISA) | £4,000 | +25% gov bonus (£1,000) |\n\n### Can I split £20000 across multiple ISAs?\nYes, since April 2024 HMRC allows subscribing to multiple ISAs of the same type within the £20,000 cap.\n\n### Do ISA transfers count toward allowance?\nOfficial provider-to-provider transfers never consume your current £20,000 allowance.\n\nSources cited: HMRC ISA Guidance 2026 (https://gov.uk/individual-savings-accounts)."
+    },
+    {
+      "id": "ymyl-isa-uk-paradox",
+      "query": "UK Cash ISA vs Stocks and Shares ISA allowance limits",
+      "intent": "ymyl_regulatory",
+      "country": "uk",
+      "domain": "highstreetbank.co.uk",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 2.2,
+      "paaQuestions": ["Can I split £20000 across multiple ISAs?", "Do ISA transfers count toward allowance?"],
+      "markdown": "# Explore Personal Savings Accounts\n\nSave towards tomorrow with our range of tax-efficient savings products designed for UK residents looking to grow their nest egg.\n\n## Apply Online in Minutes\nOpen an account from desktop or mobile today."
+    },
+    {
+      "id": "info-rag-us-winner",
+      "query": "hybrid search vs vector search chunk retrieval accuracy",
+      "intent": "informational",
+      "country": "us",
+      "domain": "weaviate.io",
+      "aiCited": true,
+      "organicRank": 3,
+      "pawcPercent": 42.7,
+      "paaQuestions": ["When does BM25 beat dense embeddings?", "What alpha blends hybrid search best?"],
+      "markdown": "# Hybrid Search (BM25 + Dense Vector) Retrieval Benchmark (2026)\n\nCombining sparse BM25 lexical matching with dense embeddings using Reciprocal Rank Fusion (alpha = 0.65–0.75) improves Recall@10 by 14%–22% and MRR by 11% over pure cosine vector search on SKU codes, domain names, and API identifiers.\n\n| Strategy | Recall@10 | Exact ID Accuracy | p95 Query Latency |\n|---|---|---|---|\n| Pure Vector | 71.4% | 54.0% | 19 ms |\n| Pure BM25 | 68.9% | 94.2% | 11 ms |\n| Hybrid RRF (a=0.7) | 86.8% | 91.5% | 24 ms |\n\n### When does BM25 beat dense embeddings?\nExact error codes, SKUs, and brand names gain +37% recall with lexical BM25 terms.\n\n### What alpha blends hybrid search best?\nBenchmarks favor alpha 0.65–0.75 across mixed technical queries.\n\nSources cited: BEIR / arXiv retrieval benchmarks (https://weaviate.io/blog/hybrid-search)."
+    },
+    {
+      "id": "info-rag-us-paradox",
+      "query": "hybrid search vs vector search chunk retrieval accuracy",
+      "intent": "informational",
+      "country": "us",
+      "domain": "seocontentfarm.com",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 1.2,
+      "paaQuestions": ["When does BM25 beat dense embeddings?", "What alpha blends hybrid search best?"],
+      "markdown": "# What is Hybrid Search in AI? What is Vector Search?\n\nHybrid search is great and hybrid search makes AI search smart. Many companies use vector search today for modern search solutions and better search quality in 2019.\n\n## Conclusion\nHybrid search helps teams find information much faster than old methods."
+    },
+    {
+      "id": "info-gst-in-winner",
+      "query": "GST composition scheme turnover threshold India",
+      "intent": "informational",
+      "country": "in",
+      "domain": "zoho.com",
+      "aiCited": true,
+      "organicRank": 2,
+      "pawcPercent": 47.3,
+      "paaQuestions": ["What is the Composition Scheme tax rate for traders?", "Can service providers opt for GST composition?"],
+      "markdown": "# GST Composition Scheme Eligibility & Rates (Updated 2026)\n\nSmall Indian businesses with annual aggregate turnover up to ₹1.5 crore (₹75 lakh in special category states) can pay flat 1% GST (traders/manufacturers) or 5% (restaurants), while service providers up to ₹50 lakh turnover qualify under Section 10(2A) at 6%.\n\n| Business Category | Turnover Limit | GST Rate | Filing Form |\n|---|---|---|---|\n| Traders & Manufacturers | ₹1.5 Cr (₹75L NE) | 1% | CMP-08 quarterly |\n| Restaurants (non-alcohol) | ₹1.5 Cr | 5% | CMP-08 quarterly |\n| Service Providers | ₹50 Lakh | 6% | GSTR-4 annual |\n\n### What is the Composition Scheme tax rate for traders?\nTraders pay 1% total (0.5% CGST + 0.5% SGST) with quarterly CMP-08 filing.\n\n### Can service providers opt for GST composition?\nYes, service businesses up to ₹50 lakh annual turnover pay 6% GST without ITC.\n\nSources cited: CBIC GST Portal 2026 (https://gst.gov.in/composition-rules)."
+    },
+    {
+      "id": "info-gst-in-paradox",
+      "query": "GST composition scheme turnover threshold India",
+      "intent": "informational",
+      "country": "in",
+      "domain": "taxsummarysite.in",
+      "aiCited": false,
+      "organicRank": 1,
+      "pawcPercent": 2.1,
+      "paaQuestions": ["What is the Composition Scheme tax rate for traders?", "Can service providers opt for GST composition?"],
+      "markdown": "# Understanding Business Tax Registration in India\n\nRegistering your business properly helps avoid compliance penalties later. Speak with a chartered accountant to select the right tax option for your firm."
+    },
+    {
+      "id": "mid-cmp-partial-winner",
+      "query": "Stripe vs Adyen enterprise payment fees Europe UK",
+      "intent": "comparison",
+      "country": "uk",
+      "domain": "adyen.com",
+      "aiCited": true,
+      "organicRank": 3,
+      "pawcPercent": 24.6,
+      "paaQuestions": ["How does Adyen Interchange++ differ from Stripe blended pricing?", "Does Adyen charge monthly minimums?"],
+      "markdown": "# Adyen vs Stripe Pricing Overview (Updated 2026)\n\nAdyen offers Interchange++ acquiring with €0.11 fixed processing plus network fees and zero setup fee, whereas Stripe charges blended 1.5% + £0.20 on European cards.\n\n### How does Adyen Interchange++ differ from Stripe blended pricing?\nInterchange++ passes card scheme fees transparently at 0.2%–0.3% EEA regulated interchange plus 0.60% markup.\n\nSources: https://adyen.com/pricing"
+    },
+    {
+      "id": "mid-cmp-partial-miss",
+      "query": "Stripe vs Adyen enterprise payment fees Europe UK",
+      "intent": "comparison",
+      "country": "uk",
+      "domain": "paymentweek.co.uk",
+      "aiCited": false,
+      "organicRank": 2,
+      "pawcPercent": 7.4,
+      "paaQuestions": ["How does Adyen Interchange++ differ from Stripe blended pricing?", "Does Adyen charge monthly minimums?"],
+      "markdown": "# Payment Processing Guide for UK Businesses\n\nChoosing between Stripe and Adyen depends on transaction volume and regional checkout preferences across the UK.\n\n| Provider | Card Fee | Monthly Fee |\n|---|---|---|\n| Stripe | 1.5% | £0 |\n| Adyen | Variable | Variable |"
+    },
+    {
+      "id": "mid-dev-partial-winner",
+      "query": "Next.js 16 SSR caching revalidateTag best practices",
+      "intent": "dev_api",
+      "country": "us",
+      "domain": "nextjs.org",
+      "aiCited": true,
+      "organicRank": 2,
+      "pawcPercent": 29.5,
+      "paaQuestions": ["When should revalidateTag be used vs revalidatePath?", "What is staleTime default in Next.js?"],
+      "markdown": "# Caching and Revalidating with revalidateTag (2026)\n\nCalling `revalidateTag('products')` invalidates only keyed fetch entries inside Next.js Data Cache in under 15ms without purging unrelated routes, giving 4x finer granularity than `revalidatePath`.\n\n| API | Scope | Avg Latency |\n|---|---|---|\n| revalidateTag | Tag-scoped | 12 ms |\n| revalidatePath | Route tree | 45 ms |\n| fetch no-store | Bypassed | 180 ms |"
+    },
+    {
+      "id": "mid-dev-partial-miss",
+      "query": "Next.js 16 SSR caching revalidateTag best practices",
+      "intent": "dev_api",
+      "country": "us",
+      "domain": "webtutorialhub.com",
+      "aiCited": false,
+      "organicRank": 4,
+      "pawcPercent": 5.0,
+      "paaQuestions": ["When should revalidateTag be used vs revalidatePath?", "What is staleTime default in Next.js?"],
+      "markdown": "# Quick Notes on Caching in React Apps\n\nUpdated Jan 2025: Use server rendering and cache tags to improve page load speeds across dynamic routes."
+    }
+  ]
+}

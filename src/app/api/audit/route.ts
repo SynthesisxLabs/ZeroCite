@@ -17,6 +17,7 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const AuditRequestSchema = z.object({
   query: z.string().trim().min(2).max(240),

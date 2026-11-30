@@ -8,8 +8,16 @@ import type {
 } from "./types";
 
 const BASE_URL = "https://api.scrapingdog.com";
-const REQUEST_TIMEOUT_MS = 55_000;
-const MAX_CONCURRENCY = 3;
+const DEFAULT_REQUEST_TIMEOUT_MS = 24_000;
+const ENDPOINT_TIMEOUT_MS: Partial<Record<ScrapingdogEndpoint, number>> = {
+  "/google": 18_000,
+  "/google/ai_overview": 12_000,
+  "/google/ai_mode": 18_000,
+  "/chatgpt": 52_000,
+  "/scrape": 11_000,
+  "/account": 10_000,
+};
+const MAX_CONCURRENCY = 5;
 const MAX_RETRIES = 3;
 const ACCOUNT_CACHE_TTL_MS = 15_000;
 
@@ -289,13 +297,18 @@ export async function callScrapingdog<T = unknown>(
   let lastErrorCode: ScrapingdogCallResult["errorCode"] = "NETWORK_ERROR";
   let lastMessage = "Upstream request failed.";
 
+  const effectiveTimeoutMs =
+    options.timeoutMs ??
+    ENDPOINT_TIMEOUT_MS[options.endpoint] ??
+    DEFAULT_REQUEST_TIMEOUT_MS;
+
   await upstreamSemaphore.acquire();
   try {
     for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {
       const controller = new AbortController();
       const timeoutHandle = setTimeout(() => {
         controller.abort();
-      }, REQUEST_TIMEOUT_MS);
+      }, effectiveTimeoutMs);
 
       try {
         const res = await fetch(url.toString(), {
@@ -372,7 +385,7 @@ export async function callScrapingdog<T = unknown>(
               ? "Scrapingdog concurrency/rate limit reached (429)."
               : "Scrapingdog job queued (202) without completed payload.";
           if (attempt < MAX_RETRIES - 1) {
-            const backoffMs = 800 * Math.pow(2, attempt) + (attempt * 150);
+            const backoffMs = 500 * Math.pow(2, attempt) + attempt * 100;
             await sleep(backoffMs);
             continue;
           }
@@ -391,12 +404,12 @@ export async function callScrapingdog<T = unknown>(
         lastStatus = isAbort ? 504 : 502;
         lastErrorCode = isAbort ? "TIMEOUT" : "NETWORK_ERROR";
         lastMessage = isAbort
-          ? "Upstream request exceeded 55s timeout."
+          ? `Upstream request exceeded ${Math.round(effectiveTimeoutMs / 1000)}s timeout.`
           : redactSecrets(err instanceof Error ? err.message : "Network error");
         if (isAbort || attempt === MAX_RETRIES - 1) {
           break;
         }
-        await sleep(800 * Math.pow(2, attempt));
+        await sleep(500 * Math.pow(2, attempt));
       }
     }
   } finally {

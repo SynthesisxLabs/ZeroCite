@@ -24,6 +24,8 @@ export function PassageDiffSection({ report }: { report: AuditReportPayload }) {
   const winner = diff.winnerPage;
   const beforeScore = target?.totalScore ?? 0;
   const displayedScore = simulateFixed ? diff.simulatedAfterScore : beforeScore;
+  const beforeCite = target?.citeScore ?? 0;
+  const afterCite = diff.simulatedAfterCiteScore ?? beforeCite;
 
   const activePatchText =
     patchTab === "agent"
@@ -69,8 +71,8 @@ export function PassageDiffSection({ report }: { report: AuditReportPayload }) {
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="font-mono tabular-nums">
             {simulateFixed
-              ? `Simulated Patched (${displayedScore}/6)`
-              : `Simulate Patch (${beforeScore}/6 -> 6/6)`}
+              ? `Simulated (${displayedScore}/6 · ${afterCite}/100)`
+              : `Simulate Patch (${beforeScore}/6 -> ${diff.simulatedAfterScore}/6 · ${afterCite}/100)`}
           </span>
         </button>
       </div>

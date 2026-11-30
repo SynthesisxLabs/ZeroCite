@@ -1,0 +1,152 @@
+{
+  "version": "2026.1",
+  "generatedAt": "2026-11-30T20:48:06.409Z",
+  "corpusStats": {
+    "chatGoldCases": 8,
+    "pageCases": 24,
+    "intentsCovered": 5,
+    "regionsCovered": 3
+  },
+  "parserEvaluation": {
+    "precision": 1,
+    "recall": 1,
+    "f1": 1,
+    "falsePositives": 0,
+    "falseNegatives": 0,
+    "sentimentAccuracy": 1
+  },
+  "predictiveMetrics": {
+    "auroc": 1,
+    "spearmanRho": 0.814,
+    "ndcgAt2": 1,
+    "brierScore": 0.0203,
+    "ece": 0.0755,
+    "meanCitedCiteScore": 87,
+    "meanUncitedCiteScore": 8,
+    "citeScoreSeparation": 79,
+    "calibrationBins": [
+      {
+        "label": "0–20",
+        "count": 11,
+        "meanPredictedProb": 0.035,
+        "empiricalCitationRate": 0
+      },
+      {
+        "label": "21–40",
+        "count": 1,
+        "meanPredictedProb": 0.166,
+        "empiricalCitationRate": 0
+      },
+      {
+        "label": "41–60",
+        "count": 2,
+        "meanPredictedProb": 0.538,
+        "empiricalCitationRate": 1
+      },
+      {
+        "label": "61–80",
+        "count": 0,
+        "meanPredictedProb": 0,
+        "empiricalCitationRate": 0
+      },
+      {
+        "label": "81–100",
+        "count": 10,
+        "meanPredictedProb": 0.966,
+        "empiricalCitationRate": 1
+      }
+    ]
+  },
+  "signalAblation": [
+    {
+      "signal": "direct_answer_lead",
+      "ablatedAuroc": 1,
+      "deltaAuroc": 0,
+      "ablatedRho": 0.89,
+      "deltaRho": 0.076
+    },
+    {
+      "signal": "comparison_table",
+      "ablatedAuroc": 1,
+      "deltaAuroc": 0,
+      "ablatedRho": 0.867,
+      "deltaRho": 0.053
+    },
+    {
+      "signal": "numerical_density",
+      "ablatedAuroc": 1,
+      "deltaAuroc": 0,
+      "ablatedRho": 0.878,
+      "deltaRho": 0.064
+    },
+    {
+      "signal": "freshness_markers",
+      "ablatedAuroc": 1,
+      "deltaAuroc": 0,
+      "ablatedRho": 0.867,
+      "deltaRho": 0.053
+    },
+    {
+      "signal": "paa_alignment",
+      "ablatedAuroc": 1,
+      "deltaAuroc": 0,
+      "ablatedRho": 0.878,
+      "deltaRho": 0.064
+    },
+    {
+      "signal": "attribution_schema",
+      "ablatedAuroc": 1,
+      "deltaAuroc": 0,
+      "ablatedRho": 0.913,
+      "deltaRho": 0.099
+    }
+  ],
+  "counterfactualUplift": {
+    "sampleCount": 12,
+    "meanPreCiteScore": 8,
+    "meanPostCiteScore": 100,
+    "meanDeltaCiteScore": 91.8,
+    "ci95Low": 87.6,
+    "ci95High": 96,
+    "wilcoxonPValue": 0.0025,
+    "meanPreSignals": 0.3,
+    "meanPostSignals": 6
+  },
+  "intentBreakdown": [
+    {
+      "intent": "comparison",
+      "cases": 6,
+      "meanCitedScore": 82,
+      "meanUncitedScore": 12,
+      "meanPatchGain": 70
+    },
+    {
+      "intent": "product_price",
+      "cases": 4,
+      "meanCitedScore": 90,
+      "meanUncitedScore": 4,
+      "meanPatchGain": 86
+    },
+    {
+      "intent": "dev_api",
+      "cases": 6,
+      "meanCitedScore": 80,
+      "meanUncitedScore": 7,
+      "meanPatchGain": 73
+    },
+    {
+      "intent": "ymyl_regulatory",
+      "cases": 4,
+      "meanCitedScore": 94,
+      "meanUncitedScore": 10,
+      "meanPatchGain": 84
+    },
+    {
+      "intent": "informational",
+      "cases": 4,
+      "meanCitedScore": 94,
+      "meanUncitedScore": 7,
+      "meanPatchGain": 87
+    }
+  ]
+}
