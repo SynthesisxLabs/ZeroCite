@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, GitCompareArrows, LogOut } from "lucide-react";
 import {
@@ -38,6 +38,7 @@ export function CiteDiffWorkbench({
   isDemoPreview,
 }: CiteDiffWorkbenchProps) {
   const baseId = useId();
+  const pathname = usePathname();
   const router = useRouter();
 
   async function handleSignOut() {
@@ -47,6 +48,7 @@ export function CiteDiffWorkbench({
       // best-effort
     }
     router.push("/");
+    router.refresh();
   }
   const wb = useAuditWorkbench({
     initialReport,
@@ -111,7 +113,7 @@ export function CiteDiffWorkbench({
           <div className="flex items-center gap-2">
             {isDemoPreview || !userEmail ? (
               <Link
-                href="/?next=/audit"
+                href={`/login?next=${encodeURIComponent(pathname || "/audit")}`}
                 className="rounded-lg border border-[#e4e4e7] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181b] hover:bg-[#f4f4f5]"
               >
                 Sign In

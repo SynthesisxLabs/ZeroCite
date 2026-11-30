@@ -35,7 +35,7 @@ const STAGE_TABS: Array<{ id: PreviewStageTab; label: string }> = [
 ];
 
 export function WelcomeLanding({
-  nextPath = "/dashboard",
+  nextPath = "/audit",
   initialAuthError = null,
   supabaseConfigured,
 }: WelcomeLandingProps) {
@@ -269,7 +269,7 @@ export function WelcomeLanding({
           </li>
           <li>
             <Link
-              href="/dashboard?demo=1"
+              href="/audit?demo=1"
               className="flex h-11 items-center rounded-xl px-3 text-sm font-medium text-[#1a0e08] hover:bg-[#f3eee7]"
             >
               Open Cached Demo
@@ -348,7 +348,7 @@ export function WelcomeLanding({
             </div>
 
             <Link
-              href="/dashboard?demo=1"
+              href="/audit?demo=1"
               className="zc-nav-cta inline-flex h-[44px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[11px] px-5 text-[14.5px] font-medium sm:w-auto"
             >
               <span>Open Demo Workbench</span>
@@ -591,7 +591,7 @@ export function WelcomeLanding({
                       <span>Continue with Google</span>
                     </button>
                     <Link
-                      href="/dashboard?demo=1"
+                      href="/audit?demo=1"
                       className="font-medium text-[#ffc9a3] hover:text-white"
                     >
                       Skip login → Cached Demo
