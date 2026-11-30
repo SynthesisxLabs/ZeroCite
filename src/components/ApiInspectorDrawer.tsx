@@ -79,7 +79,7 @@ export function ApiInspectorDrawer({
                 Scrapingdog API &amp; Credit Inspector
               </h2>
               <p className="text-xs text-stone-500">
-                Server-side calls, SHA-256 SQLite cache hits &amp; 2-min TTL audit trail
+                Server-side calls, SHA-256 Supabase cache hits &amp; 2-min TTL audit trail
               </p>
             </div>
             <button
@@ -181,11 +181,11 @@ export function ApiInspectorDrawer({
             <div>
               <h3 className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
                 <Database className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>SQLite Credit Audit Log (Recent Live/Cached Calls)</span>
+                <span>Supabase Credit Audit Log (Recent Live/Cached Calls)</span>
               </h3>
               {sessionLogs.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-stone-200 p-4 text-xs text-stone-500">
-                  No SQLite telemetry rows recorded yet in this session — switch to Live Run with an API key to inspect upstream responses.
+                  No Supabase telemetry rows recorded yet in this session — switch to Live Run with an API key to inspect upstream responses.
                 </p>
               ) : (
                 <div className="overflow-hidden rounded-xl border border-stone-200">

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { collectFourSurfacesLive } from "@/lib/collector";
-import { closeDbForTests } from "@/lib/db";
+import { resetStoreForTests } from "@/lib/db";
 import {
   normalizeDomain,
   parseAiMode,
@@ -10,14 +10,14 @@ import {
 
 describe("Scrapingdog schema parsers & 4-surface collector", () => {
   beforeEach(() => {
-    process.env.CITEDIFF_DB_PATH = ":memory:";
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    resetStoreForTests();
     process.env.SCRAPINGDOG_API_KEY = "mock-key-for-parser-tests";
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    closeDbForTests();
-    delete process.env.CITEDIFF_DB_PATH;
+    resetStoreForTests();
     delete process.env.SCRAPINGDOG_API_KEY;
   });
 

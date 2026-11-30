@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { closeDbForTests, getCachedEntry, getRecentTelemetry } from "@/lib/db";
+import { getCachedEntry, getRecentTelemetry, resetStoreForTests } from "@/lib/db";
 import {
   buildCacheKey,
   callScrapingdog,
@@ -8,17 +8,17 @@ import {
   sanitizeParams,
 } from "@/lib/scrapingdog";
 
-describe("Scrapingdog client, SQLite cache, and security guards", () => {
+describe("Scrapingdog client, Supabase cache store, and security guards", () => {
   beforeEach(() => {
-    process.env.CITEDIFF_DB_PATH = ":memory:";
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    resetStoreForTests();
     process.env.SCRAPINGDOG_API_KEY = "test_secret_key_should_never_leak";
     resetAccountCacheForTests();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    closeDbForTests();
-    delete process.env.CITEDIFF_DB_PATH;
+    resetStoreForTests();
     delete process.env.SCRAPINGDOG_API_KEY;
   });
 
@@ -62,7 +62,7 @@ describe("Scrapingdog client, SQLite cache, and security guards", () => {
     expect(second.estimatedCredits).toBe(10);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
 
-    const summary = getRecentTelemetry();
+    const summary = await getRecentTelemetry();
     expect(summary.totalLiveCreditsSpent).toBe(10);
     expect(summary.totalCreditsSavedByCache).toBe(10);
   });
@@ -79,7 +79,7 @@ describe("Scrapingdog client, SQLite cache, and security guards", () => {
       expect(res.estimatedCredits).toBe(0);
 
       const cacheKey = buildCacheKey("/google", sanitizeParams(params));
-      expect(getCachedEntry(cacheKey)).toBeNull();
+      expect(await getCachedEntry(cacheKey)).toBeNull();
     }
   });
 

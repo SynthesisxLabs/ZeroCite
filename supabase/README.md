@@ -6,7 +6,7 @@ This folder contains ZeroCite's Supabase SQL migration files.
 
 | File | Description |
 |---|---|
-| `0001_init_zerocite.sql` | Initial schema: `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions` |
+| `0001_init_zerocite.sql` | **Applied (`init_zerocite`):** `cache_entries`, `credit_audit_log`, `audit_runs`, `billing_orders`, `subscriptions`, `scheduled_monitors` (with strict RLS) |
 
 ## Connected Project (MCP-Verified)
 

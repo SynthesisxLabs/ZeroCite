@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   const limitParam = Number(searchParams.get("limit") ?? "50");
   const limit = Number.isFinite(limitParam) ? limitParam : 50;
 
-  const summary = getRecentTelemetry(limit);
+  const summary = await getRecentTelemetry(limit);
 
   return NextResponse.json(summary, {
     status: 200,

@@ -29,7 +29,7 @@ export default async function HomePage() {
   let initialSavedCredits = 0;
 
   try {
-    const telemetry = getRecentTelemetry(30);
+    const telemetry = await getRecentTelemetry(30);
     initialLogs = telemetry.logs;
     initialSavedCredits = telemetry.totalCreditsSavedByCache;
   } catch {

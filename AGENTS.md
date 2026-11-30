@@ -64,7 +64,8 @@ Read this contract before creating or editing any file in this repository.
   ```bash
   npx tsc --noEmit && npx vitest run && npm run build
   ```
-* All 22 Vitest tests must remain green after any change.
+* All 27 Vitest tests must remain green after any change.
+* Zero SQLite dependencies (`better-sqlite3` removed cleanly; Supabase Postgres + zero-DB memory fallback via `src/lib/db.ts` and `src/lib/supabase/`).
 * `git push` only when explicitly instructed by the user.
 
 ## 8. Doc-Only Change Rule
