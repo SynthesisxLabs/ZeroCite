@@ -797,16 +797,28 @@ export function PreviewLens({
                 </div>
 
                 {targetDomain && !targetRow?.aiOverviewCited && (
-                  <div className="mt-5 flex max-w-[1040px] items-center gap-2 rounded-lg border border-rose-200 bg-[#fff1f2] px-3.5 py-2 text-xs text-[#be123c]">
-                    <AlertTriangle
-                      className="h-4 w-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                    <span>
-                      <strong>Target Omitted in AI Overview:</strong>{" "}
-                      <code className="font-mono">{targetDomain}</code> was not
-                      cited above the organic results.
-                    </span>
+                  <div className="mt-5 flex max-w-[1040px] flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 border-l-4 border-l-[#be123c] bg-white px-4 py-3 shadow-2xs">
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#be123c] text-white">
+                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                      <span className="text-[#3f3f46]">
+                        <strong className="font-semibold text-[#18181b]">
+                          Target Omitted in AI Overview:
+                        </strong>{" "}
+                        <code className="rounded border border-rose-200 bg-[#fff1f2] px-1.5 py-0.5 font-mono font-semibold text-[#9f1239]">
+                          {targetDomain}
+                        </code>{" "}
+                        was not cited above the organic results.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={onJumpToFix}
+                      className="shrink-0 rounded-lg bg-[#be123c] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#9f1239] active:translate-y-px"
+                    >
+                      Fix Missing Signals &rarr;
+                    </button>
                   </div>
                 )}
               </div>
@@ -926,16 +938,31 @@ export function PreviewLens({
                   />
 
                   {targetDomain && !targetRow?.aiModeCited && (
-                    <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-[#fff1f2] px-3.5 py-2 text-xs text-[#be123c]">
-                      <AlertTriangle
-                        className="h-4 w-4 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        <strong>Target Omitted in AI Mode:</strong>{" "}
-                        <code className="font-mono">{targetDomain}</code> was not
-                        cited.
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 border-l-4 border-l-[#be123c] bg-white px-4 py-3 shadow-2xs">
+                      <div className="flex items-center gap-3 text-xs">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#be123c] text-white">
+                          <AlertTriangle
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <span className="text-[#3f3f46]">
+                          <strong className="font-semibold text-[#18181b]">
+                            Target Omitted in AI Mode:
+                          </strong>{" "}
+                          <code className="rounded border border-rose-200 bg-[#fff1f2] px-1.5 py-0.5 font-mono font-semibold text-[#9f1239]">
+                            {targetDomain}
+                          </code>{" "}
+                          was not cited.
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onJumpToFix}
+                        className="shrink-0 rounded-lg bg-[#be123c] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#9f1239] active:translate-y-px"
+                      >
+                        Fix Missing Signals &rarr;
+                      </button>
                     </div>
                   )}
 
