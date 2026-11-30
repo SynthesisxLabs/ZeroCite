@@ -16,7 +16,7 @@ Parsers in `src/lib/parsers.ts` MUST handle exact Scrapingdog keys (validated ag
 ### 1. Google Search API (`GET https://api.scrapingdog.com/google`) — `5 cr` (`10 cr` with `advance_search=true`)
 * `organic_results[]` *(fallback `organic_data`)*: `{ title, link, displayed_link, snippet, rank }` (fallback `position`).
 * `discussion_and_forums[]` *(singular key name!)*: `{ link, source, extensions }` — captures Reddit/Quora threads stealing AI citations.
-* `peopleAlsoAsk[]` *(camelCase!)*: `{ question, snippet, title, link }`.
+* `peopleAlsoAsk[]` *(fallback `people_also_ask[]`)*: `{ question, snippet?, answers?, title?, link?, rank? }`.
 * `inline_shopping[]`: `{ title, price, extracted_price, source, link, rating, reviews }`.
 * `ai_overview`: direct `{ text_blocks, references }` OR async `{ url, scrapingdog_link }` -> immediately call `GET https://api.scrapingdog.com/google/ai_overview` (`5 cr`) to retrieve `text_blocks` + `references` (`{ title, link, snippet, source, thumbnail, favicon, index }`).
 
@@ -28,16 +28,18 @@ Parsers in `src/lib/parsers.ts` MUST handle exact Scrapingdog keys (validated ag
 * *Negative guard:* Do **not** depend on `reconstructed_markdown`, top-level `markdown`, or `follow_up_questions` (absent from Scrapingdog's own AI Mode schema).
 
 ### 3. ChatGPT Scraper API (`GET https://api.scrapingdog.com/chatgpt`) — `10 cr`
+* Parameters: `prompt` (required), plus optional `country` and `web_search`.
 * `conversation[]`: `{ role: "user" | "assistant", message?, response?: [{ type, text?, items? }] }`.
 * *Negative guard:* Scrapingdog's `/chatgpt` schema has **no top-level `citations`, `sources`, `links`, or `markdown` keys**. Extract recommended brands, domains, and URLs cleanly by scanning `conversation[].response` text and list blocks (or opt into `html=true` only if needed).
 
 ### 4. General Scrape (`GET https://api.scrapingdog.com/scrape`) — `1 cr` default
-* Always call with `dynamic=false&formats=markdown` (`1 cr`).
+* Always call with `dynamic=false&formats=markdown` (`1 cr`) — response body is **raw Markdown plain text (`await res.text()`)**, not JSON. Explicitly passing `dynamic=false` prevents headless-Chrome `5 cr` default billing.
 * Escalate once to `dynamic=true` (`5 cr`) ONLY if returned Markdown length `< 400` characters or exhibits empty SPA shell indicators.
 * Run only on top **Organic #1 (AI-Skipped)** URL and top **AI-Cited Winner** URL (`~2 cr` total).
 
 ### 5. Account Telemetry (`GET https://api.scrapingdog.com/account`) — `0 cr`
-* Cached `15s` in memory; powers navbar Credit & Thread Telemetry Pill (`requestLimit`, `requestUsed`, `threadCount`, `concurrency_limit`).
+* Cached `15s` in memory; computes `remainingCredits = requestLimit - requestUsed` and exposes ONLY whitelisted HUD metrics (`remainingCredits`, `requestLimit`, `requestUsed`, `threadCount`, `concurrency_limit`, `pack`, `validity`).
+* **Security guard:** Upstream `/account` JSON includes **`apiKey`**, **`email`**, and **`username`**—NEVER forward raw upstream JSON to `/api/account` or client components.
 
 ---
 

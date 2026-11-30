@@ -9,16 +9,14 @@
 
 ### 1.1 Foundational Academic Benchmark: Princeton / Georgia Tech / AllenAI (ACM KDD 2024)
 In *"GEO: Generative Engine Optimization"* (`arXiv:2311.09735`, Aggarwal et al., evaluated across **10,000 queries** on `GEO-bench`), researchers systematically tested content modifications against generative search engines:
-* **Evidence-Dense Edits Win (+30% to +40% Uplift):**
-  * **Cite Sources:** `~30%–40%` relative improvement in position-adjusted visibility.
-  * **Statistics Addition:** `~30%–40%` relative gain (`+37%` in live Perplexity validation subsets).
-  * **Quotation Addition:** `~30%–40%` relative gain (`+22%` in live Perplexity validation subsets).
-  * **Peak Combined Uplift:** Up to **`41%`** relative visibility gain on `Position-Adjusted Word Count`.
+* **Evidence-Dense Edits Win (+30% to +40% Uplift across GEO-bench):**
+  * **Cite Sources, Statistics Addition, and Quotation Addition:** Top-performing GEO methods yielded **`~30%–40%`** relative improvement in position-adjusted visibility across `GEO-bench`, with peak visibility uplift reaching **`~41%`** (*Quotation Addition* **`~40.9%`** on `Position-Adjusted Word Count`).
+  * **Live Perplexity.ai Validation (`arXiv:2311.09735` Abstract):** Best-performing GEO methods improved over baseline by **`+22%` on `Position-Adjusted Word Count`** and **`+37%` on `Subjective Impression`**.
 * **Legacy Keyword Stuffing Fails (`-8% to -10%`):** Classic SEO keyword repetition actually **degraded** AI visibility relative to baseline.
 
 ### 1.2 2025–2026 Cross-Engine Citation Divergence
-* **Low Cross-Engine Overlap:** Only **~11%** of ChatGPT-cited domains overlap with Perplexity (*5W AI Citation Index*); *Profound* and *Ahrefs* find **~9%–14%** overlap across Google AI Overviews, ChatGPT, and Perplexity, with up to **89%** of citations platform-exclusive.
-* **Organic Rank ≠ AI Citation:** *Ahrefs* documented Google AI Overview citations matching Google's organic Top 10 declining from **~76% (mid-2025) to ≤38% (2026)**, while classic SEO signals explain only **4%–7%** of AI citation variance.
+* **Low Cross-Engine Overlap:** Only **11.0%** of ChatGPT-cited domains overlap with Perplexity (*Profound* data via *5WPR AI Citation Index*); *Profound* and *Ahrefs* find **~9%–14%** overlap across Google AI Overviews, ChatGPT, and Perplexity, with up to **89%** of citations platform-exclusive.
+* **Organic Rank ≠ AI Citation:** *Ahrefs* documented Google AI Overview citations matching Google's organic Top 10 declining from **76.1% (mid-2025) to ~38% (early 2026)**, while regression modeling by *Josh Blyskal (Profound)* found classic SEO metrics explain only **4%–7%** of AI citation variance (leaving **93%–96%** unexplained).
 * **Divergent Retrieval Mechanics:**
   * **Google AI Mode** performs query fan-out (`~5–16` sub-queries per prompt) and leans heavily on community consensus (`Reddit`, `Quora` via `discussion_and_forums`) alongside structured pages.
   * **ChatGPT** skews toward high-authority editorial domains and crisp structured lists/tables, while still surfacing community sources for buyer tradeoffs.
@@ -32,9 +30,9 @@ In *"GEO: Generative Engine Optimization"* (`arXiv:2311.09735`, Aggarwal et al.,
 | Option | Scrapingdog Credit Cost | Latency | Determinism & Offline Tests | Decision |
 |---|---|---|---|---|
 | **A. `/scrape` + `ai_query` / `ai_extract_rules`** | `1 + 10 = 11 cr` per page (`22 cr` for 2 pages) | High (upstream LLM latency) | Non-deterministic; cannot render exact side-by-side passage diff | **Rejected for Core Diff** |
-| **B. `/scrape?dynamic=false&formats=markdown` + Local Deterministic Engine** | **`1 cr` per page (`2 cr` total)** | `< 10ms` local scoring | **100% deterministic**, Vitest-testable, works with zero external LLM API key | **Selected** |
+| **B. `/scrape?dynamic=false&formats=markdown` + Local Deterministic Engine** | **`1 cr` per page (`2 cr` total)** | `< 10ms` local scoring | **100% deterministic**, Vitest-testable, returns raw plain-text Markdown (`res.text()`, not JSON) with zero external LLM key | **Selected** |
 
-* **Cost Reduction:** **11x lower credit cost** per scraped page (`2 cr` vs `22 cr`), keeping an entire 4-surface + 2-page diff audit at **`~32–37` credits**.
+* **Cost Reduction & `dynamic=false` Override:** Explicitly setting `dynamic=false` prevents `/scrape` from defaulting to headless Chrome (`5 cr`), achieving an **11x lower credit cost** vs AI extractors (`2 cr` vs `22 cr`) and keeping a full audit at **`~32–37` credits**.
 * **SPA Fallback Rule:** Because static HTML scraping (`1 cr`) misses client-rendered React/Angular sites, `CiteDiff` checks `markdown.trim().length < 400` and escalates once to `dynamic=true` (`5 cr`) only when needed.
 
 ---
@@ -61,7 +59,7 @@ Verified directly against `developers.google.com/search/docs/appearance/structur
 1. **JSON-LD Format:** Google explicitly recommends JSON-LD over Microdata/RDFa.
 2. **`Product` vs. `Merchant Listing` Required Fields (When Generating Product Patches):**
    * **Product Snippet Minimum:** `name` + at least one of (`offers`, `aggregateRating`, `review`).
-   * **Merchant Listing Strict Minimum:** `name`, `image`, and direct `Offer` (NOT `AggregateOffer`) containing `price` (`> 0`), `priceCurrency` (e.g., `"INR"`, `"USD"`), `availability` (`https://schema.org/InStock`), and `url`.
+   * **Merchant Listing Strict Minimum:** `name`, `image`, and direct `Offer` (NOT `AggregateOffer`) containing `price` (`> 0`), `priceCurrency` (e.g., `"INR"`, `"USD"`), `availability` (`https://schema.org/InStock`), and `url`. Enhanced Merchant Listing rich results also recommend `shippingDetails` (`OfferShippingDetails`) and `hasMerchantReturnPolicy` (`MerchantReturnPolicy`).
    * **Nesting Rule for `AggregateRating`:** Requires `ratingValue` + (`ratingCount` or `reviewCount`). When nested inside `Product`, **omit `itemReviewed`** to avoid validation errors.
 3. **`FAQPage` Policy Nuance:** Google deprecated `FAQPage` rich snippets for most standard commercial SERPs, **however** valid `FAQPage` (`mainEntity[]` → `Question` → `acceptedAnswer.Answer`) remains clean machine-readable Q&A structure for LLM crawlers. CiteDiff explicitly labels `FAQPage` patches as **"LLM / GEO Machine-Readability Markup (not Google SERP Rich Snippets)"** for total honesty.
 
@@ -84,10 +82,12 @@ Verified against `https://www.scrapingdog.com/documentation/`:
 | `> 55s` | Approaching Scrapingdog `60s` timeout | `AbortController` cancels cleanly at `55s`; partial surfaces still render. |
 
 ### 5.2 Confirmed Schema Quirks (Verified Against Live Docs)
-1. **`/google`:** `peopleAlsoAsk` (camelCase, usually needs `advance_search=true`), `discussion_and_forums` (**singular** — vs plural `discussions_and_forums` on `/google_immersive_product`), `organic_results` (fallback `organic_data`), `ai_overview.scrapingdog_link` (**strict 2-minute TTL**).
+1. **`/google`:** Normalize **both** `peopleAlsoAsk` (`snippet`, `link`) and `people_also_ask` (`answers`, `rank`, `id`) since Scrapingdog docs/responses surface both shapes (typically requires `advance_search=true`). Use `discussion_and_forums` (**singular** — vs plural `discussions_and_forums` on `/google_immersive_product`), `organic_results` (fallback `organic_data`), and `ai_overview.scrapingdog_link` (**strict 2-minute TTL**). Country code supports `in` (`google.co.in`), `us` (`google.com`), and `uk`/`gb` (`google.co.uk`).
 2. **`/google/ai_mode`:** Returns `text_blocks`, `references`, `shopping_results`, `inline_images`, `inline_videos` (no `reconstructed_markdown` or `follow_up_questions`).
-3. **`/chatgpt`:** Returns `conversation[]` (`role`, `message` / `response[]` blocks) with **no top-level `citations`, `sources`, `links`, or `markdown` keys**—domain/brand parsing must inspect text & list blocks inside `conversation[].response`.
-4. **Native SQLite on Next.js (`Node v22.22.2`):** Declare `serverExternalPackages: ['better-sqlite3']` in `next.config.ts` so Turbopack/Webpack does not bundle C++ bindings; keep built-in `node:sqlite` (`DatabaseSync`) as zero-compile fallback if ever needed.
+3. **`/chatgpt`:** Accepts `prompt` plus optional `country` and `web_search`; returns `conversation[]` (`role`, `message` / `response[]` blocks) with **no top-level `citations`, `sources`, `links`, or `markdown` keys**—domain/brand parsing must inspect text & list blocks inside `conversation[].response`.
+4. **`/scrape` (`dynamic=false&formats=markdown`):** Returns **raw Markdown text (`res.text()`)**, not a JSON wrapper; must explicitly pass `dynamic=false` (`1 cr`) to avoid `5 cr` default JS rendering unless fallback `< 400` chars triggers one `dynamic=true` retry.
+5. **`/account` Security & Field Math:** Scrapingdog `/account` returns `requestLimit`, `requestUsed`, `threadCount`, `concurrency_limit`, `validity`, `pack` **AND also echoes `"apiKey"`, `"email"`, `"username"`**—and has NO `remainingCredits` field. Server routes MUST compute `remainingCredits = requestLimit - requestUsed` and strictly strip `apiKey`, `email`, and `username` before responding to the client.
+6. **Native SQLite on Next.js (`Node v22.22.2` + Xcode CLT verified):** Declare `serverExternalPackages: ['better-sqlite3']` in `next.config.ts` so Turbopack/Webpack does not bundle C++ bindings; built-in `node:sqlite` (`DatabaseSync`, unflagged since `Node v22.13.0`, emitting only an `ExperimentalWarning`) remains available as a zero-compile fallback.
 
 ---
 
@@ -107,4 +107,4 @@ Analysis of the event registration sheet (`Nov 29, 2026`) confirmed:
 1. Aggarwal, P. et al. *"GEO: Generative Engine Optimization."* ACM KDD 2024 (`https://arxiv.org/abs/2311.09735`).
 2. Google Search Central — *Structured Data Guidelines (`Product`, `Offer`, `AggregateRating`, `FAQPage`)* (`https://developers.google.com/search/docs/appearance/structured-data`).
 3. Scrapingdog Documentation — *Getting Started, Error Codes, `/google`, `/google/ai_overview`, `/google/ai_mode`, `/chatgpt`, `/scrape`, `/account`* (`https://www.scrapingdog.com/documentation/`).
-4. Industry GEO Benchmarks (2025–2026) — *Profound*, *Ahrefs*, *BrightEdge*, *5W AI Citation Index*, *Peec AI*, *Otterly.ai*, *AthenaHQ*.
+4. Industry GEO Benchmarks (2025–2026) — *Profound* / *Josh Blyskal* (`4%–7%` variance & `11.0%` overlap), *Ahrefs* (`76.1%` -> `38%` Top-10 AIO overlap), *5WPR AI Citation Index*, *Peec AI*, *Otterly.ai*, *AthenaHQ*.

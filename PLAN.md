@@ -1,25 +1,25 @@
-# CiteDiff Unified Execution Plan (Nov 30, 10:30 AM – Dec 1, 11:00 AM)
+# CiteDiff Unified Execution Plan (Nov 30, 11:30 AM – Dec 1, 11:00 AM)
 
 Sequential, single-owner build plan engineered for maximum stability, zero wasted credits, and verifiable milestones. **Rule: never start the next milestone until the current milestone's verification gate passes.**
 
 ---
 
-## M0 · Repository & Runtime Bootstrap (`10:30 AM – 11:15 AM`)
+## M0 · Repository & Runtime Bootstrap (`11:30 AM – 12:15 PM`)
 * **Scope:** Because `README.md`, `AGENTS.md`, and `.gitignore` already exist, install runtime dependencies directly (`npm init -y && npm install next@latest react@latest react-dom@latest better-sqlite3 zod lucide-react && npm install -D typescript @types/node @types/react @types/react-dom @types/better-sqlite3 tailwindcss @tailwindcss/postcss eslint eslint-config-next tsx vitest`) or scaffold into a temp folder and merge configs without overwriting docs. Configure `serverExternalPackages: ['better-sqlite3']` in `next.config.ts` and verify `.gitignore` ignores `.env.local` and SQLite DB files.
 * **Verification Gate:** `npx tsc --noEmit && npm run build` passes cleanly; `git status` shows zero secrets.
 * **Commit:** `chore: scaffold Next.js TypeScript Tailwind SQLite runtime`
 
-## M1 · Credit-Safe Scrapingdog Client + `/account` HUD (`11:15 AM – 1:00 PM`)
+## M1 · Credit-Safe Scrapingdog Client + `/account` HUD (`12:15 PM – 1:45 PM`)
 * **Scope:**
   * `src/lib/db.ts`: SQLite initialization (`cache_entries`, `credit_audit_log`).
   * `src/lib/scrapingdog/`: central `callScrapingdog()` wrapper with SHA-256 cache lookup, `429` exponential backoff, concurrency semaphore (max `3`), `55s` timeout, `dynamic=false` guard, and `type=profile` (`50–100 cr`) blocklist.
-  * `/api/account` & `/api/telemetry` route handlers.
-* **Verification Gate:** Hit `/api/account` locally with `.env.local` key and verify live remaining credits JSON; repeat call hits `15s` cache.
+  * `/api/account` & `/api/telemetry` route handlers (computing `remainingCredits = requestLimit - requestUsed` and stripping `apiKey`/`email`/`username`).
+* **Verification Gate:** Hit `/api/account` locally with `.env.local` key and verify sanitized live remaining credits JSON (`apiKey` omitted); repeat call hits `15s` cache.
 * **Commit:** `feat: add SQLite-cached Scrapingdog client and telemetry routes`
 
-## M2 · 4-Surface Collector & Verified Parsers (`1:00 PM – 4:00 PM`)
+## M2 · 4-Surface Collector & Verified Parsers (`1:45 PM – 4:15 PM`)
 * **Scope:**
-  * `src/lib/parsers.ts`: resilient Zod/typed parsers for `/google` (`organic_results`, `discussion_and_forums`, `peopleAlsoAsk`, `inline_shopping`, `ai_overview`), immediate `<2m` `/google/ai_overview` TTL resolver, `/google/ai_mode` (`text_blocks`, `references`, `shopping_results`), and `/chatgpt` (`conversation`).
+  * `src/lib/parsers.ts`: resilient Zod/typed parsers for `/google` (`organic_results`, `discussion_and_forums`, `peopleAlsoAsk`/`people_also_ask`, `inline_shopping`, `ai_overview`), immediate `<2m` `/google/ai_overview` TTL resolver, `/google/ai_mode` (`text_blocks`, `references`, `shopping_results`), and `/chatgpt` (`conversation`).
   * `/api/audit` route supporting `mode: "cached" | "live"`.
 * **Verification Gate:** Run **1 live audit** via `curl` on `"best payment gateway for Indian startups"` and confirm SQLite persists responses (`~32–37 cr` first call, `0 cr` on repeat).
 * **Floor Check-In (~4:30 PM):** Demo live `ai_mode` hidden references, `2-min` `ai_overview` resolver, and `/account` telemetry to Scrapingdog mentors.

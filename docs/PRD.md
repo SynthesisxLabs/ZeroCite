@@ -12,9 +12,9 @@
 ### The Problem
 Organic Google ranking no longer guarantees AI search visibility. Across Google AI Overviews, Google AI Mode, and ChatGPT, websites ranking **#1–#3 organically** routinely receive **zero clickable citations**, while lower-ranked comparison pages or community threads (`Reddit`, `Quora`) capture the AI recommendation.
 
-* **Cross-Engine Citation Fragmentation:** Industry studies (*Profound*, *Ahrefs*, *BrightEdge*, *5W AI Citation Index*) show only **~11%** of ChatGPT-cited domains overlap with Perplexity (with **~9%–14%** cross-engine overlap and up to **89%** platform-exclusive citations).
-* **Collapse of Organic-to-AIO Alignment:** *Ahrefs* measured Google AI Overview citations matching Google's organic Top 10 dropping from **~76% (mid-2025) to ≤38% (2026)**, while classic technical SEO metrics explain only **4%–7%** of AI citation variance.
-* **The "Measurement vs. Execution" Market Gap:** Commercial GEO tools either lock teams behind custom enterprise sales walls (*Profound* retired self-serve plans) or charge **$95–$495/mo** (*Peec AI*, *Otterly.ai*, *AthenaHQ*) merely to report vanity mention counts—without showing **which passage-level DOM deficit caused AI to skip your URL** or generating a concrete fix, and locking multi-region localization (e.g., India `country=in`) behind agency tiers.
+* **Cross-Engine Citation Fragmentation:** Industry studies (*Profound*, *Ahrefs*, *BrightEdge*, *5WPR AI Citation Index*) show only **11.0%** of ChatGPT-cited domains overlap with Perplexity (with **~9%–14%** cross-engine overlap and up to **89%** platform-exclusive citations).
+* **Collapse of Organic-to-AIO Alignment:** *Ahrefs* measured Google AI Overview citations matching Google's organic Top 10 dropping from **76.1% (mid-2025) to ~38% (early 2026)**, while classic SEO signals explain only **4%–7%** of AI citation variance (*Josh Blyskal / Profound* — leaving **93%–96%** unexplained).
+* **The "Measurement vs. Execution" Market Gap:** Commercial GEO tools either lock teams behind custom enterprise sales walls (*Profound* retired its `$399/$499` self-serve brand plans) or charge **$29–$495/mo** (*Otterly.ai* `$29–$489/mo`, *Peec AI* `$95–$495/mo`, *AthenaHQ* `$0` free trial / `$295/mo` Starter) merely to report vanity mention counts—without showing **which passage-level DOM deficit caused AI to skip your URL** or generating a concrete fix, while gating multi-region localization (e.g., India `country=in`) behind higher tiers.
 
 ### CiteDiff's Value Proposition
 For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapingdog's `$40` / `200K`-credit Lite plan), CiteDiff turns live multi-engine SERP & AI search data into an actionable **diagnostic + patch engine**: showing *who* got cited across 4 discovery surfaces, *why* your #1 organic URL lost, and the **exact Markdown + Schema.org JSON-LD patch** to close the gap.
@@ -38,7 +38,7 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
   * `query` (required, string)
   * `targetDomain` (optional, apex normalized e.g. `razorpay.com`)
   * `competitorDomain` (optional, apex normalized e.g. `cashfree.com`)
-  * `country` (`in` default / `us` / `gb`) + `language` (`en`)
+  * `country` (`in` default / `us` / `uk`, mapped to `google.co.in` / `google.com` / `google.co.uk`) + `language` (`en`)
   * Execution mode toggle: **`Cached Demo`** (zero-credit offline/SQLite mode) vs **`Live Run`** (real Scrapingdog API execution).
 * **Curated Stage Presets (1-Click):**
   1. `"best payment gateway for Indian startups"` (`razorpay.com` vs `cashfree.com`)
@@ -51,7 +51,7 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
   1. `GET /google` (`advance_search=true`, `country`, `domain=google.co.in` when `country=in`)
   2. `GET /google/ai_overview` — **triggered immediately** in the same request turn if `/google` returns `ai_overview.scrapingdog_link` (strict `2-minute` expiration).
   3. `GET /google/ai_mode` (`query`, `country`, `language`)
-  4. `GET /chatgpt` (`prompt=query`)
+  4. `GET /chatgpt` (`prompt=query`, optional `country`, `web_search=true`)
 * **Acceptance Criteria:** Partial failures (e.g., a query lacking an AI Overview or a single upstream `410`/`5xx`) degrade gracefully with per-surface status badges (`OK`, `NOT_PRESENT`, `ERROR`) instead of failing the audit.
 
 ### `FR-3` · 4-Surface Divergence Matrix & Paradox Detector (`P0`)
@@ -65,7 +65,7 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
 
 ### `FR-4` · Community Consensus Hijacker & PAA Gap Panel (`P0`)
 * Parse singular `discussion_and_forums[]` (`link`, `source`, `extensions`) from `/google` to highlight Reddit/Quora threads winning SERP/AI visibility.
-* Parse camelCase `peopleAlsoAsk[]` (`question`, `snippet`, `link`) to list unaddressed buyer questions.
+* Parse `peopleAlsoAsk[]` with fallback `people_also_ask[]` (`question`, `snippet` / `answers`, `link`) to list unaddressed buyer questions.
 * **Acceptance Criteria:** Displays clickable forum source badges (`Reddit`, `Quora`) and surfaces uncovered `peopleAlsoAsk` questions directly into the patch generator.
 
 ### `FR-5` · Rival Battle & Product Visibility Modes (`P1`)
@@ -77,7 +77,7 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
 * Select up to **2 URLs only** (`~2 cr`):
   1. **Target / Organic-#1 (AI-Skipped) URL**
   2. **AI-Cited Winner URL**
-* Fetch clean Markdown via `GET /scrape?dynamic=false&formats=markdown` (`1 cr` each), escalating once to `dynamic=true` (`5 cr`) only if returned Markdown `< 400` chars.
+* Fetch clean Markdown (`res.text()`, not JSON) via `GET /scrape?dynamic=false&formats=markdown` (`1 cr` each), escalating once to `dynamic=true` (`5 cr`) only if returned Markdown `< 400` chars.
 * Score both pages deterministically (`0–6`) across:
   1. Direct-Answer Lead (`35–80` words in opening `180` words)
   2. Structured Comparison Table (`|---|---|` or `<table>`)
@@ -91,11 +91,11 @@ For **~32–37 Scrapingdog credits per full audit** (`< ₹0.60/audit` on Scrapi
 * Interactive toggle previewing **Before (`X/6`) → After (`6/6`)** structural score upon applying generated fixes.
 * Generates **1-Click Copyable Patch**:
   * Missing Markdown summary lead + comparison table scaffold + PAA Q&A block
-  * Valid JSON-LD (`Product` with `name`, `image`, `Offer` [`price`, `priceCurrency`, `availability`], optional nested `AggregateRating` omitting `itemReviewed`, OR `FAQPage` `mainEntity` markup for LLM Q&A parsing).
+  * Valid JSON-LD (`Product` with `name`, `image`, `Offer` [`price`, `priceCurrency`, `availability`, `url`], optional nested `AggregateRating` omitting `itemReviewed`, plus Merchant Listing advisory fields `shippingDetails` / `hasMerchantReturnPolicy`, OR `FAQPage` `mainEntity` markup explicitly labeled for LLM machine-readability).
 * **Export Audit Report:** Downloads a single `.md` audit report summarizing matrix scores, paradoxes, and patches.
 
 ### `FR-8` · Live Credit Telemetry HUD & API Inspector Drawer (`P0`)
-* Top navbar displays live `/account` status (`remainingCredits`, `threadCount`, `concurrency_limit`, `15s` in-memory cache).
+* Top navbar displays live `/account` status (`remainingCredits = requestLimit - requestUsed`, `requestLimit`, `requestUsed`, `threadCount`, `concurrency_limit`, `15s` in-memory cache). Server MUST strip `apiKey`, `email`, and `username` from Scrapingdog's raw `/account` payload before responding.
 * Collapsible **API Inspector Drawer** shows every Scrapingdog call for the session (`endpoint`, `cache_hit`, `estimated_credits`, `latency_ms`, `status`), backed by SQLite `credit_audit_log`.
 
 ---
