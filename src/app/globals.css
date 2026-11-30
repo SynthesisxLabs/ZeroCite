@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --accent-indigo: #4338ca;
+  --surface-canvas: #fafaf9;
+  --surface-card: #ffffff;
+}
+
+body {
+  background-color: var(--surface-canvas);
+  color: #18181b;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Skip link & screen-reader utility per accessibility guidelines */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 60;
+  background: #18181b;
+  color: #ffffff;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+:where(a:any-link, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* Accessible non-color tab indicator (WCAG 1.4.1 / Forced Colors safe) */
+[role="tab"] {
+  position: relative;
+}
+
+[role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px 0;
+  border-block-end: 3px solid var(--accent-indigo);
+}
+
+/* Responsive data table with sticky column/row headers & @container fallback */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.cd-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.cd-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: #f5f5f4;
+}
+
+.cd-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: #ffffff;
+}
+
+@container (width < 640px) {
+  .cd-table-responsive,
+  .cd-table-responsive thead,
+  .cd-table-responsive tbody,
+  .cd-table-responsive tr,
+  .cd-table-responsive th,
+  .cd-table-responsive td {
+    display: block;
+  }
+
+  .cd-table-responsive thead {
+    display: none;
+  }
+
+  .cd-table-responsive tr {
+    margin-block-end: 0.875rem;
+    border: 1px solid #e7e5e4;
+    border-radius: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: #ffffff;
+  }
+
+  .cd-table-responsive tbody th {
+    position: static;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid #f5f5f4;
+  }
+
+  .cd-table-responsive td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.375rem 0;
+    border-bottom: 1px dashed #f5f5f4;
+  }
+
+  .cd-table-responsive td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #57534e;
+    margin-inline-end: 0.75rem;
+  }
+}
+
+/* Native top-layer modal drawer dialog */
+dialog.inspector-dialog {
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+dialog.inspector-dialog::backdrop {
+  background: rgb(24 24 27 / 0.45);
+  backdrop-filter: blur(2px);
+}

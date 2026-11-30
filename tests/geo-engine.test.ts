@@ -1,0 +1,178 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { closeDbForTests } from "@/lib/db";
+import {
+  buildDivergenceMatrix,
+  buildPassageDiffAndPatches,
+  buildRivalScorecard,
+  executeAuditPipeline,
+  scorePageMarkdown,
+} from "@/lib/geo";
+import { loadDemoSnapshots, hydrateSnapshotIntoCollected } from "@/lib/snapshots";
+
+describe("CiteDiff GEO matrix, rival battle, 6-signal diff & JSON-LD patcher", () => {
+  afterEach(() => {
+    closeDbForTests();
+  });
+
+  it("hydrates all 3 offline stage presets cleanly in <300ms with expected paradox, shopping, and rival outputs", async () => {
+    const presets = [
+      {
+        query: "best payment gateway for Indian startups",
+        expectedJsonLd: "FAQPage" as const,
+        expectedRival: "cashfree.com",
+      },
+      {
+        query: "best whey protein under 3000 in India",
+        expectedJsonLd: "Product" as const,
+        expectedRival: "avvatarindia.com",
+      },
+      {
+        query: "best web scraping API for AI agents",
+        expectedJsonLd: "FAQPage" as const,
+        expectedRival: "brightdata.com",
+      },
+    ];
+
+    for (const preset of presets) {
+      const start = performance.now();
+      const result = await executeAuditPipeline({
+        query: preset.query,
+        country: preset.query.includes("agents") ? "us" : "in",
+        mode: "cached",
+      });
+      const elapsedMs = performance.now() - start;
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) continue;
+
+      expect(elapsedMs).toBeLessThan(300);
+      expect(result.report.matrix.length).toBeGreaterThanOrEqual(3);
+      expect(result.report.forums.length).toBeGreaterThanOrEqual(1);
+      expect(result.report.passageDiff.jsonLdType).toBe(preset.expectedJsonLd);
+      expect(result.report.rivalScorecard?.competitorDomain).toBe(
+        preset.expectedRival,
+      );
+      expect(result.report.exportedMarkdown).toContain(preset.query);
+    }
+  });
+
+  it("detects #1 Organic Paradox domain vs lower-ranked AI winner and Reddit forum hijacker", () => {
+    const snapshots = loadDemoSnapshots();
+    const saas = snapshots[0];
+    expect(saas).toBeDefined();
+    if (!saas) return;
+
+    const collected = hydrateSnapshotIntoCollected(saas);
+    const { matrix, topParadoxDomain, topAiWinnerDomain, overlapPercent } =
+      buildDivergenceMatrix(collected);
+
+    expect(topParadoxDomain?.domain).toBe("razorpay.com");
+    expect(topParadoxDomain?.organicRank).toBe(1);
+    expect(topParadoxDomain?.aiSurfaceCount).toBe(0);
+    expect(topParadoxDomain?.statusTag).toBe("PARADOX");
+
+    expect(["cashfree.com", "cleartax.in"]).toContain(topAiWinnerDomain?.domain);
+    const redditRow = matrix.find((r) => r.domain === "reddit.com");
+    expect(redditRow?.isForumHijacker).toBe(true);
+    expect(redditRow?.statusTag).toBe("FORUM_HIJACKER");
+    expect(overlapPercent).toBeGreaterThan(0);
+
+    const scorecard = buildRivalScorecard(collected, matrix);
+    expect(scorecard?.stolenSurfaces).toContain("Google AI Mode");
+    expect(scorecard?.stolenSurfaces).toContain("ChatGPT");
+  });
+
+  it("scores target vs winner Markdown deterministically (0-6) across all 6 GEO signals", () => {
+    const snapshots = loadDemoSnapshots();
+    const saas = snapshots[0];
+    if (!saas) return;
+
+    const collected = hydrateSnapshotIntoCollected(saas);
+
+    const targetAnalysis = scorePageMarkdown({
+      role: "target",
+      url: saas.raw.targetMarkdown.url,
+      markdown: saas.raw.targetMarkdown.content,
+      scrapeMode: "snapshot",
+      peopleAlsoAsk: collected.google.peopleAlsoAsk,
+    });
+
+    const winnerAnalysis = scorePageMarkdown({
+      role: "winner",
+      url: saas.raw.winnerMarkdown.url,
+      markdown: saas.raw.winnerMarkdown.content,
+      scrapeMode: "snapshot",
+      peopleAlsoAsk: collected.google.peopleAlsoAsk,
+    });
+
+    expect(targetAnalysis.totalScore).toBeLessThanOrEqual(2);
+    expect(winnerAnalysis.totalScore).toBe(6);
+
+    const diff = buildPassageDiffAndPatches({
+      collected,
+      targetPage: targetAnalysis,
+      winnerPage: winnerAnalysis,
+      shoppingOffers: [],
+    });
+
+    expect(diff.scoreGap).toBeGreaterThanOrEqual(4);
+    expect(diff.simulatedAfterScore).toBe(6);
+    expect(diff.markdownPatch).toContain("|");
+  });
+
+  it("generates Google-compliant Product JSON-LD omitting itemReviewed inside nested AggregateRating", () => {
+    const snapshots = loadDemoSnapshots();
+    const protein = snapshots[1];
+    if (!protein) return;
+
+    const collected = hydrateSnapshotIntoCollected(protein);
+    const diff = buildPassageDiffAndPatches({
+      collected,
+      targetPage: null,
+      winnerPage: null,
+      shoppingOffers: collected.aiMode.shoppingResults,
+    });
+
+    expect(diff.jsonLdType).toBe("Product");
+    const json = JSON.parse(diff.jsonLdPatch) as Record<string, unknown>;
+    expect(json["@type"]).toBe("Product");
+    expect(json.name).toBeTruthy();
+    expect(json.image).toBeTruthy();
+
+    const offers = json.offers as Record<string, unknown>;
+    expect(offers["@type"]).toBe("Offer");
+    expect(offers.priceCurrency).toBe("INR");
+    expect(Number(offers.price)).toBeGreaterThan(0);
+
+    const rating = json.aggregateRating as Record<string, unknown>;
+    expect(rating["@type"]).toBe("AggregateRating");
+    expect(rating.itemReviewed).toBeUndefined();
+    expect(rating.ratingValue).toBeTruthy();
+    expect(rating.reviewCount).toBeTruthy();
+  });
+
+  it("handles missing AI Overview and zero ChatGPT links without throwing", () => {
+    const snapshots = loadDemoSnapshots();
+    const saas = snapshots[0];
+    if (!saas) return;
+
+    const collected = hydrateSnapshotIntoCollected(saas);
+    collected.aiOverview = {
+      answerText: "",
+      references: [],
+      shoppingResults: [],
+      inlineImagesCount: 0,
+      inlineVideosCount: 0,
+    };
+    collected.chatGpt = {
+      assistantMarkdown: "",
+      extractedUrls: [],
+      extractedDomains: [],
+      mentions: [],
+    };
+
+    const { matrix, overlapPercent } = buildDivergenceMatrix(collected);
+    expect(matrix.length).toBeGreaterThan(0);
+    expect(overlapPercent).toBeGreaterThanOrEqual(0);
+  });
+});
