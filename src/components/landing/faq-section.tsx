@@ -5,7 +5,7 @@ const FAQS = [
   },
   {
     q: "How many Scrapingdog credits does one Live Run consume?",
-    a: "A full uncached 4-surface audit (Google Organic, AI Overview, AI Mode, ChatGPT, and 2 static Markdown scrapes) uses ~32–37 credits. Repeat runs hit the SHA-256 SQLite cache at 0 credits.",
+    a: "A full uncached 4-surface audit (Google Organic, AI Overview, AI Mode, ChatGPT, and 2 static Markdown scrapes) uses ~32–37 credits. Repeat runs hit the SHA-256 Supabase Postgres cache at 0 credits.",
   },
   {
     q: "Do I need an OpenAI or Anthropic API key to run the 6-Signal Diff?",

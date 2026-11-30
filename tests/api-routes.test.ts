@@ -2,19 +2,19 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GET as getAccount } from "@/app/api/account/route";
 import { POST as postAudit } from "@/app/api/audit/route";
 import { GET as getTelemetry } from "@/app/api/telemetry/route";
-import { closeDbForTests } from "@/lib/db";
+import { resetStoreForTests } from "@/lib/db";
 import { resetAccountCacheForTests } from "@/lib/scrapingdog";
 
 describe("Next.js App Router API routes (/api/account, /api/telemetry, /api/audit)", () => {
   beforeEach(() => {
-    process.env.CITEDIFF_DB_PATH = ":memory:";
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    resetStoreForTests();
     delete process.env.SCRAPINGDOG_API_KEY;
     resetAccountCacheForTests();
   });
 
   afterEach(() => {
-    closeDbForTests();
-    delete process.env.CITEDIFF_DB_PATH;
+    resetStoreForTests();
     delete process.env.SCRAPINGDOG_API_KEY;
   });
 
@@ -26,7 +26,7 @@ describe("Next.js App Router API routes (/api/account, /api/telemetry, /api/audi
     expect(json.remainingCredits).toBeNull();
   });
 
-  it("GET /api/telemetry returns SQLite session logs & credit savings safely", async () => {
+  it("GET /api/telemetry returns Supabase/memory session logs & credit savings safely", async () => {
     const res = await getTelemetry(
       new Request("http://localhost:3000/api/telemetry?limit=20"),
     );

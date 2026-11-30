@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { closeDbForTests } from "@/lib/db";
+import { resetStoreForTests } from "@/lib/db";
 import {
   buildDivergenceMatrix,
   buildPassageDiffAndPatches,
@@ -11,7 +11,7 @@ import { loadDemoSnapshots, hydrateSnapshotIntoCollected } from "@/lib/snapshots
 
 describe("ZeroCite GEO matrix, rival battle, 6-signal diff & JSON-LD patcher", () => {
   afterEach(() => {
-    closeDbForTests();
+    resetStoreForTests();
   });
 
   it("hydrates all 3 offline stage presets cleanly in <300ms with expected paradox, shopping, and rival outputs", async () => {

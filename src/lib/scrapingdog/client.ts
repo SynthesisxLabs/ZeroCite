@@ -96,6 +96,10 @@ export function estimateEndpointCredits(
       return 5;
     case "/google/ai_mode":
       return 10;
+    case "/google_images":
+      return 10;
+    case "/google_videos":
+      return 5;
     case "/chatgpt":
       return 10;
     case "/scrape": {
@@ -171,7 +175,7 @@ function mapHttpError(status: number): {
 }
 
 /**
- * Central Scrapingdog HTTP client with blocklists, SQLite SHA-256 caching,
+ * Central Scrapingdog HTTP client with blocklists, Supabase SHA-256 caching,
  * concurrency limiting, exponential 429/202 backoff, and strict secret scrubbing.
  */
 export async function callScrapingdog<T = unknown>(
@@ -221,10 +225,10 @@ export async function callScrapingdog<T = unknown>(
     options.endpoint !== "/account" && !options.bypassCache;
 
   if (canUseCache) {
-    const cached = getCachedEntry(cacheKey, options.cacheMaxAgeMs);
+    const cached = await getCachedEntry(cacheKey, options.cacheMaxAgeMs);
     if (cached) {
       const latencyMs = Date.now() - startedAt;
-      logCreditCall({
+      await logCreditCall({
         session_id: options.sessionId ?? null,
         endpoint: options.endpoint,
         params_summary: summaryLabel,
@@ -323,7 +327,7 @@ export async function callScrapingdog<T = unknown>(
           }
 
           if (canUseCache && isCacheablePayload(options.endpoint, bodyText, parsed)) {
-            setCachedEntry({
+            await setCachedEntry({
               cache_key: cacheKey,
               endpoint: options.endpoint,
               params_json: JSON.stringify(normalizedParams),
@@ -336,7 +340,7 @@ export async function callScrapingdog<T = unknown>(
           }
 
           if (options.endpoint !== "/account") {
-            logCreditCall({
+            await logCreditCall({
               session_id: options.sessionId ?? null,
               endpoint: options.endpoint,
               params_summary: summaryLabel,
@@ -401,7 +405,7 @@ export async function callScrapingdog<T = unknown>(
 
   const latencyMs = Date.now() - startedAt;
   if (options.endpoint !== "/account") {
-    logCreditCall({
+    await logCreditCall({
       session_id: options.sessionId ?? null,
       endpoint: options.endpoint,
       params_summary: summaryLabel,

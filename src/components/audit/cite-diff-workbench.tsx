@@ -1,9 +1,11 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Cloud, LogOut } from "lucide-react";
 import { ZeroCiteMark } from "@/components/ui/zerocite-mark";
+import { CloudHubDrawer, type CloudHubTab } from "./cloud-hub-drawer";
 import {
   STAGE_PRESETS,
   useAuditWorkbench,
@@ -23,6 +25,10 @@ interface CiteDiffWorkbenchProps {
   initialAccount: SanitizedAccountTelemetry | null;
   initialLogs: SessionTelemetryLog[];
   initialSavedCredits: number;
+  /** Email of the signed-in user, or null for demo/unauthenticated sessions. */
+  userEmail?: string | null;
+  /** True when rendered at /audit?demo=1 without a real Supabase session. */
+  isDemoPreview?: boolean;
 }
 
 export function CiteDiffWorkbench({
@@ -30,8 +36,25 @@ export function CiteDiffWorkbench({
   initialAccount,
   initialLogs,
   initialSavedCredits,
+  userEmail,
+  isDemoPreview,
 }: CiteDiffWorkbenchProps) {
   const baseId = useId();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [cloudOpen, setCloudOpen] = useState(false);
+  const [cloudTab, setCloudTab] = useState<CloudHubTab>("workspaces");
+  const loginHref = `/login?next=${encodeURIComponent(pathname || "/audit")}`;
+
+  async function handleSignOut() {
+    try {
+      await fetch("/api/auth/session", { method: "DELETE" });
+    } catch {
+      // best-effort
+    }
+    router.push("/");
+    router.refresh();
+  }
   const wb = useAuditWorkbench({
     initialReport,
     initialAccount,
@@ -88,6 +111,45 @@ export function CiteDiffWorkbench({
               </span>
             ) : (
               <span>Offline Demo Ready (Set API Key for Live)</span>
+            )}
+          </div>
+
+          {/* Auth & Cloud Hub Controls */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCloudTab("workspaces");
+                setCloudOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e4e4e7] bg-[#fafafa] px-3 py-1.5 text-xs font-semibold text-[#18181b] hover:bg-[#f4f4f5]"
+            >
+              <Cloud className="h-3.5 w-3.5 text-[#ff5b14]" aria-hidden="true" />
+              <span>Cloud Hub</span>
+            </button>
+
+            {isDemoPreview || !userEmail ? (
+              <Link
+                href={loginHref}
+                className="rounded-lg border border-[#e4e4e7] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181b] hover:bg-[#f4f4f5]"
+              >
+                Sign In
+              </Link>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span className="hidden max-w-[140px] truncate font-mono text-[11px] text-[#52525b] sm:block">
+                  {userEmail}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  aria-label="Sign out"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#e4e4e7] bg-white px-3 py-1.5 text-xs font-semibold text-[#18181b] hover:bg-[#f4f4f5]"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sign Out
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -179,14 +241,34 @@ export function CiteDiffWorkbench({
                   Run Live (~32–37 cr)
                 </button>
               )}
-              {wb.errorCode === 401 && (
+              {wb.errorCode === 402 && (
                 <button
                   type="button"
-                  onClick={() => wb.selectPreset(STAGE_PRESETS[0], "cached")}
-                  className="rounded-lg border border-[#e4e4e7] bg-white px-3 py-1.5 font-semibold text-[#18181b] hover:bg-[#f4f4f5]"
+                  onClick={() => {
+                    setCloudTab("billing");
+                    setCloudOpen(true);
+                  }}
+                  className="rounded-lg bg-[#ff5b14] px-3 py-1.5 font-semibold text-white hover:bg-[#ff7a2e]"
                 >
-                  Switch to Cached Demo
+                  Upgrade to Pro (₹1,999/mo) →
                 </button>
+              )}
+              {wb.errorCode === 401 && (
+                <>
+                  <Link
+                    href={loginHref}
+                    className="rounded-lg bg-[#18181b] px-3 py-1.5 font-semibold text-white hover:bg-zinc-800"
+                  >
+                    Sign In →
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => wb.selectPreset(STAGE_PRESETS[0], "cached")}
+                    className="rounded-lg border border-[#e4e4e7] bg-white px-3 py-1.5 font-semibold text-[#18181b] hover:bg-[#f4f4f5]"
+                  >
+                    Switch to Cached Demo
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -282,6 +364,21 @@ export function CiteDiffWorkbench({
           </>
         )}
       </main>
+
+      <CloudHubDrawer
+        open={cloudOpen}
+        activeTab={cloudTab}
+        onChangeTab={setCloudTab}
+        onClose={() => setCloudOpen(false)}
+        userEmail={userEmail}
+        loginHref={loginHref}
+        currentAuditParams={{
+          query: wb.query,
+          targetDomain: wb.targetDomain,
+          competitorDomain: wb.competitorDomain,
+          country: wb.country,
+        }}
+      />
     </div>
   );
 }

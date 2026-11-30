@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ZeroCiteMark } from "@/components/ui/zerocite-mark";
 
-export function LandingNavbar() {
+export function LandingNavbar({ authenticated = false }: { authenticated?: boolean }) {
   const [onLight, setOnLight] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -46,8 +46,20 @@ export function LandingNavbar() {
       </nav>
 
       <div className="flex items-center justify-self-end gap-1.5">
-        <Link href="/audit" className="ts-nav-cta">
-          <span>Workbench</span>
+        {!authenticated && (
+          <Link
+            href="/login"
+            className={`hidden rounded-[10px] px-3 py-1.5 text-[13.5px] font-medium transition sm:inline-flex ${
+              onLight
+                ? "text-[#1a0e08]/80 hover:bg-[#1a0e08]/5 hover:text-[#1a0e08]"
+                : "text-[#fff0e4]/85 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            Sign In
+          </Link>
+        )}
+        <Link href={authenticated ? "/dashboard" : "/audit"} className="ts-nav-cta">
+          <span>{authenticated ? "Dashboard" : "Workbench"}</span>
           <ArrowRight className="arrow h-3.5 w-3.5" aria-hidden="true" />
         </Link>
 
@@ -84,6 +96,7 @@ export function LandingNavbar() {
             { label: "Benchmarks", href: "#benchmarks" },
             { label: "Pricing", href: "#pricing" },
             { label: "FAQ", href: "#faq" },
+            ...(!authenticated ? [{ label: "Sign In", href: "/login" }] : []),
           ].map((item) => (
             <a
               key={item.href}

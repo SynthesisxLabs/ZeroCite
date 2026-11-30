@@ -2,9 +2,44 @@ export type ScrapingdogEndpoint =
   | "/google"
   | "/google/ai_overview"
   | "/google/ai_mode"
+  | "/google_images"
+  | "/google_videos"
   | "/chatgpt"
   | "/scrape"
   | "/account";
+
+export interface GoogleImageResultItem {
+  title: string;
+  image: string;
+  source: string;
+  original: string;
+  link: string;
+  originalHeight?: number;
+  originalWidth?: number;
+  originalSize?: string;
+  knowMoreLink?: string;
+  rank: number;
+  isProduct?: boolean;
+  isLicensable?: boolean;
+  isVideo?: boolean;
+}
+
+export interface GoogleVideoResultItem {
+  title: string;
+  link: string;
+  thumbnail?: string;
+  duration?: string;
+}
+
+export interface StudioScrapePayload {
+  url: string;
+  html: string;
+  markdown: string;
+  links: string[];
+  images: string[];
+  summary: string;
+  rawJson: Record<string, unknown>;
+}
 
 export interface CallScrapingdogOptions {
   endpoint: ScrapingdogEndpoint;

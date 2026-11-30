@@ -8,11 +8,27 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { PixelDivider } from "@/components/landing/pixel-divider";
 import { PricingSection } from "@/components/landing/pricing-section";
+import { createSupabaseSsrServerClient } from "@/lib/supabase/ssr";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+async function checkIsAuthenticated(): Promise<boolean> {
+  try {
+    const ssr = await createSupabaseSsrServerClient();
+    if (!ssr) return false;
+    const { data, error } = await ssr.auth.getClaims();
+    return Boolean(!error && data?.claims?.sub);
+  } catch {
+    return false;
+  }
+}
+
+export default async function HomePage() {
+  const authenticated = await checkIsAuthenticated();
+
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#f8f4ee] text-[#1a0e08]">
-      <LandingNavbar />
+      <LandingNavbar authenticated={authenticated} />
 
       {/* Exact tasteskill.dev atmospheric horizon gradient + solar glow + film grain */}
       <section className="tasteskill-hero-top flex min-h-screen flex-col justify-between">

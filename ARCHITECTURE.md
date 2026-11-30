@@ -191,22 +191,36 @@ CREATE TABLE subscriptions (
 );
 ```
 
-### D. New Phase 2 API Routes
+### D. Shipped Phase 2 API Routes
 | Route | Purpose |
 |---|---|
-| `src/app/api/billing/create-link/route.ts` | `POST /api/billing/create-link` — creates Razorpay Payment Link |
-| `src/app/api/webhooks/razorpay/route.ts` | `POST /api/webhooks/razorpay` — HMAC-verified webhook handler |
-| `src/app/api/media/images/route.ts` | `GET /api/media/images?query=...` — proxies Scrapingdog `/google_images` |
-| `src/app/api/media/videos/route.ts` | `GET /api/media/videos?query=...` — proxies Scrapingdog `/google_videos` |
-| `src/app/api/studio/scrape/route.ts` | `GET /api/studio/scrape?url=...` — `/scrape` multi-format JSON response |
+| `src/app/api/auth/callback/route.ts` | `GET /api/auth/callback` — PKCE code exchange + open-redirect guard |
+| `src/app/api/auth/session/route.ts` | `GET / DELETE /api/auth/session` — user, workspaces & subscription status |
+| `src/app/api/workspaces/route.ts` | `GET / POST /api/workspaces` — multi-tenant workspace listing & creation |
+| `src/app/api/keys/route.ts` | `GET / POST / DELETE /api/keys` — hashed `zc_live_*` CLI/MCP API keys |
+| `src/app/api/billing/create-link/route.ts` | `GET / POST /api/billing/create-link` — Razorpay Payment Links + active plan |
+| `src/app/api/billing/verify/route.ts` | `GET /api/billing/verify` — Razorpay redirect callback signature verification |
+| `src/app/api/billing/orders/route.ts` | `GET /api/billing/orders` — user/workspace payment history ledger |
+| `src/app/api/webhooks/razorpay/route.ts` | `POST /api/webhooks/razorpay` — raw-body HMAC webhook + `500` on DB error |
+| `src/app/api/media/images/route.ts` | `GET /api/media/images?query=...` — authenticated Scrapingdog `/google_images` |
+| `src/app/api/media/videos/route.ts` | `GET /api/media/videos?query=...` — authenticated Scrapingdog `/google_videos` |
+| `src/app/api/studio/scrape/route.ts` | `GET /api/studio/scrape?url=...` — authenticated + SSRF-guarded multi-format `/scrape` |
+| `src/app/api/export/route.ts` | `GET / POST /api/export` — tenant-safe JSON, CSV, Markdown & `pdf-spec` exports |
+| `src/app/api/prompts/route.ts` | `GET / POST /api/prompts` — Cursor `.mdc`, Claude Code & Antigravity MCP JSON |
+| `src/app/api/monitors/route.ts` | `GET / POST /api/monitors` — recurring GEO monitor management |
+| `src/app/api/cron/monitors/route.ts` | `GET / POST /api/cron/monitors` — `CRON_SECRET`-gated scheduler + cache cleanup |
+| `src/app/api/health/route.ts` | `GET /api/health` — live Supabase/Scrapingdog/Razorpay readiness check |
 
-### E. New Phase 2 Source Folders
+### E. Modular Backend Source Folders
 | Folder | Purpose |
 |---|---|
-| `src/lib/supabase/` | Supabase client initialization (server + browser clients) |
-| `src/lib/export/` | Export engine: JSON, CSV, Markdown, PDF (`jsPDF` client-side) |
+| `src/lib/supabase/` | Admin (`service_role`), browser (RLS anon), `@supabase/ssr` cookie clients & generated `database.types.ts` |
+| `src/lib/storage/` | Deep repositories (`cache-telemetry`, `billing-store`, `audits-monitors`, `keys-workspaces`, fallback `memory-store`) |
+| `src/lib/security/` | Auth/API-key seam (`auth.ts`), SSRF DNS guard (`url-guard.ts`), Postgres rate limiter (`rate-limit.ts`), tenant resolver |
+| `src/lib/export/` | Export engine: JSON, CSV, Markdown, PDF layout spec (`jsPDF` client-ready) |
 | `src/lib/prompts/` | Agent Handoff Prompt Builder (Cursor `.mdc`, Claude Code `CLAUDE.md`, MCP JSON) |
-| `supabase/migrations/` | SQL migration files for Supabase CLI |
+| `src/lib/billing/` | Razorpay Payment Links, raw-body webhook processor & signature verification |
+| `supabase/migrations/` | Applied Postgres migrations `0001` through `0005` |
 | `docs/` | PRD, RND, GTM monetization docs |
 
 ### F. Razorpay Webhook Route Architecture (`src/app/api/webhooks/razorpay/route.ts`)
