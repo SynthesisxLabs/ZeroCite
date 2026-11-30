@@ -14,6 +14,7 @@ export default async function DashboardPage({
   const props = await loadWorkbenchPageData({
     routePath: "/dashboard",
     isDemoMode: params.demo === "1",
+    requireAuth: true,
   });
 
   return <CiteDiffWorkbench {...props} />;

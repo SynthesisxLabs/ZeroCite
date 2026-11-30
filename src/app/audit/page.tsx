@@ -12,6 +12,7 @@ export default async function AuditPage({ searchParams }: AuditPageProps) {
   const props = await loadWorkbenchPageData({
     routePath: "/audit",
     isDemoMode: params.demo === "1",
+    requireAuth: false,
   });
 
   return <CiteDiffWorkbench {...props} />;

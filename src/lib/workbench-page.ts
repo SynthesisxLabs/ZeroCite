@@ -5,12 +5,13 @@ import { fetchAccountTelemetry } from "@/lib/scrapingdog";
 import { createSupabaseSsrServerClient } from "@/lib/supabase/ssr";
 
 /**
- * Resolves SSR Supabase session, enforces login redirect when required,
+ * Resolves SSR Supabase session, optionally enforces login redirect,
  * and loads initial preset + workspace-scoped telemetry for workbench pages.
  */
 export async function loadWorkbenchPageData(options: {
   routePath: "/audit" | "/dashboard";
   isDemoMode: boolean;
+  requireAuth: boolean;
 }) {
   let userEmail: string | null = null;
   let workspaceId: string | null = null;
@@ -31,7 +32,7 @@ export async function loadWorkbenchPageData(options: {
     authenticated = false;
   }
 
-  if (!authenticated && !options.isDemoMode) {
+  if (options.requireAuth && !authenticated && !options.isDemoMode) {
     redirect(`/login?next=${encodeURIComponent(options.routePath)}`);
   }
 
@@ -71,6 +72,6 @@ export async function loadWorkbenchPageData(options: {
     initialLogs,
     initialSavedCredits,
     userEmail,
-    isDemoPreview: !authenticated && options.isDemoMode,
+    isDemoPreview: !authenticated,
   };
 }

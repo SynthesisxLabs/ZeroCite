@@ -11,10 +11,10 @@ interface LoginPageProps {
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
-  const rawNext = typeof params.next === "string" ? params.next : "/audit";
+  const rawNext = typeof params.next === "string" ? params.next : "/dashboard";
   const sanitized = sanitizeAuthRedirectPath(rawNext, "https://zerocite.local");
   const nextPath =
-    sanitized === "/" || sanitized === "/login" ? "/audit" : sanitized;
+    sanitized === "/" || sanitized === "/login" ? "/dashboard" : sanitized;
   const authError =
     typeof params.authError === "string" ? params.authError : null;
 

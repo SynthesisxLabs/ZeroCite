@@ -14,8 +14,8 @@ const PLANS = [
       "6-Signal Diff & Markdown / JSON Exports",
       "Self-host ready with Scrapingdog API key",
     ],
-    cta: "Try Cached Demo",
-    href: "/audit?demo=1",
+    cta: "Open Workbench",
+    href: "/audit",
     highlighted: false,
   },
   {
