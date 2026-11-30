@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const CARD_WIDTH = 210;
-const CARD_HEIGHT = 290;
+const CARD_W = 210;
+const CARD_H = 290;
+const RESISTANCE = 0.22; // how much cards resist being pulled outside (0 = no movement, 1 = free)
 
 const SURFACES = [
   {
@@ -14,114 +15,122 @@ const SURFACES = [
     name: "Google Organic",
     description:
       "Finds your target URL rank and establishes the top-10 organic baseline.",
-    highlight: false,
+    highlight: false, // white
   },
   {
     index: "02",
-    tag: "Inline Summary",
-    badge: "AI",
-    badgeBg: "#34A853",
-    name: "Google AI Overview",
-    description:
-      "Extracts cited domains from inline AI summaries and flags target omissions.",
-    highlight: false,
-  },
-  {
-    index: "03",
-    tag: "Conversational",
-    badge: "✦",
-    badgeBg: "#8B5CF6",
-    name: "Google AI Mode",
-    description:
-      "Captures conversational source cards, cited passages, and rival products.",
-    highlight: false,
-  },
-  {
-    index: "04",
     tag: "LLM Search",
     badge: "GP",
     badgeBg: "#1a1a1a",
     name: "ChatGPT",
     description:
       "Checks live web-search citations to see which competitors get attributed.",
-    highlight: true,
+    highlight: true, // orange
+  },
+  {
+    index: "03",
+    tag: "Inline Summary",
+    badge: "AI",
+    badgeBg: "#34A853",
+    name: "Google AI Overview",
+    description:
+      "Extracts cited domains from inline AI summaries and flags target omissions.",
+    highlight: false, // white
+  },
+  {
+    index: "04",
+    tag: "Conversational",
+    badge: "✦",
+    badgeBg: "#8B5CF6",
+    name: "Google AI Mode",
+    description:
+      "Captures conversational source cards, cited passages, and rival products.",
+    highlight: true, // orange
   },
 ];
 
-type CardPos = { x: number; y: number };
+type Vec2 = { x: number; y: number };
 
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
+/** Apply elastic resistance once a value leaves [min, max] */
+function resist(val: number, min: number, max: number): number {
+  if (val < min) return min + (val - min) * RESISTANCE;
+  if (val > max) return max + (val - max) * RESISTANCE;
+  return val;
 }
 
 export function GeoBenchmarks() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const originsRef = useRef<Vec2[]>([]);
+  const topZRef = useRef(SURFACES.length);
 
-  // We compute initial positions after mount so we know container size.
-  const [positions, setPositions] = useState<CardPos[]>([
-    { x: 0, y: 0 },
-    { x: 0, y: 0 },
-    { x: 0, y: 0 },
-    { x: 0, y: 0 },
-  ]);
-  const [zIndexes, setZIndexes] = useState<number[]>([1, 2, 3, 4]);
-  const originRef = useRef<CardPos[]>([
-    { x: 0, y: 0 },
-    { x: 0, y: 0 },
-    { x: 0, y: 0 },
-    { x: 0, y: 0 },
-  ]);
-  const topZRef = useRef(4);
+  const [positions, setPositions] = useState<Vec2[]>(
+    SURFACES.map(() => ({ x: 0, y: 0 })),
+  );
+  const [zIndexes, setZIndexes] = useState<number[]>(
+    SURFACES.map((_, i) => i + 1),
+  );
+  /**
+   * snapping[i] === true  → card i is currently animating back to origin.
+   * We add a CSS transition only when snapping, so normal dragging stays instant.
+   */
+  const [snapping, setSnapping] = useState<boolean[]>(SURFACES.map(() => false));
 
+  /** Set up initial evenly-spread positions */
   const initPositions = useCallback(() => {
     const el = containerRef.current;
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
-
-    // Spread 4 cards evenly across the container with a slight vertical variation
-    const cols = 4;
-    const gap = width / (cols + 1);
-    const midY = height / 2 - CARD_HEIGHT / 2;
-    const vertOffsets = [10, -10, 10, -10];
-
-    const initial = SURFACES.map((_, i) => ({
-      x: gap * (i + 1) - CARD_WIDTH / 2,
+    const col = SURFACES.length;
+    const gap = width / (col + 1);
+    const midY = height / 2 - CARD_H / 2;
+    const vertOffsets = [-8, 8, -8, 8];
+    const pts = SURFACES.map((_, i) => ({
+      x: gap * (i + 1) - CARD_W / 2,
       y: midY + vertOffsets[i],
     }));
-    setPositions(initial);
-    originRef.current = initial.map((p) => ({ ...p }));
+    originsRef.current = pts.map((p) => ({ ...p }));
+    setPositions(pts.map((p) => ({ ...p })));
+    setSnapping(SURFACES.map(() => false));
   }, []);
 
   useEffect(() => {
     initPositions();
-    const observer = new ResizeObserver(initPositions);
-    if (containerRef.current) observer.observe(containerRef.current);
-    return () => observer.disconnect();
+    const obs = new ResizeObserver(initPositions);
+    if (containerRef.current) obs.observe(containerRef.current);
+    return () => obs.disconnect();
   }, [initPositions]);
 
-  const dragging = useRef<{
-    index: number;
-    startMouseX: number;
-    startMouseY: number;
-    startCardX: number;
-    startCardY: number;
+  /** Ref that tracks the active drag (avoids stale closures) */
+  const drag = useRef<{
+    idx: number;
+    startMX: number;
+    startMY: number;
+    startCX: number;
+    startCY: number;
   } | null>(null);
 
   const onMouseDown = useCallback(
-    (index: number) => (e: React.MouseEvent) => {
+    (idx: number) => (e: React.MouseEvent) => {
       e.preventDefault();
-      dragging.current = {
-        index,
-        startMouseX: e.clientX,
-        startMouseY: e.clientY,
-        startCardX: positions[index].x,
-        startCardY: positions[index].y,
+      // Cancel any ongoing snap-back for this card
+      setSnapping((prev) => {
+        const next = [...prev];
+        next[idx] = false;
+        return next;
+      });
+      drag.current = {
+        idx,
+        startMX: e.clientX,
+        startMY: e.clientY,
+        startCX: positions[idx].x,
+        startCY: positions[idx].y,
       };
-      // Bring to top
+      // Raise z-index
       topZRef.current += 1;
+      const z = topZRef.current;
       setZIndexes((prev) => {
         const next = [...prev];
-        next[index] = topZRef.current;
+        next[idx] = z;
         return next;
       });
     },
@@ -129,62 +138,66 @@ export function GeoBenchmarks() {
   );
 
   useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
-      if (!dragging.current || !containerRef.current) return;
-      const { index, startMouseX, startMouseY, startCardX, startCardY } =
-        dragging.current;
-
+    const onMove = (e: MouseEvent) => {
+      if (!drag.current || !containerRef.current) return;
+      const { idx, startMX, startMY, startCX, startCY } = drag.current;
       const { width, height } = containerRef.current.getBoundingClientRect();
-      const maxX = width - CARD_WIDTH;
-      const maxY = height - CARD_HEIGHT;
 
-      const newX = clamp(
-        startCardX + (e.clientX - startMouseX),
-        0,
-        maxX,
-      );
-      const newY = clamp(
-        startCardY + (e.clientY - startMouseY),
-        0,
-        maxY,
-      );
+      const rawX = startCX + (e.clientX - startMX);
+      const rawY = startCY + (e.clientY - startMY);
+
+      // Apply resistance once outside
+      const newX = resist(rawX, 0, width - CARD_W);
+      const newY = resist(rawY, 0, height - CARD_H);
 
       setPositions((prev) => {
         const next = [...prev];
-        next[index] = { x: newX, y: newY };
+        next[idx] = { x: newX, y: newY };
         return next;
       });
     };
 
-    const onMouseUp = () => {
-      if (!dragging.current || !containerRef.current) return;
-      const { index, startCardX, startCardY } = dragging.current;
+    const onUp = () => {
+      if (!drag.current || !containerRef.current) return;
+      const { idx } = drag.current;
       const { width, height } = containerRef.current.getBoundingClientRect();
-      const maxX = width - CARD_WIDTH;
-      const maxY = height - CARD_HEIGHT;
+      const cur = positions[idx];
+      const isOutside =
+        cur.x < 0 ||
+        cur.y < 0 ||
+        cur.x > width - CARD_W ||
+        cur.y > height - CARD_H;
 
-      const cur = positions[index];
-      // If the card is already clamped within bounds it stays; this is a final bounds check
-      const finalX = clamp(cur.x, 0, maxX);
-      const finalY = clamp(cur.y, 0, maxY);
-
-      // Snap back if somehow outside (redundant safety net)
-      if (finalX !== cur.x || finalY !== cur.y) {
-        setPositions((prev) => {
+      if (isOutside) {
+        // Snap back to origin with spring animation
+        setSnapping((prev) => {
           const next = [...prev];
-          next[index] = { x: startCardX, y: startCardY };
+          next[idx] = true;
           return next;
         });
+        setPositions((prev) => {
+          const next = [...prev];
+          next[idx] = { ...originsRef.current[idx] };
+          return next;
+        });
+        // Clear snap flag after transition ends (~500 ms)
+        setTimeout(() => {
+          setSnapping((prev) => {
+            const next = [...prev];
+            next[idx] = false;
+            return next;
+          });
+        }, 520);
       }
 
-      dragging.current = null;
+      drag.current = null;
     };
 
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
     return () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
     };
   }, [positions]);
 
@@ -202,10 +215,10 @@ export function GeoBenchmarks() {
         </h2>
       </div>
 
-      {/* Dark browser-chrome frame */}
-      <div className="mt-10 overflow-hidden rounded-[20px] bg-[#111111] shadow-[0_32px_80px_rgba(0,0,0,0.45)]">
+      {/* Dark browser-chrome frame — overflow visible so cards can peek out */}
+      <div className="relative mt-10 rounded-[20px] bg-[#111111] shadow-[0_32px_80px_rgba(0,0,0,0.45)]">
         {/* Browser chrome top bar */}
-        <div className="flex items-center gap-2 border-b border-white/[0.07] px-5 py-3.5">
+        <div className="flex items-center gap-2 rounded-t-[20px] border-b border-white/[0.07] px-5 py-3.5">
           <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
           <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
           <span className="h-3 w-3 rounded-full bg-[#28c840]" />
@@ -214,100 +227,105 @@ export function GeoBenchmarks() {
           </div>
         </div>
 
-        {/* Draggable canvas */}
+        {/* Canvas — overflow visible so cards can be dragged outside the dark box */}
         <div
           ref={containerRef}
-          className="relative select-none"
-          style={{ height: 380 }}
+          className="relative"
+          style={{ height: 390, overflow: "visible" }}
         >
-          {SURFACES.map((surface, i) => (
-            <div
-              key={surface.name}
-              onMouseDown={onMouseDown(i)}
-              className="absolute cursor-grab active:cursor-grabbing"
-              style={{
-                width: CARD_WIDTH,
-                height: CARD_HEIGHT,
-                left: positions[i].x,
-                top: positions[i].y,
-                zIndex: zIndexes[i],
-                transition: dragging.current?.index === i ? "none" : undefined,
-              }}
-            >
+          {SURFACES.map((surface, i) => {
+            const isSnapping = snapping[i];
+            return (
               <div
-                className={`flex h-full w-full flex-col rounded-[18px] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.35)] ${
-                  surface.highlight
-                    ? "bg-[#ff5b14] text-white"
-                    : "bg-white text-[#1a0e08]"
-                }`}
+                key={surface.name}
+                onMouseDown={onMouseDown(i)}
+                className="absolute select-none"
+                style={{
+                  width: CARD_W,
+                  height: CARD_H,
+                  left: positions[i].x,
+                  top: positions[i].y,
+                  zIndex: zIndexes[i],
+                  cursor: drag.current?.idx === i ? "grabbing" : "grab",
+                  transition: isSnapping
+                    ? "left 0.5s cubic-bezier(0.34, 1.4, 0.64, 1), top 0.5s cubic-bezier(0.34, 1.4, 0.64, 1)"
+                    : "none",
+                }}
               >
-                {/* Badge + tag row */}
-                <div className="flex items-start justify-between">
-                  <span
-                    className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl text-[13px] font-bold text-white shadow-sm"
-                    style={{ backgroundColor: surface.badgeBg }}
-                  >
-                    {surface.badge}
-                  </span>
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider ${
-                      surface.highlight
-                        ? "bg-white/20 text-white"
-                        : "bg-[#f8f4ee] text-[#7a2306]"
-                    }`}
-                  >
-                    {surface.tag}
-                  </span>
-                </div>
-
-                {/* Name */}
-                <h3
-                  className={`mt-4 text-[16px] font-semibold leading-tight tracking-[-0.02em] ${
-                    surface.highlight ? "text-white" : "text-[#1a0e08]"
-                  }`}
-                >
-                  {surface.name}
-                </h3>
-
-                {/* Dotted divider */}
                 <div
-                  className={`mt-4 border-t border-dashed ${
+                  className={`flex h-full w-full flex-col rounded-[18px] p-5 shadow-[0_8px_32px_rgba(0,0,0,0.35)] ${
                     surface.highlight
-                      ? "border-white/30"
-                      : "border-[#1a0e08]/15"
-                  }`}
-                />
-
-                {/* Description */}
-                <p
-                  className={`mt-3 text-[12px] leading-relaxed ${
-                    surface.highlight ? "text-white/85" : "text-[#57443a]"
+                      ? "bg-[#ff5b14] text-white"
+                      : "bg-white text-[#1a0e08]"
                   }`}
                 >
-                  {surface.description}
-                </p>
+                  {/* Badge + tag */}
+                  <div className="flex items-start justify-between">
+                    <span
+                      className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl text-[13px] font-bold text-white shadow-sm"
+                      style={{ backgroundColor: surface.badgeBg }}
+                    >
+                      {surface.badge}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider ${
+                        surface.highlight
+                          ? "bg-white/20 text-white"
+                          : "bg-[#f8f4ee] text-[#7a2306]"
+                      }`}
+                    >
+                      {surface.tag}
+                    </span>
+                  </div>
 
-                {/* Index number */}
-                <div className="mt-auto">
-                  <span
-                    className={`font-mono text-[11px] font-semibold ${
-                      surface.highlight
-                        ? "text-white/50"
-                        : "text-[#1a0e08]/30"
+                  {/* Name */}
+                  <h3
+                    className={`mt-4 text-[16px] font-semibold leading-tight tracking-[-0.02em] ${
+                      surface.highlight ? "text-white" : "text-[#1a0e08]"
                     }`}
                   >
-                    {surface.index}
-                  </span>
+                    {surface.name}
+                  </h3>
+
+                  {/* Dotted divider */}
+                  <div
+                    className={`mt-4 border-t border-dashed ${
+                      surface.highlight
+                        ? "border-white/30"
+                        : "border-[#1a0e08]/15"
+                    }`}
+                  />
+
+                  {/* Description */}
+                  <p
+                    className={`mt-3 text-[12px] leading-relaxed ${
+                      surface.highlight ? "text-white/85" : "text-[#57443a]"
+                    }`}
+                  >
+                    {surface.description}
+                  </p>
+
+                  {/* Index */}
+                  <div className="mt-auto">
+                    <span
+                      className={`font-mono text-[11px] font-semibold ${
+                        surface.highlight
+                          ? "text-white/50"
+                          : "text-[#1a0e08]/30"
+                      }`}
+                    >
+                      {surface.index}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
-      {/* Hint text */}
-      <p className="mt-3 text-center font-mono text-[11px] text-[#7a2306]/60">
-        drag cards to explore · they snap back if released outside
+      <p className="mt-3 text-center font-mono text-[11px] text-[#7a2306]/50">
+        drag to explore · release outside to snap back
       </p>
     </section>
   );
