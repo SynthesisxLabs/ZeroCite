@@ -16,7 +16,7 @@ export function CtaSection() {
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <Link
             href="/audit"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#4f46e5] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 active:translate-y-px"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1a0e08] px-6 py-2.5 text-sm font-semibold text-[#f8f4ee] transition hover:bg-[#2a1309] active:translate-y-px"
           >
             <span>Open ZeroCite Workbench</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

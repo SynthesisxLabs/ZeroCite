@@ -2,8 +2,16 @@
 
 :root {
   color-scheme: light;
+  --ink-deep: #140a05;
+  --ink-2: #2a1309;
+  --rust: #7a2306;
+  --orange: #ff5b14;
+  --orange-hot: #ff7a2e;
+  --peach: #ffc9a3;
+  --cream: #f8f4ee;
   --color-paper: #f8f4ee;
   --color-ink: #1a0e08;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --surface-canvas: #fafafa;
   --surface-card: #ffffff;
   --surface-subtle: #f4f4f5;
@@ -205,7 +213,93 @@ body {
   }
 }
 
-/* Tactile paper grain overlay from tasteskill.dev */
+/* Exact tasteskill.dev atmospheric horizon gradient + overlay grain */
+.tasteskill-hero-top {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 36% at 50% 80%, #ff7a2e80, transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--ink-deep) 0%,
+      var(--ink-2) 20%,
+      var(--rust) 50%,
+      var(--orange) 70%,
+      var(--orange-hot) 78%,
+      var(--peach) 90%,
+      var(--cream) 100%
+    );
+}
+
+.tasteskill-hero-top::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.22;
+  mix-blend-mode: overlay;
+  background-image: var(--grain);
+}
+
+.tasteskill-hero-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 70%, #0000 88%);
+  mask-image: linear-gradient(#000 70%, #0000 88%);
+}
+
+.tasteskill-hero-sun {
+  position: absolute;
+  top: 44%;
+  left: -10%;
+  width: 120%;
+  height: 72%;
+}
+
+@keyframes tasteskill-breathe {
+  0% {
+    transform: scale(0.97);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+.tasteskill-hero-sun-core {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    closest-side,
+    #ff96529e 0%,
+    #ff7a2e75 26%,
+    #ff7a2e29 52%,
+    #ff7a2e00 74%
+  );
+  animation: 16s ease-in-out infinite alternate tasteskill-breathe;
+}
+
+.tasteskill-hero-sun-core::after {
+  content: "";
+  position: absolute;
+  top: 18%;
+  left: 30%;
+  width: 40%;
+  height: 52%;
+  background: radial-gradient(
+    closest-side,
+    #ffc48c66,
+    #ffa0601f 55%,
+    #ffa06000 100%
+  );
+}
+
+/* Tactile paper grain surface for lower sections */
 .paper-grain-surface {
   background-color: var(--color-paper);
   color: var(--color-ink);
@@ -216,11 +310,18 @@ body {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.08;
+  mix-blend-mode: multiply;
+  background-image: var(--grain);
 }
 
 .hero-blur-enter {
   transition-property: opacity, filter, transform;
   transition-timing-function: cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tasteskill-hero-sun-core {
+    animation: none;
+  }
 }

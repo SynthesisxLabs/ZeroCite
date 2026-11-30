@@ -28,7 +28,7 @@ export function GeoBenchmarks() {
       className="relative z-10 mx-auto max-w-6xl px-4 py-14 sm:px-6"
     >
       <div className="text-center">
-        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#4f46e5]">
+        <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#c2410c]">
           Empirical GEO Reality
         </p>
         <h2 className="mt-2 text-2xl font-semibold tracking-tight text-[#1a0e08] sm:text-3xl">
