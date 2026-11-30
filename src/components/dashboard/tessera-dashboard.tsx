@@ -31,6 +31,8 @@ import {
   Loader2,
   LogOut,
   MoreHorizontal,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   Plus,
   Rocket,
@@ -151,6 +153,7 @@ export function TesseraDashboard({
   const [activeTab, setActiveTab] = useState<DashboardTab>("summary");
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("all");
   const [composerOpen, setComposerOpen] = useState(true);
+  const [rightRailOpen, setRightRailOpen] = useState(true);
   const [cloudSection, setCloudSection] = useState<CloudSectionTab>("workspaces");
   const [copiedPatch, setCopiedPatch] = useState(false);
 
@@ -437,6 +440,27 @@ export function TesseraDashboard({
           >
             <Download className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
             <span>Export</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setRightRailOpen((prev) => !prev)}
+            aria-expanded={rightRailOpen}
+            aria-controls="workspace-right-rail"
+            aria-label={
+              rightRailOpen ? "Collapse workspace panel" : "Expand workspace panel"
+            }
+            title={
+              rightRailOpen ? "Collapse workspace panel" : "Expand workspace panel"
+            }
+            className="hidden items-center gap-1.5 rounded-lg border border-white/[0.09] bg-[#161619] px-2.5 py-1.5 text-xs font-medium text-[#d4d4d8] transition hover:bg-[#202024] xl:inline-flex"
+          >
+            {rightRailOpen ? (
+              <PanelRightClose className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
+            ) : (
+              <PanelRightOpen className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
+            )}
+            <span>{rightRailOpen ? "Hide Panel" : "Workspace"}</span>
           </button>
         </div>
       </header>
@@ -1722,11 +1746,24 @@ export function TesseraDashboard({
             )}
         </main>
 
-        {/* Column 4: Right Profile, Scheduled Monitors & AI Patch Card */}
+        {/* Column 4: Collapsible Right Profile, Scheduled Monitors & AI Patch Card */}
         <aside
+          id="workspace-right-rail"
           aria-label="Workspace profile and monitors"
-          className="no-print hidden w-[296px] shrink-0 flex-col justify-between border-l border-white/[0.08] bg-[#111113] p-4 xl:flex"
+          aria-hidden={!rightRailOpen}
+          className={`no-print hidden shrink-0 overflow-hidden bg-[#111113] transition-[width,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none xl:flex ${
+            rightRailOpen
+              ? "w-[296px] border-l border-white/[0.08]"
+              : "w-0 border-l-0"
+          }`}
         >
+          <div
+            className={`flex h-full w-[296px] shrink-0 flex-col justify-between p-4 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              rightRailOpen
+                ? "translate-x-0 opacity-100"
+                : "pointer-events-none translate-x-4 opacity-0"
+            }`}
+          >
           <div className="space-y-4">
             {/* Aurora Banner + Avatar Profile Card */}
             <div>
@@ -1949,6 +1986,7 @@ export function TesseraDashboard({
                 Inspect
               </button>
             </div>
+          </div>
           </div>
         </aside>
       </div>
