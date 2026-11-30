@@ -12,8 +12,8 @@ export function LandingFooter() {
               Debug your citations
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-[#b9a69a]">
-              Compare your page against cited rivals across Search, AI Overview,
-              AI Mode, and Perplexity—and export a ready-to-paste fix.
+              Compare your page against cited rivals across Google Organic, AI
+              Overview, AI Mode, and ChatGPT—and export a ready-to-paste fix.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-2.5">

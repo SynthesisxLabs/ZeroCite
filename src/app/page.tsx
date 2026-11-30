@@ -6,7 +6,6 @@ import { GeoBenchmarks } from "@/components/landing/geo-benchmarks";
 import { HeroSection } from "@/components/landing/hero-section";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
-import { PixelDivider } from "@/components/landing/pixel-divider";
 import { PricingSection } from "@/components/landing/pricing-section";
 import { createSupabaseSsrServerClient } from "@/lib/supabase/ssr";
 
@@ -45,7 +44,6 @@ export default async function HomePage() {
       <div className="paper-grain-surface">
         <div className="paper-grain-overlay" aria-hidden="true" />
         <GeoBenchmarks />
-        <PixelDivider />
       </div>
 
       <CapabilitiesSection />
