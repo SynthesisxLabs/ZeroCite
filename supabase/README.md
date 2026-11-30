@@ -10,6 +10,7 @@ This folder contains ZeroCite's Supabase SQL migration files.
 | `0002_auth_workspaces_apikeys_rpcs.sql` | **Applied (`auth_workspaces_apikeys_rpcs`):** `profiles`, `workspaces`, `workspace_members`, `api_keys`, signup trigger, atomic quota & telemetry RPCs, strict RLS |
 | `0003_lock_rpc_execute.sql` | **Applied (`lock_rpc_execute`):** locks internal RPCs & trigger functions to `service_role` only |
 | `0004_fix_subscriber_key_trigger.sql` | **Applied (`fix_subscriber_key_trigger`):** sets signup subscription `subscriber_key` to `'workspace:' || workspace_id` |
+| `0005_rate_limits_cached_quota_and_scoped_telemetry.sql` | **Applied (`rate_limits_cached_quota_and_scoped_telemetry`):** Postgres `api_rate_limits` RPC, free 5 cached/mo quota RPC, scoped telemetry |
 
 ## Connected Project (MCP-Verified)
 

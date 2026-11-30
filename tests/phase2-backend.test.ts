@@ -1,11 +1,19 @@
 import crypto from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as getAuthCallback } from "@/app/api/auth/callback/route";
+import { sanitizeAuthRedirectPath } from "@/lib/security";
+import {
+  DELETE as deleteSession,
+  GET as getSession,
+} from "@/app/api/auth/session/route";
 import { GET as getAudit, POST as postAudit } from "@/app/api/audit/route";
 import {
   GET as getBillingStatus,
   POST as postCreatePaymentLink,
 } from "@/app/api/billing/create-link/route";
+import { GET as getBillingOrders } from "@/app/api/billing/orders/route";
 import { GET as getBillingVerify } from "@/app/api/billing/verify/route";
+import { GET as getWorkspaces, POST as postWorkspace } from "@/app/api/workspaces/route";
 import { GET as getCronMonitors } from "@/app/api/cron/monitors/route";
 import { POST as postExport } from "@/app/api/export/route";
 import { GET as getHealth } from "@/app/api/health/route";
@@ -501,5 +509,97 @@ describe("Production Supabase backend: Auth, RBAC/IDOR, SSRF, Quotas, Cron, Expo
     };
     expect(cronJson.executedCount).toBe(1);
     expect(cronJson.results[0]?.ok).toBe(true);
+  });
+
+  it("protects /api/auth/callback against open redirects, manages sessions/workspaces/billing orders, and enforces the free 5 cached audit cap", async () => {
+    // Open redirect CWE-601 sanitization
+    expect(sanitizeAuthRedirectPath("/dashboard?tab=diff", "https://zerocite.app")).toBe(
+      "/dashboard?tab=diff",
+    );
+    expect(sanitizeAuthRedirectPath("//evil.com/phish", "https://zerocite.app")).toBe("/");
+    expect(sanitizeAuthRedirectPath("/\\evil.com", "https://zerocite.app")).toBe("/");
+    expect(sanitizeAuthRedirectPath("https://evil.com", "https://zerocite.app")).toBe("/");
+
+    const cbMissingCode = await getAuthCallback(
+      new Request("https://zerocite.app/api/auth/callback?next=//evil.com"),
+    );
+    expect(cbMissingCode.status).toBe(307);
+    expect(cbMissingCode.headers.get("location")).toContain("authError=missing_code");
+
+    // Anonymous vs authenticated session inspection + sign-out
+    const anonSess = await (
+      await getSession(new Request("http://localhost:3000/api/auth/session"))
+    ).json();
+    expect((anonSess as { authenticated: boolean }).authenticated).toBe(false);
+
+    const apiSessRes = await getSession(
+      new Request("http://localhost:3000/api/auth/session", {
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
+      }),
+    );
+    expect(apiSessRes.status).toBe(200);
+    expect(((await apiSessRes.json()) as { authenticated: boolean }).authenticated).toBe(
+      true,
+    );
+    expect((await deleteSession()).status).toBe(200);
+
+    // Workspaces requires auth and user-scoped token
+    expect(
+      (await getWorkspaces(new Request("http://localhost:3000/api/workspaces"))).status,
+    ).toBe(401);
+    const userOwnedKey = (
+      await issueWorkspaceApiKey({
+        workspaceId: wsAcmeId,
+        createdBy: "33333333-3333-4333-8333-333333333333",
+        name: "Owner Key",
+      })
+    ).plaintextKey;
+    const createWsRes = await postWorkspace(
+      new Request("http://localhost:3000/api/workspaces", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${userOwnedKey}` },
+        body: JSON.stringify({ name: "Agency Client Workspace" }),
+      }),
+    );
+    expect(createWsRes.status).toBe(201);
+
+    // Free tier 5 cached audits/month limit enforced when ZEROCITE_ENFORCE_AUTH_FOR_LIVE=true
+    process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE = "true";
+    for (let i = 0; i < 5; i += 1) {
+      const okCached = await postAudit(
+        new Request("http://localhost:3000/api/audit", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${otherApiKey}` },
+          body: JSON.stringify({
+            query: "best payment gateway for Indian startups",
+            mode: "cached",
+          }),
+        }),
+      );
+      expect(okCached.status).toBe(200);
+    }
+
+    const sixthCached = await postAudit(
+      new Request("http://localhost:3000/api/audit", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${otherApiKey}` },
+        body: JSON.stringify({
+          query: "best payment gateway for Indian startups",
+          mode: "cached",
+        }),
+      }),
+    );
+    expect(sixthCached.status).toBe(402);
+
+    // Billing orders list endpoint
+    const ordersRes = await getBillingOrders(
+      new Request("http://localhost:3000/api/billing/orders", {
+        headers: { Authorization: `Bearer ${acmeApiKey}` },
+      }),
+    );
+    expect(ordersRes.status).toBe(200);
+    expect(
+      Array.isArray(((await ordersRes.json()) as { orders: unknown[] }).orders),
+    ).toBe(true);
   });
 });

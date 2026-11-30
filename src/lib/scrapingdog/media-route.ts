@@ -28,7 +28,7 @@ export async function handleStudioMediaGet<T>(
   const auth = await authenticateRequest(request, { requireAuth: true });
   if (!auth.ok) return auth.response;
 
-  const rate = enforceRateLimit(
+  const rate = await enforceRateLimit(
     `${options.bucketPrefix}:${auth.actor!.subscriberKey}:${extractClientIp(request)}`,
     20,
     60_000,

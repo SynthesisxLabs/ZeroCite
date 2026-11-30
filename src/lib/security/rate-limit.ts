@@ -1,4 +1,5 @@
 import { getMemoryStore } from "@/lib/db";
+import { getSupabaseAdminClient } from "@/lib/supabase";
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -8,13 +9,37 @@ export interface RateLimitResult {
 }
 
 /**
- * Sliding-window per-actor/IP rate limiter protecting upstream Scrapingdog & billing endpoints.
+ * Distributed Postgres rate limiter via Supabase `check_rate_limit` RPC for Vercel
+ * multi-instance deployments, with deterministic sliding-window in-memory fallback.
  */
-export function enforceRateLimit(
+export async function enforceRateLimit(
   bucketKey: string,
   limit = 60,
   windowMs = 60_000,
-): RateLimitResult {
+): Promise<RateLimitResult> {
+  const supabase = getSupabaseAdminClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.rpc("check_rate_limit", {
+        p_bucket_key: bucketKey,
+        p_limit: limit,
+        p_window_ms: windowMs,
+      });
+
+      const row = Array.isArray(data) ? data[0] : undefined;
+      if (!error && row) {
+        return {
+          allowed: Boolean(row.allowed),
+          limit,
+          remaining: Number(row.remaining ?? 0),
+          retryAfterSeconds: Number(row.retry_after_seconds ?? 0),
+        };
+      }
+    } catch {
+      // Fall back safely to process-local rate limit if Postgres is unreachable.
+    }
+  }
+
   const now = Date.now();
   const windowStart = now - windowMs;
   const store = getMemoryStore().rateLimits;

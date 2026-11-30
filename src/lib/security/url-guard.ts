@@ -116,3 +116,30 @@ export async function validateSafePublicUrl(
 
   return { ok: true, url: parsed };
 }
+
+/**
+ * Prevents CWE-601 Open Redirects on auth callbacks by allowing only same-origin relative paths.
+ */
+export function sanitizeAuthRedirectPath(
+  nextParam: string | null,
+  requestOrigin: string,
+): string {
+  if (!nextParam) return "/";
+  const trimmed = nextParam.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\")
+  ) {
+    return "/";
+  }
+  try {
+    const resolved = new URL(trimmed, requestOrigin);
+    if (resolved.origin !== requestOrigin) {
+      return "/";
+    }
+    return `${resolved.pathname}${resolved.search}`;
+  } catch {
+    return "/";
+  }
+}

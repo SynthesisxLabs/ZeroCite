@@ -58,6 +58,27 @@ export type Database = {
           },
         ]
       }
+      api_rate_limits: {
+        Row: {
+          bucket_key: string
+          hit_count: number
+          updated_at: string
+          window_start: string
+        }
+        Insert: {
+          bucket_key: string
+          hit_count?: number
+          updated_at?: string
+          window_start?: string
+        }
+        Update: {
+          bucket_key?: string
+          hit_count?: number
+          updated_at?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       audit_runs: {
         Row: {
           audit_id: string
@@ -241,6 +262,7 @@ export type Database = {
           params_summary: string
           session_id: string | null
           status_code: number
+          workspace_id: string | null
         }
         Insert: {
           cache_hit?: boolean
@@ -252,6 +274,7 @@ export type Database = {
           params_summary?: string
           session_id?: string | null
           status_code?: number
+          workspace_id?: string | null
         }
         Update: {
           cache_hit?: boolean
@@ -263,8 +286,17 @@ export type Database = {
           params_summary?: string
           session_id?: string | null
           status_code?: number
+          workspace_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "credit_audit_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -365,6 +397,7 @@ export type Database = {
       }
       subscriptions: {
         Row: {
+          cached_audits_used: number
           created_at: string
           credits_used_this_period: number
           customer_email: string | null
@@ -380,6 +413,7 @@ export type Database = {
           workspace_id: string | null
         }
         Insert: {
+          cached_audits_used?: number
           created_at?: string
           credits_used_this_period?: number
           customer_email?: string | null
@@ -395,6 +429,7 @@ export type Database = {
           workspace_id?: string | null
         }
         Update: {
+          cached_audits_used?: number
           created_at?: string
           credits_used_this_period?: number
           customer_email?: string | null
@@ -480,7 +515,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_rate_limit: {
+        Args: { p_bucket_key: string; p_limit: number; p_window_ms: number }
+        Returns: {
+          allowed: boolean
+          remaining: number
+          retry_after_seconds: number
+        }[]
+      }
       cleanup_expired_cache: { Args: never; Returns: number }
+      consume_cached_audit_quota: {
+        Args: { p_free_limit?: number; p_subscriber_key: string }
+        Returns: {
+          allowed: boolean
+          cached_used: number
+          plan: string
+          remaining_cached: number
+        }[]
+      }
       consume_subscriber_credits: {
         Args: { p_credits: number; p_subscriber_key: string }
         Returns: {
@@ -493,6 +545,15 @@ export type Database = {
       }
       get_telemetry_summary: {
         Args: never
+        Returns: {
+          cache_hit_count: number
+          live_call_count: number
+          total_credits_saved_by_cache: number
+          total_live_credits_spent: number
+        }[]
+      }
+      get_telemetry_summary_scoped: {
+        Args: { p_workspace_id?: string }
         Returns: {
           cache_hit_count: number
           live_call_count: number

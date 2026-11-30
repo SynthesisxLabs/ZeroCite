@@ -15,6 +15,7 @@ export {
   type ResolvedReportOutcome,
 } from "./report-resolver";
 export {
+  sanitizeAuthRedirectPath,
   validateSafePublicUrl,
   type PublicUrlValidation,
 } from "./url-guard";

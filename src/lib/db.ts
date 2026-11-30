@@ -6,12 +6,14 @@ export {
   type BillingOrderRecord,
   type BillingOrderStatus,
   type CacheEntryRow,
+  type CachedQuotaResult,
   type CreditConsumptionResult,
   type ScheduledMonitorRecord,
   type SubscriptionPlan,
   type SubscriptionRecord,
   type TelemetryLogRow,
   type TelemetrySummary,
+  type WorkspaceRecord,
 } from "./storage/memory-store";
 export {
   cleanupExpiredCache,
@@ -22,9 +24,11 @@ export {
 } from "./storage/cache-telemetry";
 export {
   applyBillingWebhookUpdate,
+  consumeCachedAuditQuota,
   consumeSubscriberCredits,
   createBillingOrder,
   getSubscriptionByKey,
+  listBillingOrdersForActor,
 } from "./storage/billing-store";
 export {
   createScheduledMonitor,
@@ -35,9 +39,11 @@ export {
   saveAuditRun,
 } from "./storage/audits-monitors";
 export {
+  createWorkspaceForUser,
   getUserDefaultWorkspaceId,
   hashApiKeyToken,
   issueWorkspaceApiKey,
+  listUserWorkspaces,
   listWorkspaceApiKeys,
   revokeWorkspaceApiKey,
   verifyApiKeyToken,

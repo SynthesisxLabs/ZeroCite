@@ -83,10 +83,27 @@ export interface SubscriptionRecord {
   plan: SubscriptionPlan;
   monthlyCreditQuota: number;
   creditsUsedThisPeriod: number;
+  cachedAuditsUsed?: number;
   paymentLinkId: string | null;
   status: "active" | "cancelled" | "expired" | "past_due";
   validUntil: string | null;
   updatedAt: string;
+}
+
+export interface CachedQuotaResult {
+  allowed: boolean;
+  plan: SubscriptionPlan;
+  cachedUsed: number;
+  remainingCached: number;
+}
+
+export interface WorkspaceRecord {
+  id: string;
+  slug: string;
+  name: string;
+  ownerId: string;
+  role: "owner" | "admin" | "member";
+  createdAt: string;
 }
 
 export interface CreditConsumptionResult {
@@ -135,6 +152,7 @@ export interface MemoryStoreState {
   subscriptions: Map<string, SubscriptionRecord>;
   scheduledMonitors: Map<string, ScheduledMonitorRecord>;
   apiKeys: Map<string, ApiKeyRecord>;
+  workspaces: Map<string, WorkspaceRecord>;
   rateLimits: Map<string, number[]>;
 }
 
@@ -153,6 +171,7 @@ function createEmptyMemoryStore(): MemoryStoreState {
     subscriptions: new Map(),
     scheduledMonitors: new Map(),
     apiKeys: new Map(),
+    workspaces: new Map(),
     rateLimits: new Map(),
   };
 }

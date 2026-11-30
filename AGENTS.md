@@ -64,8 +64,9 @@ Read this contract before creating or editing any file in this repository.
   ```bash
   npx tsc --noEmit && npx vitest run && npm run build
   ```
-* All 27 Vitest tests must remain green after any change.
-* Zero SQLite dependencies (`better-sqlite3` removed cleanly; Supabase Postgres + zero-DB memory fallback via `src/lib/db.ts` and `src/lib/supabase/`).
+* All 28 Vitest tests must remain green after any change.
+* Zero SQLite dependencies (`better-sqlite3` removed cleanly; Supabase Postgres + `@supabase/ssr` Auth + zero-DB memory fallback via `src/lib/db.ts`, `src/lib/storage/`, and `src/lib/supabase/`).
+* Global serverless rate limiting uses Postgres `check_rate_limit` RPC (`src/lib/security/rate-limit.ts`), SSRF protection validates IPs + DNS (`src/lib/security/url-guard.ts`), and free-tier cached limits enforce `5/mo` via `consume_cached_audit_quota`.
 * `git push` only when explicitly instructed by the user.
 
 ## 8. Doc-Only Change Rule

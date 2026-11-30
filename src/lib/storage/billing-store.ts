@@ -3,6 +3,7 @@ import {
   getMemoryStore,
   type BillingOrderRecord,
   type BillingOrderStatus,
+  type CachedQuotaResult,
   type CreditConsumptionResult,
   type SubscriptionPlan,
   type SubscriptionRecord,
@@ -392,4 +393,144 @@ export async function consumeSubscriberCredits(
       updated.monthlyCreditQuota - updated.creditsUsedThisPeriod,
     ),
   };
+}
+
+/**
+ * Enforces the PRD FR-13 free-tier cap (5 cached audits/month) while allowing unlimited
+ * cached runs on active Pro & Agency subscriptions.
+ */
+export async function consumeCachedAuditQuota(
+  subscriberKey: string,
+  freeLimit = 5,
+): Promise<CachedQuotaResult> {
+  const supabase = getSupabaseAdminClient();
+  if (supabase) {
+    const { data, error } = await supabase.rpc("consume_cached_audit_quota", {
+      p_subscriber_key: subscriberKey,
+      p_free_limit: freeLimit,
+    });
+
+    if (error) {
+      throw new Error(`Cached audit quota check failed: ${error.message}`);
+    }
+
+    const row = Array.isArray(data) ? data[0] : undefined;
+    return {
+      allowed: Boolean(row?.allowed ?? true),
+      plan:
+        row?.plan === "agency" || row?.plan === "pro" ? row.plan : "free",
+      cachedUsed: Number(row?.cached_used ?? 0),
+      remainingCached: Number(row?.remaining_cached ?? freeLimit),
+    };
+  }
+
+  const store = getMemoryStore();
+  const existing = store.subscriptions.get(subscriberKey) ?? {
+    subscriberKey,
+    userId: null,
+    workspaceId: null,
+    customerEmail: null,
+    plan: "free" as const,
+    monthlyCreditQuota: 0,
+    creditsUsedThisPeriod: 0,
+    cachedAuditsUsed: 0,
+    paymentLinkId: null,
+    status: "active" as const,
+    validUntil: null,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (
+    (existing.plan === "pro" || existing.plan === "agency") &&
+    existing.status === "active" &&
+    (!existing.validUntil || Date.parse(existing.validUntil) >= Date.now())
+  ) {
+    return {
+      allowed: true,
+      plan: existing.plan,
+      cachedUsed: existing.cachedAuditsUsed ?? 0,
+      remainingCached: 999999,
+    };
+  }
+
+  const used = existing.cachedAuditsUsed ?? 0;
+  if (used >= freeLimit) {
+    return {
+      allowed: false,
+      plan: existing.plan,
+      cachedUsed: used,
+      remainingCached: 0,
+    };
+  }
+
+  const updated: SubscriptionRecord = {
+    ...existing,
+    cachedAuditsUsed: used + 1,
+    updatedAt: new Date().toISOString(),
+  };
+  store.subscriptions.set(subscriberKey, updated);
+
+  return {
+    allowed: true,
+    plan: updated.plan,
+    cachedUsed: updated.cachedAuditsUsed ?? used + 1,
+    remainingCached: Math.max(0, freeLimit - (updated.cachedAuditsUsed ?? used + 1)),
+  };
+}
+
+export async function listBillingOrdersForActor(options: {
+  workspaceId?: string | null;
+  userId?: string | null;
+  limit?: number;
+}): Promise<BillingOrderRecord[]> {
+  const safeLimit = Math.max(1, Math.min(50, options.limit ?? 20));
+  const supabase = getSupabaseAdminClient();
+
+  if (supabase) {
+    let query = supabase
+      .from("billing_orders")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(safeLimit);
+
+    if (options.workspaceId) {
+      query = query.eq("workspace_id", options.workspaceId);
+    } else if (options.userId) {
+      query = query.eq("user_id", options.userId);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(`Failed to list billing orders: ${error.message}`);
+    }
+
+    if (data) {
+      return data.map((row) => ({
+        id: row.id,
+        userId: row.user_id,
+        workspaceId: row.workspace_id,
+        workspaceKey: row.workspace_key,
+        paymentLinkId: row.payment_link_id,
+        referenceId: row.reference_id,
+        plan: row.plan === "agency" ? "agency" : "pro",
+        amount: row.amount,
+        currency: row.currency,
+        status: row.status as BillingOrderStatus,
+        shortUrl: row.short_url,
+        razorpayPaymentId: row.razorpay_payment_id,
+        razorpayEventId: row.razorpay_event_id,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      }));
+    }
+  }
+
+  return [...getMemoryStore().billingOrders.values()]
+    .filter((o) => {
+      if (options.workspaceId) return o.workspaceId === options.workspaceId;
+      if (options.userId) return o.userId === options.userId;
+      return true;
+    })
+    .reverse()
+    .slice(0, safeLimit);
 }

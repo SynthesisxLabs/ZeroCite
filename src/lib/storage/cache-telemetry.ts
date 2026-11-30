@@ -183,23 +183,34 @@ function summarizeMemoryTelemetry(
 }
 
 /**
- * Fetches recent credit audit rows plus Postgres-aggregated totals via RPC.
+ * Fetches recent credit audit rows plus Postgres-aggregated totals (optionally scoped by workspaceId).
  */
-export async function getRecentTelemetry(limit = 50): Promise<TelemetrySummary> {
+export async function getRecentTelemetry(
+  limit = 50,
+  workspaceId?: string | null,
+): Promise<TelemetrySummary> {
   const safeLimit = Math.max(1, Math.min(200, Math.floor(limit)));
   const supabase = getSupabaseAdminClient();
 
   if (supabase) {
     try {
+      let logQuery = supabase
+        .from("credit_audit_log")
+        .select(
+          "id, session_id, endpoint, params_summary, cache_hit, estimated_credits, latency_ms, status_code, created_at",
+        )
+        .order("id", { ascending: false })
+        .limit(safeLimit);
+
+      if (workspaceId) {
+        logQuery = logQuery.eq("workspace_id", workspaceId);
+      }
+
       const [logsRes, summaryRes] = await Promise.all([
-        supabase
-          .from("credit_audit_log")
-          .select(
-            "id, session_id, endpoint, params_summary, cache_hit, estimated_credits, latency_ms, status_code, created_at",
-          )
-          .order("id", { ascending: false })
-          .limit(safeLimit),
-        supabase.rpc("get_telemetry_summary"),
+        logQuery,
+        supabase.rpc("get_telemetry_summary_scoped", {
+          p_workspace_id: workspaceId ?? undefined,
+        }),
       ]);
 
       if (!logsRes.error && logsRes.data) {

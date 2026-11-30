@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import { getSupabaseAdminClient } from "@/lib/supabase";
-import { getMemoryStore, type ApiKeyRecord } from "./memory-store";
+import {
+  getMemoryStore,
+  type ApiKeyRecord,
+  type WorkspaceRecord,
+} from "./memory-store";
 
 export interface IssuedApiKey {
   plaintextKey: string;
@@ -207,4 +211,109 @@ export async function getUserDefaultWorkspaceId(
 
   if (error) return null;
   return data?.default_workspace_id ?? null;
+}
+
+export async function listUserWorkspaces(
+  userId: string,
+): Promise<WorkspaceRecord[]> {
+  const supabase = getSupabaseAdminClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("workspace_members")
+      .select("role, workspaces(id, slug, name, owner_id, created_at)")
+      .eq("user_id", userId);
+
+    if (error) {
+      throw new Error(`Failed to list user workspaces: ${error.message}`);
+    }
+
+    if (data) {
+      return data.flatMap((row) => {
+        const ws = Array.isArray(row.workspaces)
+          ? row.workspaces[0]
+          : row.workspaces;
+        if (!ws) return [];
+        const role =
+          row.role === "owner" || row.role === "admin" ? row.role : "member";
+        return [
+          {
+            id: ws.id,
+            slug: ws.slug,
+            name: ws.name,
+            ownerId: ws.owner_id,
+            role,
+            createdAt: ws.created_at,
+          },
+        ];
+      });
+    }
+  }
+
+  return [...getMemoryStore().workspaces.values()].filter(
+    (ws) => ws.ownerId === userId,
+  );
+}
+
+export async function createWorkspaceForUser(input: {
+  ownerId: string;
+  name: string;
+}): Promise<WorkspaceRecord> {
+  const id = crypto.randomUUID();
+  const slugBase = input.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 24);
+  const slug = `${slugBase || "team"}-${id.slice(0, 8)}`;
+  const createdAt = new Date().toISOString();
+
+  const record: WorkspaceRecord = {
+    id,
+    slug,
+    name: input.name,
+    ownerId: input.ownerId,
+    role: "owner",
+    createdAt,
+  };
+
+  getMemoryStore().workspaces.set(id, record);
+
+  const supabase = getSupabaseAdminClient();
+  if (supabase) {
+    const { error: wsErr } = await supabase.from("workspaces").insert({
+      id,
+      slug,
+      name: input.name,
+      owner_id: input.ownerId,
+      created_at: createdAt,
+      updated_at: createdAt,
+    });
+    if (wsErr) {
+      throw new Error(`Failed to create workspace: ${wsErr.message}`);
+    }
+
+    const { error: memErr } = await supabase.from("workspace_members").insert({
+      workspace_id: id,
+      user_id: input.ownerId,
+      role: "owner",
+      created_at: createdAt,
+    });
+    if (memErr) {
+      throw new Error(`Failed to add workspace owner membership: ${memErr.message}`);
+    }
+
+    await supabase.from("subscriptions").upsert(
+      {
+        subscriber_key: `workspace:${id}`,
+        user_id: input.ownerId,
+        workspace_id: id,
+        plan: "free",
+        monthly_credit_quota: 0,
+        status: "active",
+      },
+      { onConflict: "subscriber_key" },
+    );
+  }
+
+  return record;
 }

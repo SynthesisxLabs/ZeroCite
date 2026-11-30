@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  consumeCachedAuditQuota,
   consumeSubscriberCredits,
   listAuditRuns,
   saveAuditRun,
@@ -65,7 +66,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const ip = extractClientIp(request);
-  const rate = enforceRateLimit(`audit:${ip}`, 30, 60_000);
+  const rate = await enforceRateLimit(`audit:${ip}`, 30, 60_000);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Rate limit exceeded. Please retry shortly." },
@@ -100,18 +101,36 @@ export async function POST(request: Request) {
     );
   }
 
-  const enforceQuota =
+  const enforceLiveQuota =
     process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE === "true" &&
     parsedInput.data.mode === "live";
+  const enforceCachedQuota =
+    process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE === "true" &&
+    parsedInput.data.mode === "cached";
 
   const auth = await authenticateRequest(request, {
-    requireAuth: enforceQuota,
+    requireAuth: enforceLiveQuota,
   });
   if (!auth.ok) return auth.response;
 
-  if (enforceQuota && auth.actor) {
+  if (enforceLiveQuota && auth.actor) {
     const quotaError = await checkPaidQuotaAvailability(auth.actor, 1);
     if (quotaError) return quotaError;
+  }
+
+  if (enforceCachedQuota && auth.actor) {
+    const cachedQuota = await consumeCachedAuditQuota(auth.actor.subscriberKey, 5);
+    if (!cachedQuota.allowed) {
+      return NextResponse.json(
+        {
+          error:
+            "Free tier limit reached (5 cached audits/month). Upgrade to Pro or Agency for unlimited cached & live audits.",
+          plan: cachedQuota.plan,
+          cachedUsed: cachedQuota.cachedUsed,
+        },
+        { status: 402 },
+      );
+    }
   }
 
   const outcome = await executeAuditPipeline(parsedInput.data);
@@ -123,7 +142,7 @@ export async function POST(request: Request) {
   }
 
   if (
-    enforceQuota &&
+    enforceLiveQuota &&
     auth.actor &&
     outcome.report.totalEstimatedCredits > 0
   ) {

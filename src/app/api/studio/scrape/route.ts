@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   const auth = await authenticateRequest(request, { requireAuth: true });
   if (!auth.ok) return auth.response;
 
-  const rate = enforceRateLimit(
+  const rate = await enforceRateLimit(
     `studio:${auth.actor!.subscriberKey}:${extractClientIp(request)}`,
     20,
     60_000,
