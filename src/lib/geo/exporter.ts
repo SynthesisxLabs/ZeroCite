@@ -7,7 +7,7 @@ export function buildExportedMarkdownReport(
   report: Omit<AuditReportPayload, "exportedMarkdown">,
 ): string {
   const lines: string[] = [];
-  lines.push(`# CiteDiff GEO Audit Dossier: "${report.query}"`);
+  lines.push(`# ZeroCite GEO Audit Dossier: "${report.query}"`);
   lines.push("");
   lines.push(
     `- **Execution Mode:** ${report.mode === "live" ? "Live Scrapingdog API" : "Offline Cached Snapshot"}`,

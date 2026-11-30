@@ -1,4 +1,4 @@
-# CiteDiff Architecture & Verified Scrapingdog Contracts
+# ZeroCite Architecture & Verified Scrapingdog Contracts
 
 ## 1. Core Engineering Invariants
 1. **Strict Server-Only Key Isolation:** `SCRAPINGDOG_API_KEY` is read exclusively inside server-side modules (`src/lib/scrapingdog/`) via `process.env.SCRAPINGDOG_API_KEY`. Zero client exposure, zero `NEXT_PUBLIC_*` env vars, zero keys in committed snapshot JSONs.
@@ -129,7 +129,7 @@ User Browser → Vercel Edge (Next.js App Router)
 | Postgres Version | `17.12.0.002` |
 | Status | `ACTIVE_HEALTHY` |
 
-### C. Supabase DDL Blueprint (see `supabase/migrations/0001_init_citediff.sql`)
+### C. Supabase DDL Blueprint (see `supabase/migrations/0001_init_zerocite.sql`)
 ```sql
 -- cache_entries: replaces SQLite cache_entries
 CREATE TABLE cache_entries (

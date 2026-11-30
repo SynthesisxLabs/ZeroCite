@@ -1,11 +1,11 @@
-# CiteDiff — Stage Pitch, Investor Deck & Demo Blueprint
+# ZeroCite — Stage Pitch, Investor Deck & Demo Blueprint
 
 ## 9-Slide Deck Outline
 
 ---
 
 ### Slide 1 — Hook
-> *"You're ranking #1 on Google. ChatGPT doesn't mention you. AI Overviews skip your page. And you have no idea why. Meet CiteDiff."*
+> *"You're ranking #1 on Google. ChatGPT doesn't mention you. AI Overviews skip your page. And you have no idea why. Meet ZeroCite."*
 
 **Tagline:** The first open-source GEO Citation Debugger — built to show you exactly *why* AI search skips your #1 page and generate the patch to fix it.
 
@@ -39,7 +39,7 @@
 * *Otterly.ai* ($29–$489/mo) / *Peec AI* ($95–$495/mo) / *AthenaHQ* ($295/mo) → vanity metrics, no passage-level diff
 * All priced for US enterprise, excluding Indian D2C, SaaS growth teams, and agencies
 
-**CiteDiff fills this gap at `<₹0.60/audit` (infrastructure cost).**
+**ZeroCite fills this gap at `<₹0.60/audit` (infrastructure cost).**
 
 ---
 
@@ -54,7 +54,7 @@
 | **SEO/GEO Agency** | Needs exportable, client-ready AI-search audit reports at scale | ₹7,999/mo (Agency) |
 | **Competitive Intelligence Team** | Needs to prove where rivals steal AI recommendations | ₹1,999/mo (Pro) |
 
-**Why they specifically need CiteDiff, not generic SEO tools:**
+**Why they specifically need ZeroCite, not generic SEO tools:**
 * Passage-level diff (not just rank positions)
 * Multi-engine attribution (Google AIO + AI Mode + ChatGPT simultaneously)
 * 1-click structural patch + Schema.org JSON-LD generation
@@ -65,7 +65,7 @@
 
 ### Slide 5 — Architecture & How It Works (Scrapingdog Depth)
 
-**CiteDiff chains 7 Scrapingdog APIs in a single audit:**
+**ZeroCite chains 7 Scrapingdog APIs in a single audit:**
 
 ```
 Query + Domain → 4-Surface Collector → GEO Engine → Patch Generator
@@ -135,8 +135,8 @@ Month 3–4 (V1.1 — Monitoring)
   └─ Multi-client batch export (Agency tier)
 
 Month 4–6 (V2 — Developer Ecosystem)
-  └─ CiteDiff CLI: `npx citediff audit "query" --domain=example.com`
-  └─ CiteDiff MCP Server: Cursor / Claude Code / Antigravity native tool
+  └─ ZeroCite CLI: `npx zerocite audit "query" --domain=example.com`
+  └─ ZeroCite MCP Server: Cursor / Claude Code / Antigravity native tool
   └─ Supabase region migration: ap-northeast-2 → ap-south-1 (Mumbai, India latency)
 
 Year 2 (Platform)
@@ -147,7 +147,7 @@ Year 2 (Platform)
 
 ---
 
-### Slide 9 — Why CiteDiff Wins & AI Tools Disclosure
+### Slide 9 — Why ZeroCite Wins & AI Tools Disclosure
 
 **Competitive moat:**
 1. **Only tool that shows passage-level AI attribution** (not just rank positions or brand mentions)

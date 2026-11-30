@@ -9,7 +9,7 @@ import {
 } from "@/lib/geo";
 import { loadDemoSnapshots, hydrateSnapshotIntoCollected } from "@/lib/snapshots";
 
-describe("CiteDiff GEO matrix, rival battle, 6-signal diff & JSON-LD patcher", () => {
+describe("ZeroCite GEO matrix, rival battle, 6-signal diff & JSON-LD patcher", () => {
   afterEach(() => {
     closeDbForTests();
   });

@@ -193,7 +193,7 @@ export async function callScrapingdog<T = unknown>(
       estimatedCredits: 0,
       latencyMs: Date.now() - startedAt,
       data: null,
-      error: "Blocked high-cost LinkedIn profile endpoint per CiteDiff guard.",
+      error: "Blocked high-cost LinkedIn profile endpoint per ZeroCite guard.",
       errorCode: "BLOCKED_ENDPOINT",
     };
   }

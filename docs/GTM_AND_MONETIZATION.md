@@ -1,6 +1,6 @@
-# CiteDiff GTM & Monetization Strategy
+# ZeroCite GTM & Monetization Strategy
 
-> **Purpose:** Go-to-Market plan, pricing strategy, buyer personas, revenue model, and scaling roadmap for CiteDiff V1 Cloud SaaS.  
+> **Purpose:** Go-to-Market plan, pricing strategy, buyer personas, revenue model, and scaling roadmap for ZeroCite V1 Cloud SaaS.  
 > **Updated:** November 30, 2026
 
 ---
@@ -19,12 +19,12 @@
 | Organic CTR drop from AI summaries | **45%–60%** | Ahrefs / Pew Research 2025–2026 |
 | Enterprise planning GEO | **92%** | eMarketer / ConvertMate |
 | Enterprise executing GEO | **40.6%** | eMarketer 2025 |
-| **Execution gap = CiteDiff TAM** | **51.4% of enterprise marketers** | — |
+| **Execution gap = ZeroCite TAM** | **51.4% of enterprise marketers** | — |
 
 ### India-Specific Opportunity
 * India is the **#2 market by Google AI Overviews adoption** (after US) and the **fastest-growing ChatGPT market** in Asia.
 * Indian D2C brands (`₹10–500Cr ARR`), B2B SaaS startups, and performance agencies are spending ₹5–50L/year on SEO but have **zero India-priced GEO diagnostic tools** (all existing tools price in USD at $29–$495/mo).
-* `country=in` localization in CiteDiff (using `google.co.in` and Hindi/English queries) is a **direct differentiator** vs US-first competitors.
+* `country=in` localization in ZeroCite (using `google.co.in` and Hindi/English queries) is a **direct differentiator** vs US-first competitors.
 
 ---
 
@@ -33,28 +33,28 @@
 ### Segment 1: Indian D2C Brands (Priority)
 * **Company profile:** E-commerce brands, ₹10–500Cr ARR, selling via own site + Amazon/Nykaa/Flipkart. Categories: beauty, health, nutrition, fashion, home goods.
 * **Pain:** AI shopping answers surface Nykaa/Amazon aggregator pages over their brand storefront. Missing `Product`/`Offer`/`AggregateRating` Schema.org markup.
-* **Workflow in CiteDiff:** Run commercial query (`"best whey protein under 3000 in India"`) → inspect `ai_mode.shopping_results` → generate `Product`/`Offer` JSON-LD + spec table patch → export PDF for dev team.
+* **Workflow in ZeroCite:** Run commercial query (`"best whey protein under 3000 in India"`) → inspect `ai_mode.shopping_results` → generate `Product`/`Offer` JSON-LD + spec table patch → export PDF for dev team.
 * **Willingness to Pay:** ₹999–₹2,999/mo
 * **Acquisition Channel:** LinkedIn (D2C growth leads), Product Hunt (India), YC W/S cohort Slack groups.
 
 ### Segment 2: B2B SaaS Growth & Content Teams (Core ICP)
 * **Company profile:** Indian B2B SaaS startups, Series A–C, ₹10–100Cr ARR. Category: Fintech, HRtech, Edtech, Developer tools.
 * **Pain:** Ranks Top 3 for high-intent queries (`"best payment gateway for Indian startups"`) but invisible in ChatGPT and Google AI Mode. CMO/Growth Lead can't explain why to board.
-* **Workflow in CiteDiff:** 4-Surface Divergence Matrix → Rival Battle (`razorpay.com vs cashfree.com`) → 6-Signal Passage Diff → 1-click copy structural patch → export for Cursor/Claude Code.
+* **Workflow in ZeroCite:** 4-Surface Divergence Matrix → Rival Battle (`razorpay.com vs cashfree.com`) → 6-Signal Passage Diff → 1-click copy structural patch → export for Cursor/Claude Code.
 * **Willingness to Pay:** ₹1,999/mo (Pro)
 * **Acquisition Channel:** Dev communities (Hacker News, r/indiehackers), Twitter/X #indieSaaS, YC India.
 
 ### Segment 3: SEO & GEO Agencies (Agency Tier)
 * **Company profile:** Indian digital marketing agencies managing 5–50 clients, with dedicated SEO/content teams.
 * **Pain:** Clients ask "why aren't we in AI search?" but agencies have no repeatable, client-ready audit report format. Need multi-client batch processing and PDF/JSON exports.
-* **Workflow in CiteDiff:** Batch audit runs per client → PDF export with citediff branding → JSON export for client CMS integration → agent-ready prompt for Cursor handoff.
+* **Workflow in ZeroCite:** Batch audit runs per client → PDF export with zerocite branding → JSON export for client CMS integration → agent-ready prompt for Cursor handoff.
 * **Willingness to Pay:** ₹7,999/mo (Agency)
 * **Acquisition Channel:** Agency Slack groups, LinkedIn agency owners, referral via Pro customers.
 
 ### Segment 4: Competitive Intelligence Teams
 * **Company profile:** Strategy teams at large Indian corporates, funded startups, consulting firms.
 * **Pain:** Need to prove where competitors steal AI-search share-of-voice, with hard evidence (not just SEO rank reports).
-* **Workflow in CiteDiff:** Rival Battle mode → export Markdown audit dossier → share in board deck.
+* **Workflow in ZeroCite:** Rival Battle mode → export Markdown audit dossier → share in board deck.
 * **Willingness to Pay:** ₹1,999/mo (Pro)
 * **Acquisition Channel:** Outbound LinkedIn, consulting firm partnerships.
 
@@ -95,7 +95,7 @@
 
 ### Phase 1: Launch & Traction (Month 1–2)
 1. **Open-source launch:** GitHub release + Product Hunt + HackerNews Show HN post. Goal: 100 stars, 50 free signups.
-2. **Scrapingdog partnership:** Cite CiteDiff as official hackathon winner use case in Scrapingdog's blog. Cross-promotion to their developer community.
+2. **Scrapingdog partnership:** Cite ZeroCite as official hackathon winner use case in Scrapingdog's blog. Cross-promotion to their developer community.
 3. **Demo videos:** 90-second Loom demo targeting each persona (D2C brand, SaaS Growth Lead, GEO Agency). Post on LinkedIn, Twitter, YouTube.
 4. **Free tier as funnel:** 5 cached demo audits with no signup required → captures intent → upgrade prompt after 3rd audit.
 
@@ -105,15 +105,15 @@
 3. **Content marketing:** Weekly GEO diagnostic teardowns (e.g., "Why [Brand X] is invisible in AI search and how to fix it") — builds trust and SEO presence.
 
 ### Phase 3: Developer Ecosystem (Month 4–6)
-1. **CiteDiff CLI:** `npx citediff audit` — targets developer-first growth teams and Cursor/Claude Code users.
-2. **MCP Server:** CiteDiff as a native tool for Cursor + Claude Code + Antigravity agent workflows.
+1. **ZeroCite CLI:** `npx zerocite audit` — targets developer-first growth teams and Cursor/Claude Code users.
+2. **MCP Server:** ZeroCite as a native tool for Cursor + Claude Code + Antigravity agent workflows.
 3. **Community:** GEO diagnostic leaderboard (anonymized benchmark data), Discord/Slack community.
 
 ---
 
 ## 5. Competitive Positioning
 
-| Competitor | Price | What They Do | What They Miss | CiteDiff Advantage |
+| Competitor | Price | What They Do | What They Miss | ZeroCite Advantage |
 |---|---|---|---|---|
 | Profound | \$399–\$499/mo (enterprise, no self-serve) | Brand mention count across AI engines | No passage-level diff, no patch generation | 97% lower cost + diagnostic + fix |
 | Otterly.ai | \$29–\$489/mo | Monitors brand in AI answers | No structural GEO analysis, US-priced | India pricing + multi-engine + JSON-LD patch |
@@ -121,7 +121,7 @@
 | AthenaHQ | \$295/mo Starter | AI search auditing | Enterprise-only, no agent export | Open-source + agent handoff (Cursor/Claude Code) |
 | Traditional SEO (Semrush, Ahrefs) | \$99–\$499/mo | Rank tracking, backlinks | Zero AI citation analysis | First-mover in AI citation debugging |
 
-**CiteDiff's unfair advantages:**
+**ZeroCite's unfair advantages:**
 1. **Only tool with passage-level AI attribution diff** (not just rank or mention counts)
 2. **Generates the fix** (Markdown + JSON-LD patch, 1-click)
 3. **India-first pricing** (₹1,999/mo vs \$295–\$499/mo competitors)
