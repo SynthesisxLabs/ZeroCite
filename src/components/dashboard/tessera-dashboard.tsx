@@ -438,15 +438,6 @@ export function TesseraDashboard({
             <Download className="h-3.5 w-3.5 text-[#a1a1aa]" aria-hidden="true" />
             <span>Export</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => setComposerOpen((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#f4f4f5] px-3 py-1.5 text-xs font-semibold text-[#0d0d0f] transition hover:bg-white"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>New Audit</span>
-          </button>
         </div>
       </header>
 
@@ -1739,16 +1730,7 @@ export function TesseraDashboard({
           <div className="space-y-4">
             {/* Aurora Banner + Avatar Profile Card */}
             <div>
-              <div className="tessera-profile-aurora relative h-24 rounded-xl border border-white/10">
-                <button
-                  type="button"
-                  onClick={() => openCloudSection("workspaces")}
-                  aria-label="Edit workspace settings"
-                  className="absolute top-2.5 right-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-white/80 text-[#18181b] shadow hover:bg-white"
-                >
-                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
+              <div className="tessera-profile-aurora relative h-24 rounded-xl border border-white/10" />
 
               <div className="relative z-10 -mt-7 px-1">
                 <div className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-[#111113] bg-gradient-to-br from-[#3b82f6] to-[#1d4ed8] text-lg font-bold text-white shadow">
