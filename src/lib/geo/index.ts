@@ -5,3 +5,4 @@ export * from "./patcher";
 export * from "./exporter";
 export * from "./report";
 export * from "./benchmark";
+export * from "./history-diff";

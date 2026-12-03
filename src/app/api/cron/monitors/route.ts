@@ -4,12 +4,14 @@ import {
   cleanupExpiredCache,
   consumeSubscriberCredits,
   getSubscriptionByKey,
+  listAuditRuns,
   listScheduledMonitors,
   markMonitorExecuted,
   saveAuditRun,
 } from "@/lib/db";
 import { extractBearerToken, isConfiguredValue } from "@/lib/env";
-import { executeAuditPipeline } from "@/lib/geo";
+import { computeAuditHistoryDiff, executeAuditPipeline } from "@/lib/geo";
+import { normalizeDomain } from "@/lib/parsers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,6 +61,8 @@ async function runMonitorsWorker(request: Request) {
     query: string;
     ok: boolean;
     signalScore: number | null;
+    regressionDetected?: boolean;
+    diffSummary?: string;
     error?: string;
   }> = [];
 
@@ -112,6 +116,29 @@ async function runMonitorsWorker(request: Request) {
       );
     }
 
+    const previousRuns = await listAuditRuns({
+      workspaceId: monitor.workspaceId ?? undefined,
+      userId: monitor.workspaceId ? undefined : (monitor.userId ?? undefined),
+      limit: 25,
+    });
+    const normalizedMonitorDomain = monitor.targetDomain
+      ? normalizeDomain(monitor.targetDomain)
+      : null;
+    const previousRun = previousRuns.find((run) => {
+      if (run.query.trim().toLowerCase() !== monitor.query.trim().toLowerCase()) {
+        return false;
+      }
+      if (!normalizedMonitorDomain) return true;
+      return (
+        (run.targetDomain ? normalizeDomain(run.targetDomain) : "") ===
+        normalizedMonitorDomain
+      );
+    });
+
+    const diff = previousRun
+      ? computeAuditHistoryDiff(previousRun.report, outcome.report)
+      : null;
+
     const score = outcome.report.passageDiff.targetPage?.totalScore ?? null;
     await saveAuditRun(outcome.report, {
       userId: monitor.userId,
@@ -124,6 +151,8 @@ async function runMonitorsWorker(request: Request) {
       query: monitor.query,
       ok: true,
       signalScore: score,
+      regressionDetected: diff?.regressionDetected ?? false,
+      diffSummary: diff?.summary,
     });
   }
 

@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "seed:demo": "tsx scripts/seed-demo.ts",
-    "eval:benchmark": "tsx scripts/eval-benchmark.ts"
+    "eval:benchmark": "tsx scripts/eval-benchmark.ts",
+    "mcp": "tsx scripts/mcp-server.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
