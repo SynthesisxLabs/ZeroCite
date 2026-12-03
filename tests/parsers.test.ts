@@ -27,7 +27,7 @@ describe("Scrapingdog schema parsers & 4-surface collector", () => {
     expect(normalizeDomain("https://www.Razorpay.com/payment-gateway/")).toBe(
       "razorpay.com",
     );
-    expect(normalizeDomain("docs.cashfree.com")).toBe("cashfree.com");
+    expect(normalizeDomain("docs.cashfree.com")).toBe("docs.cashfree.com");
     expect(normalizeDomain("https://www.example.co.in/pricing")).toBe(
       "example.co.in",
     );
@@ -361,5 +361,33 @@ describe("Scrapingdog schema parsers & 4-surface collector", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(result?.meta.status).toBe("ERROR");
     expect(result?.meta.httpStatus).toBe(400);
+  });
+
+  it("extracts AEO answerBox from Google Search and preserves multi-tenant/ccTLD domains in normalizeDomain", async () => {
+    const { normalizeDomain, parseGoogleSearch } = await import("@/lib/parsers");
+
+    expect(normalizeDomain("https://docs.stripe.com/payments")).toBe("docs.stripe.com");
+    expect(normalizeDomain("https://alice.github.io/geo-guide")).toBe("alice.github.io");
+    expect(normalizeDomain("https://news.substack.com/p/ai-search")).toBe("news.substack.com");
+    expect(normalizeDomain("https://www.bbc.co.uk/news")).toBe("bbc.co.uk");
+
+    const parsed = parseGoogleSearch({
+      answer_box: {
+        type: "featured_snippet",
+        title: "Best Payment Gateway in India",
+        answer: "Razorpay and Cashfree support UPI, cards, and T+2 settlements.",
+        link: "https://razorpay.com/payment-gateway",
+      },
+      organic_results: [
+        { rank: 1, title: "Razorpay", link: "https://razorpay.com/payment-gateway" },
+      ],
+    });
+
+    expect(parsed.answerBox).toMatchObject({
+      type: "featured_snippet",
+      title: "Best Payment Gateway in India",
+      domain: "razorpay.com",
+    });
+    expect(parsed.answerBox?.snippet).toContain("Razorpay and Cashfree");
   });
 });

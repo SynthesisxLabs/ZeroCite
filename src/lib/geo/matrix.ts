@@ -158,12 +158,7 @@ export function buildDivergenceMatrix(collected: CollectedFourSurfaces): {
     : undefined;
 
   let topParadoxDomain: DomainMatrixRow | null = null;
-  if (
-    targetRow &&
-    targetRow.organicRank !== null &&
-    targetRow.organicRank <= 5 &&
-    targetRow.aiSurfaceCount <= 1
-  ) {
+  if (targetRow && targetRow.aiSurfaceCount <= 1) {
     topParadoxDomain = targetRow;
   } else {
     const sortedParadox = [...rankedRows].sort((a, b) => {
@@ -449,6 +444,48 @@ export function mergeShoppingOffers(
   return deduped;
 }
 
+const PAWC_GENERIC_STEMS = new Set([
+  "best",
+  "shop",
+  "news",
+  "tech",
+  "guide",
+  "health",
+  "money",
+  "smart",
+  "cloud",
+  "compare",
+  "review",
+  "reviews",
+  "deals",
+  "store",
+  "blog",
+  "home",
+  "info",
+  "fast",
+  "free",
+  "docs",
+  "mail",
+  "help",
+  "wiki",
+  "data",
+  "wise",
+  "ring",
+  "line",
+]);
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function domainMatchesSentence(sentence: string, dom: string, stem: string): boolean {
+  const lower = sentence.toLowerCase();
+  if (lower.includes(dom)) return true;
+  const cleanStem = stem.toLowerCase();
+  if (cleanStem.length < 4 || PAWC_GENERIC_STEMS.has(cleanStem)) return false;
+  return new RegExp(`\\b${escapeRegExp(cleanStem)}\\b`, "i").test(sentence);
+}
+
 /**
  * Computes GEO-bench Position-Adjusted Word Count (PAWC %, arXiv:2311.09735)
  * and Mean Reciprocal Rank (MRR) across AI Overview, AI Mode, and ChatGPT.
@@ -501,14 +538,10 @@ export function enrichMatrixQuantitativeMetrics(
       const weightedWc = wc * posWeight;
       totalWeightedWords += weightedWc;
 
-      const lower = sentence.toLowerCase();
       const matched = new Set<string>();
       for (const dom of matrixDomains) {
         const stem = brandStemFromDomain(dom);
-        if (
-          lower.includes(dom) ||
-          (stem.length >= 4 && lower.includes(stem.toLowerCase()))
-        ) {
+        if (domainMatchesSentence(sentence, dom, stem)) {
           matched.add(dom);
         }
       }
@@ -521,21 +554,12 @@ export function enrichMatrixQuantitativeMetrics(
             (domainWeightedWords.get(dom) ?? 0) + splitWeight,
           );
         }
-      } else if (surf.refDomains.length > 0) {
-        const uniqueRefs = Array.from(new Set(surf.refDomains));
-        const splitWeight = weightedWc / uniqueRefs.length;
-        for (const dom of uniqueRefs) {
-          domainWeightedWords.set(
-            dom,
-            (domainWeightedWords.get(dom) ?? 0) + splitWeight,
-          );
-        }
       }
     }
   }
 
   const activeSurfaceCount =
-    1 +
+    (collected.google.organicResults.length > 0 ? 1 : 0) +
     (collected.aiOverview.answerText.trim() ||
     collected.aiOverview.references.length > 0
       ? 1

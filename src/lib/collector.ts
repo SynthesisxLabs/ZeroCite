@@ -241,9 +241,16 @@ export async function collectFourSurfacesLive(options: {
 
     let resolvedRes = initialChatGptRes;
     if (shouldFallbackMinimalPrompt) {
+      const isHttp400 = !initialChatGptRes.ok && initialChatGptRes.status === 400;
       const fallbackRes = await callScrapingdog({
         endpoint: "/chatgpt",
-        params: { prompt: query },
+        params: isHttp400
+          ? { prompt: query }
+          : {
+              prompt: query,
+              web_search: "true",
+              country: locale.chatgptCountry,
+            },
         sessionId: options.sessionId,
         bypassCache: options.bypassCache,
         timeoutMs: 25_000,
@@ -591,14 +598,18 @@ export async function scrapeMarkdownPageWithFallback(options: {
     scrapeMode: "dynamic_fallback",
     meta: {
       surface,
-      endpoint: "/scrape (dynamic=true escalation)",
+      endpoint: dynamicRes.ok
+        ? "/scrape (dynamic=true escalation)"
+        : "/scrape (static fallback after dynamic error)",
       status: "OK",
-      httpStatus: dynamicRes.status,
-      cacheHit: dynamicRes.cacheHit,
+      httpStatus: dynamicRes.ok ? dynamicRes.status : staticRes.status,
+      cacheHit: dynamicRes.ok ? dynamicRes.cacheHit : staticRes.cacheHit,
       estimatedCredits:
         staticRes.estimatedCredits + dynamicRes.estimatedCredits,
       latencyMs: staticRes.latencyMs + dynamicRes.latencyMs,
-      note: "Escalated from thin (<400 chars) static Markdown.",
+      note: dynamicRes.ok
+        ? "Escalated from thin (<400 chars) static Markdown."
+        : `Dynamic escalation failed (${dynamicRes.error ?? `HTTP ${dynamicRes.status}`}); returned thin (<400 chars) static Markdown.`,
     },
   };
 }
@@ -608,16 +619,21 @@ function htmlToCleanMarkdown(html: string): string {
   const descMatch =
     html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([\s\S]*?)["']/i) ||
     html.match(/<meta[^>]+content=["']([\s\S]*?)["'][^>]+name=["']description["']/i);
-  const hasJsonLd = /<script[^>]+type=["']application\/ld\+json["']/i.test(html);
 
-  const cleaned = html
+  const stripped = html
+    .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
     .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<svg[\s\S]*?<\/svg>/gi, " ")
+    .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<header[\s\S]*?<\/header>/gi, " ")
+    .replace(/<footer[\s\S]*?<\/footer>/gi, " ")
+    .replace(/<aside[\s\S]*?<\/aside>/gi, " ")
     .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, "\n\n# $1\n\n")
     .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, "\n\n## $1\n\n")
     .replace(/<h3[^>]*>([\s\S]*?)<\/h3>/gi, "\n\n### $1\n\n")
-    .replace(/<tr[^>]*>([\s\S]*?)<\/tr>/gi, "\n| $1 |")
+    .replace(/<tr[^>]*>([\s\S]*?)<\/tr>/gi, "\n|$1")
     .replace(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi, " $1 |")
     .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, "\n- $1")
     .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, "\n\n$1\n\n")
@@ -630,10 +646,30 @@ function htmlToCleanMarkdown(html: string): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
+  // Insert valid Markdown `| --- |` separator rows after the header row of each extracted table.
+  const lines = stripped.split("\n");
+  const withTableSeparators: string[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i].trim();
+    withTableSeparators.push(line);
+    const prevLine = i > 0 ? lines[i - 1].trim() : "";
+    const nextLine = i + 1 < lines.length ? lines[i + 1].trim() : "";
+    if (
+      line.startsWith("|") &&
+      line.endsWith("|") &&
+      !prevLine.startsWith("|") &&
+      nextLine.startsWith("|") &&
+      !/^\|[\s:-]+\|/.test(nextLine)
+    ) {
+      const colCount = Math.max(1, line.slice(1, -1).split("|").length);
+      withTableSeparators.push(`| ${Array(colCount).fill("---").join(" | ")} |`);
+    }
+  }
+  const cleaned = withTableSeparators.join("\n").trim();
+
   const headerParts: string[] = [];
   if (titleMatch?.[1]) headerParts.push(`# ${titleMatch[1].replace(/\s+/g, " ").trim()}`);
   if (descMatch?.[1]) headerParts.push(descMatch[1].replace(/\s+/g, " ").trim());
-  if (hasJsonLd) headerParts.push("schema.org application/ld+json detected");
   return [...headerParts, cleaned].filter(Boolean).join("\n\n").slice(0, 24_000);
 }
 

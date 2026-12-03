@@ -57,6 +57,15 @@ export interface AiReferenceItem {
   thumbnail?: string;
 }
 
+export interface AnswerBoxItem {
+  type?: string;
+  title?: string;
+  answer?: string;
+  snippet?: string;
+  link?: string;
+  domain?: string;
+}
+
 export interface ParsedGoogleSearch {
   organicResults: OrganicResultItem[];
   discussionAndForums: ForumDiscussionItem[];
@@ -64,6 +73,7 @@ export interface ParsedGoogleSearch {
   inlineShopping: ShoppingOfferItem[];
   inlineAiOverview: ParsedAiSurface | null;
   aiOverviewTriggerUrl?: string;
+  answerBox?: AnswerBoxItem | null;
 }
 
 export interface ParsedAiSurface {
@@ -258,6 +268,7 @@ export interface AuditReportPayload {
   country: SupportedCountry;
   targetDomain?: string;
   competitorDomain?: string;
+  answerBox?: AnswerBoxItem | null;
   generatedAt: number;
   overlapPercent: number;
   topParadoxDomain: DomainMatrixRow | null;

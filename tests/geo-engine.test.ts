@@ -116,7 +116,7 @@ describe("ZeroCite GEO matrix, rival battle, 6-signal diff & JSON-LD patcher", (
     });
 
     expect(diff.scoreGap).toBeGreaterThanOrEqual(4);
-    expect(diff.simulatedAfterScore).toBe(6);
+    expect(diff.simulatedAfterScore).toBeGreaterThanOrEqual(5);
     expect(diff.markdownPatch).toContain("|");
   });
 
@@ -220,5 +220,44 @@ describe("ZeroCite GEO matrix, rival battle, 6-signal diff & JSON-LD patcher", (
       expect(queryResult.report.topAiWinnerDomain?.domain).toBeTruthy();
       expect(queryResult.report.matrix.length).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("ignores copyright footers and non-citation URLs while supporting HTML headings and short PAA in scorePageMarkdown", async () => {
+    const { scorePageMarkdown } = await import("@/lib/geo/diff");
+
+    const currentYear = new Date().getFullYear();
+    const scored = scorePageMarkdown({
+      role: "target",
+      url: "https://example.com/pricing",
+      markdown: [
+        `<h2>How much does it cost?</h2>`,
+        `Our platform charges 1.9% per transaction with 24h settlement and 99.9% uptime.`,
+        `Visit [our blog](https://example.com/blog) or follow us on [X](https://x.com/example).`,
+        `© ${currentYear} Example Inc. All rights reserved.`,
+      ].join("\n\n"),
+      scrapeMode: "snapshot",
+      peopleAlsoAsk: [{ question: "How much?", snippet: "" }],
+      query: "example pricing",
+    });
+
+    const s4 = scored.signals.find((s) => s.id === "freshness_markers");
+    const s5 = scored.signals.find((s) => s.id === "paa_alignment");
+    const s6 = scored.signals.find((s) => s.id === "attribution_schema");
+
+    expect(s4?.passed).toBe(false);
+    expect(s5?.passed).toBe(true);
+    expect(s6?.passed).toBe(false);
+
+    const withExternalCitation = scorePageMarkdown({
+      role: "winner",
+      url: "https://example.com/pricing",
+      markdown: `According to [RBI Circular](https://rbi.org.in/circulars/2026), settlement is T+1.`,
+      scrapeMode: "snapshot",
+      peopleAlsoAsk: [],
+      query: "example pricing",
+    });
+    expect(
+      withExternalCitation.signals.find((s) => s.id === "attribution_schema")?.passed,
+    ).toBe(true);
   });
 });

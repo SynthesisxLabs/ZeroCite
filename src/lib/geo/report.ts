@@ -432,12 +432,12 @@ function buildFinalAuditResponse(params: {
 
   const chatMentions = collected.chatGpt.mentions;
   const positiveMentions = chatMentions.filter(
-    (m) => m.sentiment !== "negative",
+    (m) => m.sentiment === "positive",
   ).length;
   const positiveMentionRatio =
     chatMentions.length > 0
       ? Math.round((positiveMentions / chatMentions.length) * 100) / 100
-      : 1;
+      : 0;
 
   const quantitativeMetrics = {
     targetCiteScore: targetPage?.citeScore ?? null,
@@ -474,6 +474,7 @@ function buildFinalAuditResponse(params: {
     country: collected.country,
     targetDomain: collected.targetDomain || undefined,
     competitorDomain: collected.competitorDomain || undefined,
+    answerBox: collected.google.answerBox ?? null,
     generatedAt: Date.now(),
     overlapPercent,
     topParadoxDomain,

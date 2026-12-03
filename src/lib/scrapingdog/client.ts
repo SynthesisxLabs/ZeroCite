@@ -247,9 +247,14 @@ export async function callScrapingdog<T = unknown>(
         created_at: Date.now(),
       });
 
-      const isText = options.expectText || !cached.content_type.includes("json");
+      const trimmedBody = cached.response_body.trimStart();
+      const looksLikeJson =
+        !options.expectText &&
+        (cached.content_type.includes("json") ||
+          trimmedBody.startsWith("{") ||
+          trimmedBody.startsWith("["));
       let parsed: T | null = null;
-      if (!isText) {
+      if (looksLikeJson) {
         try {
           parsed = JSON.parse(cached.response_body) as T;
         } catch {
@@ -264,7 +269,7 @@ export async function callScrapingdog<T = unknown>(
         estimatedCredits: cached.credits_estimated,
         latencyMs,
         data: parsed,
-        rawText: isText ? cached.response_body : undefined,
+        rawText: !looksLikeJson ? cached.response_body : undefined,
       };
     }
   }
@@ -283,9 +288,23 @@ export async function callScrapingdog<T = unknown>(
     };
   }
 
-  const url = options.directUrl
-    ? new URL(options.directUrl)
-    : new URL(`${BASE_URL}${options.endpoint}`);
+  let url: URL;
+  try {
+    url = options.directUrl
+      ? new URL(options.directUrl)
+      : new URL(`${BASE_URL}${options.endpoint}`);
+  } catch {
+    return {
+      ok: false,
+      status: 400,
+      cacheHit: false,
+      estimatedCredits: 0,
+      latencyMs: Date.now() - startedAt,
+      data: null,
+      error: "Invalid Scrapingdog request URL.",
+      errorCode: "BAD_REQUEST",
+    };
+  }
   if (!options.directUrl) {
     for (const [k, v] of Object.entries(normalizedParams)) {
       url.searchParams.set(k, v);

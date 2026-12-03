@@ -190,4 +190,37 @@ describe("Scrapingdog client, Supabase cache store, and security guards", () => 
     expect(second.cacheHit).toBe(false);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
+
+  it("parses cached text/plain JSON responses and returns BAD_REQUEST on invalid directUrl", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ organic_results: [{ title: "Cached", link: "https://example.com" }] }), {
+        status: 200,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      }),
+    );
+
+    const first = await callScrapingdog<{ organic_results: Array<{ title: string }> }>({
+      endpoint: "/google",
+      params: { query: "text-plain-json-cache" },
+    });
+    expect(first.ok).toBe(true);
+    expect(first.data?.organic_results?.[0]?.title).toBe("Cached");
+
+    const second = await callScrapingdog<{ organic_results: Array<{ title: string }> }>({
+      endpoint: "/google",
+      params: { query: "text-plain-json-cache" },
+    });
+    expect(second.ok).toBe(true);
+    expect(second.cacheHit).toBe(true);
+    expect(second.data?.organic_results?.[0]?.title).toBe("Cached");
+
+    const invalid = await callScrapingdog({
+      endpoint: "/google/ai_overview",
+      params: {},
+      directUrl: "not-a-valid-url",
+    });
+    expect(invalid.ok).toBe(false);
+    expect(invalid.status).toBe(400);
+    expect(invalid.errorCode).toBe("BAD_REQUEST");
+  });
 });

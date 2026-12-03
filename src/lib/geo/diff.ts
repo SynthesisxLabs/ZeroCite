@@ -187,13 +187,17 @@ export function scorePageMarkdown(options: {
     0.5 * Math.min(1, filteredQuant.length / 8) + 0.5 * Math.min(1, densityPer500 / 8),
   );
 
-  // 4. Freshness & Temporal Markers (rolling current/previous year or Updated markers).
+  // 4. Freshness & Temporal Markers (rolling current/previous year or Updated markers, ignoring copyright footers).
+  const markdownWithoutCopyright = markdown.replace(
+    /(?:©|&copy;|copyright(?:\s*\(c\))?)\s*(?:\d{4}\s*[-–—]\s*)?\d{4}[^\n]*/gi,
+    " ",
+  );
   const rollingYears = `${currentYear}|${currentYear - 1}`;
   const freshnessRegex = new RegExp(
     `\\b(?:${rollingYears}|updated\\s+(?:in\\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|latest\\s+(?:circular|pricing|${rollingYears})|${currentYear}-\\d{2}-\\d{2})\\b`,
     "i",
   );
-  const freshnessMatch = markdown.match(freshnessRegex);
+  const freshnessMatch = markdownWithoutCopyright.match(freshnessRegex);
   const s4Passed = Boolean(freshnessMatch);
   const freshnessScore = freshnessMatch
     ? freshnessMatch[0].includes(String(currentYear))
@@ -202,23 +206,30 @@ export function scorePageMarkdown(options: {
     : 0;
 
   // 5. PAA Question Alignment (headings intersecting >= 2 PAA questions, or >=2 question-form headings).
-  const headings = markdown
+  const mdHeadings = markdown
     .split("\n")
     .map((line) => line.trim())
     .filter((line) => /^#{2,3}\s+/.test(line))
     .map((line) => line.replace(/^#{2,3}\s+/, ""));
+  const htmlHeadings = Array.from(
+    markdown.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/gi),
+  )
+    .map((m) => m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  const headings = [...mdHeadings, ...htmlHeadings];
 
   let matchedPaaCount = 0;
   if (options.peopleAlsoAsk.length > 0) {
     for (const paa of options.peopleAlsoAsk) {
       const qTokens = tokenizeKeywords(paa.question);
+      const minOverlap = qTokens.length <= 2 ? 1 : 2;
       const hit = headings.some((h) => {
         const hTokens = new Set(tokenizeKeywords(h));
         let overlap = 0;
         for (const tok of qTokens) {
           if (hTokens.has(tok)) overlap += 1;
         }
-        return overlap >= 2;
+        return overlap >= minOverlap;
       });
       if (hit) matchedPaaCount += 1;
     }
@@ -232,14 +243,40 @@ export function scorePageMarkdown(options: {
       ? Math.min(1, matchedPaaCount / Math.min(3, options.peopleAlsoAsk.length))
       : Math.min(1, matchedPaaCount / 3);
 
-  // 6. Attribution & Schema Readiness (sources cited / authority markers / schema metadata cues).
-  const attributionMatches =
+  // 6. Attribution & Schema Readiness (sources cited / authority markers / schema metadata / external citation links).
+  const pageDomain = normalizeDomain(options.url);
+  const NON_CITATION_HOSTS = new Set([
+    "x.com",
+    "twitter.com",
+    "linkedin.com",
+    "facebook.com",
+    "instagram.com",
+    "youtube.com",
+    "youtu.be",
+    "tiktok.com",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
+    "cdn.jsdelivr.net",
+  ]);
+  const explicitAttributionMatches =
     markdown.match(
-      /(?:sources?\s+cited|according\s+to|verified\s+against|per\s+the\b|RBI|NPCI|FSSAI|NABL|Eurofins|ISO\s*\d+|SOC\s*2|HIPAA|GDPR|application\/ld\+json|schema\.org|https?:\/\/[^\s)]+)/gi,
+      /(?:sources?\s+cited|according\s+to|verified\s+against|per\s+the\b|references?:?|citation|RBI|NPCI|FSSAI|NABL|Eurofins|ISO\s*\d+|SOC\s*2|HIPAA|GDPR|application\/ld\+json|schema\.org)/gi,
     ) ?? [];
-  const attributionMatch = attributionMatches[0] ?? null;
+  const linkedUrls = [
+    ...Array.from(markdown.matchAll(/\[[^\]]+\]\((https?:\/\/[^\s)]+)\)/gi)).map((m) => m[1]),
+    ...Array.from(markdown.matchAll(/href=["'](https?:\/\/[^"']+)["']/gi)).map((m) => m[1]),
+  ];
+  const externalCitationUrls = linkedUrls.filter((rawUrl) => {
+    const host = normalizeDomain(rawUrl);
+    if (!host || host === pageDomain || NON_CITATION_HOSTS.has(host)) return false;
+    return !/\.(?:png|jpe?g|gif|svg|webp|ico|css|js|woff2?)(?:$|\?)/i.test(rawUrl);
+  });
+  const totalAttributionCount =
+    explicitAttributionMatches.length + externalCitationUrls.length;
+  const attributionMatch =
+    explicitAttributionMatches[0] ?? externalCitationUrls[0] ?? null;
   const s6Passed = Boolean(attributionMatch);
-  const attributionDensity = Math.min(1, attributionMatches.length / 3);
+  const attributionDensity = Math.min(1, totalAttributionCount / 3);
 
   const features: GeoFeatureVector = {
     leadFit,
@@ -309,7 +346,7 @@ export function scorePageMarkdown(options: {
       passed: s6Passed,
       points: s6Passed ? 1 : 0,
       evidence: attributionMatch
-        ? `Detected ${attributionMatches.length} citation/evidence marker(s), e.g. "${attributionMatch}".`
+        ? `Detected ${totalAttributionCount} citation/evidence marker(s), e.g. "${attributionMatch}".`
         : "Missing outbound source citations, primary standards, or JSON-LD product/FAQ markup cues.",
       recommendation:
         "Cite verifiable standards/sources explicitly and embed compliant JSON-LD schema.",

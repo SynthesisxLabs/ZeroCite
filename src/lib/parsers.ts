@@ -58,13 +58,57 @@ const SECOND_LEVEL_SUFFIXES = new Set([
   "co.uk",
   "org.uk",
   "ac.uk",
+  "gov.uk",
   "com.au",
+  "org.au",
+  "net.au",
   "edu.au",
+  "gov.au",
   "co.jp",
   "com.br",
   "com.sg",
   "co.za",
   "co.nz",
+  "com.mx",
+  "org.mx",
+  "co.id",
+  "com.tr",
+  "com.ar",
+  "co.th",
+  "com.tw",
+  "com.hk",
+  "com.my",
+  "com.ph",
+  "com.vn",
+]);
+
+const MULTI_TENANT_ROOTS = new Set([
+  "github.io",
+  "substack.com",
+  "medium.com",
+  "vercel.app",
+  "netlify.app",
+  "pages.dev",
+  "myshopify.com",
+  "wordpress.com",
+  "blogspot.com",
+  "webflow.io",
+  "notion.site",
+  "gitbook.io",
+  "readthedocs.io",
+]);
+
+const CONTENT_SUBDOMAINS = new Set([
+  "docs",
+  "blog",
+  "help",
+  "support",
+  "developer",
+  "developers",
+  "wiki",
+  "kb",
+  "community",
+  "forum",
 ]);
 
 const GENERIC_BRAND_STEMS = new Set([
@@ -136,10 +180,23 @@ export function normalizeDomain(input: string | undefined | null): string {
     if (parts.length <= 2) return hostname;
 
     const tailTwo = parts.slice(-2).join(".");
-    if (SECOND_LEVEL_SUFFIXES.has(tailTwo) && parts.length >= 3) {
-      return parts.slice(-3).join(".");
+    const apex =
+      SECOND_LEVEL_SUFFIXES.has(tailTwo) && parts.length >= 3
+        ? parts.slice(-3).join(".")
+        : tailTwo;
+
+    // Preserve tenant subdomains (e.g. brand.github.io) and distinct content subdomains (docs.stripe.com).
+    if (MULTI_TENANT_ROOTS.has(apex) && parts.length > apex.split(".").length) {
+      return parts.slice(-(apex.split(".").length + 1)).join(".");
     }
-    return tailTwo;
+    const apexLabelCount = apex.split(".").length;
+    if (parts.length > apexLabelCount) {
+      const sub = parts[parts.length - apexLabelCount - 1];
+      if (sub && CONTENT_SUBDOMAINS.has(sub)) {
+        return `${sub}.${apex}`;
+      }
+    }
+    return apex;
   } catch {
     return trimmed
       .replace(/^https?:\/\//, "")
@@ -377,6 +434,28 @@ export function parseGoogleSearch(payload: unknown): ParsedGoogleSearch {
     "google_inline",
   );
 
+  // Extract AEO Featured Snippet / Answer Box when present (0 extra credits).
+  let answerBox: ParsedGoogleSearch["answerBox"] = null;
+  const rawAnswerBox = asRecord(root.answer_box) ?? asRecord(root.featured_snippet);
+  if (rawAnswerBox) {
+    const abLink = asString(rawAnswerBox.link) || undefined;
+    const abAnswer =
+      asString(rawAnswerBox.answer) ||
+      asString(rawAnswerBox.snippet) ||
+      asString(rawAnswerBox.list);
+    const abTitle = asString(rawAnswerBox.title) || undefined;
+    if (abAnswer || abTitle || abLink) {
+      answerBox = {
+        type: asString(rawAnswerBox.type) || "featured_snippet",
+        title: abTitle,
+        answer: asString(rawAnswerBox.answer) || undefined,
+        snippet: asString(rawAnswerBox.snippet) || abAnswer || undefined,
+        link: abLink,
+        domain: abLink ? normalizeDomain(abLink) : undefined,
+      };
+    }
+  }
+
   let inlineAiOverview: ParsedAiSurface | null = null;
   let aiOverviewTriggerUrl: string | undefined;
 
@@ -401,6 +480,7 @@ export function parseGoogleSearch(payload: unknown): ParsedGoogleSearch {
     inlineShopping,
     inlineAiOverview,
     aiOverviewTriggerUrl,
+    answerBox,
   };
 }
 
@@ -691,9 +771,19 @@ function classifyMentionSentiment(
 }
 
 function extractContextWindow(text: string, term: string): string {
-  const idx = text.toLowerCase().indexOf(term.toLowerCase());
-  if (idx === -1) return text.slice(0, 140);
-  const start = Math.max(0, idx - 45);
-  const end = Math.min(text.length, idx + term.length + 95);
-  return text.slice(start, end).replace(/\s+/g, " ").trim();
+  const lowerText = text.toLowerCase();
+  const lowerTerm = term.toLowerCase();
+  const windows: string[] = [];
+  let fromIndex = 0;
+
+  while (fromIndex < lowerText.length && windows.length < 3) {
+    const idx = lowerText.indexOf(lowerTerm, fromIndex);
+    if (idx === -1) break;
+    const start = Math.max(0, idx - 45);
+    const end = Math.min(text.length, idx + term.length + 95);
+    windows.push(text.slice(start, end).replace(/\s+/g, " ").trim());
+    fromIndex = idx + Math.max(1, term.length);
+  }
+
+  return windows.length > 0 ? windows.join(" … ") : text.slice(0, 140);
 }

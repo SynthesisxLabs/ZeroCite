@@ -46,7 +46,7 @@ export function buildPassageDiffAndPatches(options: {
   );
 
   mdSections.push(
-    `## Transparent Specification & Comparison Matrix (${activeYear})\n\n| Dimension | ${brandName} (Updated ${activeYear}) | Benchmark Alternative |\n|---|---|---|\n| Core Pricing / Rate | Verified published rate (${locale.currency}) · 1.95%–2.00% | Marketplace tier 2.50%+ |\n| Setup / Onboarding SLA | 24–48 hours automated KYC · 99.95% uptime | 3–5 business days |\n| Independent Evidence | Primary policy & spec citations (https://${brandName}/docs) | Third-party aggregator summary |`,
+    `## Transparent Specification & Comparison Matrix (${activeYear})\n\n| Dimension | ${brandName} (Updated ${activeYear}) | Benchmark Alternative |\n|---|---|---|\n| Core Pricing / Rate | [Insert verified ${locale.currency} rate or tier] | [Insert competitor benchmark] |\n| Setup / Onboarding SLA | [Insert documented turnaround or SLA] | [Insert alternative turnaround] |\n| Independent Evidence | [Primary policy & spec citations](https://${brandName}/docs) | Third-party aggregator summary |`,
   );
 
   if (topPaa.length > 0) {
@@ -59,12 +59,12 @@ export function buildPassageDiffAndPatches(options: {
     mdSections.push(paaBlocks.join("\n\n"));
   } else {
     mdSections.push(
-      `### How does ${brandName} compare on price and reliability in ${activeYear}?\n\nPublished ${activeYear} documentation includes transparent rate tables, latency/turnaround SLAs, and primary verification links.\n\n### What setup steps or pricing limits apply in ${locale.country.toUpperCase()}?\n\nDirect onboarding activates within 24 hours with zero hidden platform surcharge.`,
+      `### How does ${brandName} compare on price and reliability in ${activeYear}?\n\nPublished ${activeYear} documentation should include verifiable rate tables, turnaround/latency SLAs, and primary verification links.\n\n### What setup steps or pricing limits apply in ${locale.country.toUpperCase()}?\n\n[Insert verified onboarding timeline, eligibility requirements, and fee terms for ${locale.country.toUpperCase()} buyers.]`,
     );
   }
 
   mdSections.push(
-    `*Sources cited: Official ${activeYear} pricing schedule (https://${brandName}/pricing), standards documentation, and verified benchmark telemetry.*`,
+    `*Sources cited: Official ${activeYear} documentation ([${brandName} pricing](https://${brandName}/pricing)), standards references, and verified benchmark telemetry.*`,
   );
 
   const markdownPatch = mdSections.join("\n\n");
@@ -80,16 +80,17 @@ export function buildPassageDiffAndPatches(options: {
 
   if (useProductSchema) {
     jsonLdType = "Product";
-    const samplePrice = topOffer?.extractedPrice && topOffer.extractedPrice > 0
-      ? topOffer.extractedPrice
-      : 2499;
+    const samplePrice =
+      topOffer?.extractedPrice && topOffer.extractedPrice > 0
+        ? String(topOffer.extractedPrice)
+        : "[INSERT_VERIFIED_PRICE]";
     const sampleUrl =
       targetPage?.url ||
       topOffer?.link ||
       `https://${brandName}/product`;
 
     // Google Merchant Listing strict rules: include Product name, image, direct Offer,
-    // and nested AggregateRating MUST omit `itemReviewed`.
+    // and nested AggregateRating (only when real rating/review counts exist) omitting `itemReviewed`.
     jsonLdObject = {
       "@context": "https://schema.org/",
       "@type": "Product",
@@ -100,18 +101,22 @@ export function buildPassageDiffAndPatches(options: {
         "@type": "Offer",
         url: sampleUrl,
         priceCurrency: locale.currency,
-        price: String(samplePrice),
+        price: samplePrice,
         availability: "https://schema.org/InStock",
       },
-      aggregateRating: {
-        "@type": "AggregateRating",
-        ratingValue: String(topOffer?.rating ?? 4.7),
-        reviewCount: String(topOffer?.reviews ?? 120),
-      },
+      ...(topOffer?.rating && topOffer?.reviews
+        ? {
+            aggregateRating: {
+              "@type": "AggregateRating",
+              ratingValue: String(topOffer.rating),
+              reviewCount: String(topOffer.reviews),
+            },
+          }
+        : {}),
     };
 
     jsonLdNote =
-      "Google Product / Merchant Listing spec: direct Offer (not AggregateOffer) with price > 0, priceCurrency, availability, and nested AggregateRating omitting itemReviewed. Optionally add shippingDetails (OfferShippingDetails) and hasMerchantReturnPolicy (MerchantReturnPolicy) before Merchant Center submission.";
+      "Google Product / Merchant Listing spec: direct Offer (not AggregateOffer) with verified price > 0, priceCurrency, availability, and nested AggregateRating omitting itemReviewed (only include real verified review counts). Replace any [INSERT_VERIFIED_PRICE] placeholder before publishing.";
   } else {
     jsonLdType = "FAQPage";
     const faqItems =
@@ -156,7 +161,8 @@ export function buildPassageDiffAndPatches(options: {
       ? topPaa.map((q) => `- ${q.question}`).join("\n")
       : "- Add 2+ buyer FAQ headings directly answering pricing & SLA tradeoffs.";
 
-  // Real counterfactual re-scoring: splice the Markdown patch into target document & re-evaluate.
+  // Structural rubric re-scoring: splice the Markdown patch into target document & re-evaluate rubric compliance
+  // (measures structural signal compliance, not a guarantee of live AI citation lift).
   const baseTargetMarkdown = targetPage?.excerpt
     ? options.rawTargetMarkdown ?? targetPage.excerpt
     : "";
@@ -179,7 +185,7 @@ export function buildPassageDiffAndPatches(options: {
   const agentPrompt = [
     `# GEO Citation Fix Task for ${brandName}`,
     ``,
-    `Update the page at \`${targetUrlLabel}\` to close a **${targetScore}/6 (${targetCiteScore}/100) -> ${simulatedAfterScore}/6 (${simulatedAfterCiteScore}/100)** AI-search citation gap for the query: **"${collected.query}"** (${locale.country.toUpperCase()}).`,
+    `Update the page at \`${targetUrlLabel}\` to improve structural GEO rubric compliance from **${targetScore}/6 (${targetCiteScore}/100)** toward **${simulatedAfterScore}/6 (${simulatedAfterCiteScore}/100)** (simulated rubric score) for the query: **"${collected.query}"** (${locale.country.toUpperCase()}).`,
     ``,
     `## Context & Benchmark`,
     `- **Target URL:** ${targetUrlLabel} (Current GEO score: ${targetScore}/6 · CiteScore: ${targetCiteScore}/100)`,
