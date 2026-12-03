@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "../styles/globals.css";
 
 :root {
   color-scheme: light;
@@ -21,11 +21,30 @@
   --ink-muted: #71717a;
   --accent-indigo: #4f46e5;
   --raw-surface: #0b0f17;
+  /* BoardUI-aligned dark dashboard semantic tokens */
+  --board-background: #111114;
+  --board-card: #19191c;
+  --board-card-subtle: #222226;
+  --board-border: rgba(255, 255, 255, 0.08);
+  --board-foreground: #f4f4f5;
+  --board-muted-foreground: #a1a1aa;
+  --board-primary: #3b82f6;
+  --board-accent-orange: #ff5b14;
+  --board-success: #22c55e;
+  --board-warning: #f59e0b;
+  --board-danger: #ef4444;
 }
 
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-board-bg: var(--board-background);
+  --color-board-card: var(--board-card);
+  --color-board-subtle: var(--board-card-subtle);
+  --color-board-border: var(--board-border);
+  --color-board-fg: var(--board-foreground);
+  --color-board-muted: var(--board-muted-foreground);
+  --color-board-primary: var(--board-primary);
 }
 
 body {

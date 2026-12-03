@@ -1,9 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, CheckCircle2, Loader2, RefreshCw, Sparkles, TrendingUp } from "lucide-react";
-import type { AuditReportPayload } from "@/lib/geo/types";
+import {
+  RiBarChartBoxLine,
+  RiCheckboxCircleLine,
+  RiLineChartLine,
+  RiRefreshLine,
+  RiSparkling2Line,
+} from "@remixicon/react";
+import { Chip } from "@/components/base/badges/chip";
+import { Button } from "@/components/base/buttons/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHeader,
+  TableRow,
+} from "@/components/base/table/table";
 import type { QuantitativeBenchmarkReport } from "@/lib/geo/benchmark";
+import type { AuditReportPayload } from "@/lib/geo/types";
 
 interface Props {
   report: AuditReportPayload | null;
@@ -51,7 +67,6 @@ export function TesseraBenchmarkView({ report }: Props) {
       )
     : 3;
 
-  // Pin Target & Rival rows cleanly in the visible table so both sides of a comparison never drop below fold
   const visibleMatrixRows = report
     ? (() => {
         const pinned: typeof report.matrix = [];
@@ -79,109 +94,110 @@ export function TesseraBenchmarkView({ report }: Props) {
     : [];
 
   return (
-    <div className="mt-4 space-y-4">
+    <div className="space-y-5">
       {/* Live Current Query Quantitative Metrics */}
       {report && q && (
         <section
           aria-label="Current query quantitative visibility metrics"
-          className="rounded-xl border border-white/[0.08] bg-[#19191c] p-4"
+          className="rounded-xl border border-border-primary-default bg-background-primary-default p-4 shadow-card"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
             <div>
-              <h2 className="text-xs font-semibold text-[#f4f4f5]">
+              <h2 className="text-body-medium font-semibold text-text-primary">
                 Live Audit Quantitative Visibility Metrics
               </h2>
-              <p className="text-[11px] text-[#a1a1aa]">
-                Continuous CiteScore (0–100), Position-Adjusted Word Count (PAWC %, arXiv:2311.09735), and MRR for{" "}
-                <span className="font-mono text-[#e4e4e7]">&ldquo;{report.query}&rdquo;</span>
+              <p className="text-caption-1-regular text-text-secondary">
+                CiteScore (0–100), Position-Adjusted Word Count (PAWC %), and MRR for{" "}
+                <span className="font-mono text-text-primary">&ldquo;{report.query}&rdquo;</span>
               </p>
             </div>
-            <span className="rounded-full border border-white/10 bg-[#222226] px-2.5 py-0.5 font-mono text-[10.5px] text-[#93c5fd]">
+            <Chip variant="caption" color="blue">
               Scope: {report.auditScope ?? "compare"}
-            </span>
+            </Chip>
           </div>
 
           {q.targetScrapeError && (
             <div
               role="status"
-              className="mt-3 rounded-lg border border-amber-500/30 bg-amber-950/30 px-3 py-2 text-[11px] text-amber-200"
+              className="mb-3 rounded-lg border border-status-yellow-background bg-status-yellow-background/40 px-3 py-2 text-caption-1-regular text-status-yellow-text"
             >
               <strong>Target Scrape Notice ({targetDomainLabel}):</strong>{" "}
               {q.targetScrapeError}
             </div>
           )}
 
-          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-              <div className="truncate text-[11px] text-[#93c5fd]">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+              <div className="truncate text-caption-1-medium text-status-blue-text">
                 Target · {targetDomainLabel}
               </div>
-              <div className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+              <div className="mt-1 font-mono text-display-4-medium text-text-primary tabular-nums">
                 {q.targetCiteScore !== null ? (
                   <>
                     {q.targetCiteScore}
-                    <span className="text-xs text-[#71717a]">/100</span>
+                    <span className="text-caption-1-regular text-text-secondary">/100</span>
                   </>
                 ) : (
-                  <span className="text-sm text-amber-300">Unreachable</span>
+                  <span className="text-body-medium text-status-yellow-text">Unreachable</span>
                 )}
               </div>
-              <div className="mt-1 text-[10.5px] text-[#34d399]">
+              <div className="mt-1 text-caption-1-regular text-status-lime-text">
                 Patch target: {q.simulatedCiteScore ?? "—"}/100
               </div>
             </div>
 
-            <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-              <div className="truncate text-[11px] text-[#fdba74]">
+            <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+              <div className="truncate text-caption-1-medium text-status-orange-text">
                 {isCompare ? `Rival · ${rivalDomainLabel}` : `AI Winner · ${report.topAiWinnerDomain?.domain ?? "Auto"}`}
               </div>
-              <div className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+              <div className="mt-1 font-mono text-display-4-medium text-text-primary tabular-nums">
                 {isCompare && q.rivalCiteScore !== null && q.rivalCiteScore !== undefined ? (
                   <>
                     {q.rivalCiteScore}
-                    <span className="text-xs text-[#71717a]">/100</span>
+                    <span className="text-caption-1-regular text-text-secondary">/100</span>
                   </>
                 ) : q.winnerCiteScore !== null ? (
                   <>
                     {q.winnerCiteScore}
-                    <span className="text-xs text-[#71717a]">/100</span>
+                    <span className="text-caption-1-regular text-text-secondary">/100</span>
                   </>
                 ) : (
-                  <span className="text-sm text-amber-300">Unreachable</span>
+                  <span className="text-body-medium text-status-yellow-text">Unreachable</span>
                 )}
               </div>
-              <div className="mt-1 truncate text-[10.5px] text-[#a1a1aa]">
-                AI Winner ({report.topAiWinnerDomain?.domain ?? "—"}):{" "}
-                {q.winnerCiteScore ?? "—"}/100
+              <div className="mt-1 truncate text-caption-1-regular text-text-secondary">
+                AI Winner ({report.topAiWinnerDomain?.domain ?? "—"}): {q.winnerCiteScore ?? "—"}/100
               </div>
             </div>
 
-            <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-              <div className="text-[11px] text-[#a1a1aa]">
+            <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+              <div className="text-caption-1-medium text-text-secondary">
                 Answer Share (PAWC)
               </div>
-              <div className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+              <div className="mt-1 font-mono text-display-4-medium text-text-primary tabular-nums">
                 {q.targetPawcPercent}%{" "}
-                <span className="text-xs font-normal text-[#71717a]">
+                <span className="text-caption-1-regular font-normal text-text-secondary">
                   vs {isCompare ? q.rivalPawcPercent : q.winnerPawcPercent}%
                 </span>
               </div>
-              <div className="mt-1 text-[10.5px] text-[#a1a1aa]">
+              <div className="mt-1 text-caption-1-regular text-text-secondary">
                 {isCompare
                   ? `${rivalDomainLabel}: ${q.rivalPawcPercent}% · Winner: ${q.winnerPawcPercent}%`
                   : `AI Leader PAWC: ${q.winnerPawcPercent}%`}
               </div>
             </div>
 
-            <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-              <div className="text-[11px] text-[#a1a1aa]">Reciprocal Rank (MRR)</div>
-              <div className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+            <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+              <div className="text-caption-1-medium text-text-secondary">
+                Reciprocal Rank (MRR)
+              </div>
+              <div className="mt-1 font-mono text-display-4-medium text-text-primary tabular-nums">
                 {q.targetMrr.toFixed(2)}{" "}
-                <span className="text-xs font-normal text-[#71717a]">
+                <span className="text-caption-1-regular font-normal text-text-secondary">
                   vs {(isCompare ? (q.rivalMrr ?? q.winnerMrr) : q.winnerMrr).toFixed(2)}
                 </span>
               </div>
-              <div className="mt-1 text-[10.5px] text-[#93c5fd]">
+              <div className="mt-1 text-caption-1-regular text-status-blue-text">
                 {isCompare
                   ? `${rivalDomainLabel} MRR ${(q.rivalMrr ?? 0).toFixed(2)}`
                   : `Positive Ratio: ${Math.round(q.positiveMentionRatio * 100)}%`}
@@ -189,56 +205,58 @@ export function TesseraBenchmarkView({ report }: Props) {
             </div>
           </div>
 
-          {/* Top Domain PAWC & MRR Breakdown (Target & Rival pinned clearly) */}
-          <div className="mt-3 overflow-x-auto rounded-lg border border-white/[0.07]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#141416] text-[10.5px] uppercase text-[#a1a1aa]">
-                <tr>
-                  <th className="px-3 py-2">Domain</th>
-                  <th className="px-3 py-2">Organic</th>
-                  <th className="px-3 py-2">AI Hits</th>
-                  <th className="px-3 py-2">PAWC Share</th>
-                  <th className="px-3 py-2">MRR (0–1)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.06] bg-[#161619]">
+          {/* Domain PAWC & MRR Breakdown */}
+          <div className="mt-4">
+            <Table aria-label="Domain PAWC and MRR" size="sm" selectionMode="none">
+              <TableHeader>
+                <TableColumn id="domain" isRowHeader>Domain</TableColumn>
+                <TableColumn id="organic">Organic</TableColumn>
+                <TableColumn id="aiHits">AI Hits</TableColumn>
+                <TableColumn id="pawc">PAWC Share</TableColumn>
+                <TableColumn id="mrr">MRR (0–1)</TableColumn>
+              </TableHeader>
+              <TableBody>
                 {visibleMatrixRows.map((row) => {
                   const isTargetRow = row.domain === report.targetDomain;
                   const isRivalRow = row.domain === report.competitorDomain;
                   return (
-                    <tr key={row.domain}>
-                      <td className="px-3 py-2 font-mono text-white">
-                        <span className="inline-flex items-center gap-1.5">
+                    <TableRow key={row.domain} id={row.domain}>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5 font-mono text-text-primary">
                           <span>{row.domain}</span>
                           {isTargetRow && (
-                            <span className="rounded bg-blue-500/20 px-1.5 py-0.5 text-[9.5px] font-semibold text-[#93c5fd]">
-                              Target
-                            </span>
+                            <Chip variant="caption" color="blue">Target</Chip>
                           )}
                           {isRivalRow && (
-                            <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[9.5px] font-semibold text-[#fdba74]">
-                              Rival
-                            </span>
+                            <Chip variant="caption" color="yellow">Rival</Chip>
                           )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-mono text-text-secondary">
+                          {row.organicRank ? `#${row.organicRank}` : "—"}
                         </span>
-                      </td>
-                      <td className="px-3 py-2 font-mono text-[#a1a1aa]">
-                        {row.organicRank ? `#${row.organicRank}` : "—"}
-                      </td>
-                      <td className="px-3 py-2 font-mono text-[#a1a1aa]">
-                        {row.aiSurfaceCount}/{activeAiSurfaceCount}
-                      </td>
-                      <td className="px-3 py-2 font-mono text-[#93c5fd]">
-                        {(row.pawcShare ?? 0).toFixed(1)}%
-                      </td>
-                      <td className="px-3 py-2 font-mono text-[#e4e4e7]">
-                        {(row.mrr ?? 0).toFixed(3)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-mono text-text-secondary">
+                          {row.aiSurfaceCount}/{activeAiSurfaceCount}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-mono text-status-blue-text">
+                          {(row.pawcShare ?? 0).toFixed(1)}%
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-mono text-text-primary">
+                          {(row.mrr ?? 0).toFixed(3)}
+                        </span>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
       )}
@@ -246,18 +264,19 @@ export function TesseraBenchmarkView({ report }: Props) {
       {/* Validated Stratified Quantitative Benchmark Suite */}
       <section
         aria-label="Stratified Quantitative GEO Benchmark Corpus"
-        className="rounded-xl border border-white/[0.08] bg-[#19191c] p-4"
+        className="rounded-xl border border-border-primary-default bg-background-primary-default p-4 shadow-card"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-[#3b82f6]" aria-hidden="true" />
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-status-blue-background text-status-blue-text">
+              <RiBarChartBoxLine className="h-4 w-4" aria-hidden="true" />
+            </span>
             <div>
-              <h2 className="text-xs font-semibold text-[#f4f4f5]">
+              <h2 className="text-body-medium font-semibold text-text-primary">
                 ZeroCite Calibrated GEO Benchmark Suite
               </h2>
-              <p className="text-[11px] text-[#a1a1aa]">
-                Stratified across{" "}
-                {bench?.corpusStats.pageCases ?? 24} pages (
+              <p className="text-caption-1-regular text-text-secondary">
+                Stratified across {bench?.corpusStats.pageCases ?? 24} pages (
                 {bench?.corpusStats.intentsCovered ?? 5} intents ×{" "}
                 {bench?.corpusStats.regionsCovered ?? 3} regions) &amp;{" "}
                 {bench?.corpusStats.chatGoldCases ?? 8} gold entity cases
@@ -265,82 +284,77 @@ export function TesseraBenchmarkView({ report }: Props) {
             </div>
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="small"
+            leadingIcon={RiRefreshLine}
             disabled={loading}
             onClick={() => void loadBenchmark()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#222226] px-3 text-xs font-medium text-white hover:bg-[#2c2c32] disabled:opacity-60"
           >
-            {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>Re-run Suite</span>
-          </button>
+            {loading ? "Running..." : "Re-run Suite"}
+          </Button>
         </div>
 
         {error && (
-          <div className="mt-3 rounded-lg border border-rose-500/30 bg-rose-950/30 p-3 text-xs text-rose-200">
+          <div className="mt-2 rounded-lg border border-status-rose-background bg-status-rose-background/40 p-3 text-body-regular text-status-rose-text">
             {error}
           </div>
         )}
 
         {bench && (
-          <div className="mt-4 space-y-4">
-            {/* Top 4 Statistical Validation KPIs */}
+          <div className="mt-2 space-y-4">
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-                <div className="flex items-center justify-between text-[11px] text-[#a1a1aa]">
+              <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+                <div className="flex items-center justify-between text-caption-1-medium text-text-secondary">
                   <span>Parser Entity F1</span>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#34d399]" aria-hidden="true" />
+                  <RiCheckboxCircleLine className="h-4 w-4 text-status-lime-text" aria-hidden="true" />
                 </div>
-                <div className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+                <div className="mt-1 font-mono text-display-4-medium text-text-primary tabular-nums">
                   {bench.parserEvaluation.f1.toFixed(3)}
                 </div>
-                <div className="mt-1 text-[10.5px] text-[#a1a1aa]">
+                <div className="mt-1 text-caption-1-regular text-text-secondary">
                   P {bench.parserEvaluation.precision.toFixed(3)} · R{" "}
                   {bench.parserEvaluation.recall.toFixed(3)} · FP{" "}
                   {bench.parserEvaluation.falsePositives}
                 </div>
               </div>
 
-              <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-                <div className="flex items-center justify-between text-[11px] text-[#a1a1aa]">
+              <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+                <div className="flex items-center justify-between text-caption-1-medium text-text-secondary">
                   <span>Discrimination (AUROC)</span>
-                  <TrendingUp className="h-3.5 w-3.5 text-[#3b82f6]" aria-hidden="true" />
+                  <RiLineChartLine className="h-4 w-4 text-status-blue-text" aria-hidden="true" />
                 </div>
-                <div className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+                <div className="mt-1 font-mono text-display-4-medium text-text-primary tabular-nums">
                   {bench.predictiveMetrics.auroc.toFixed(3)}
                 </div>
-                <div className="mt-1 text-[10.5px] text-[#a1a1aa]">
+                <div className="mt-1 text-caption-1-regular text-text-secondary">
                   NDCG@2 {bench.predictiveMetrics.ndcgAt2.toFixed(3)} · Sep +
                   {bench.predictiveMetrics.citeScoreSeparation}
                 </div>
               </div>
 
-              <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-                <div className="text-[11px] text-[#a1a1aa]">
+              <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+                <div className="text-caption-1-medium text-text-secondary">
                   Spearman ρ (CiteScore ↔ PAWC)
                 </div>
-                <div className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+                <div className="mt-1 font-mono text-display-4-medium text-text-primary tabular-nums">
                   {bench.predictiveMetrics.spearmanRho.toFixed(3)}
                 </div>
-                <div className="mt-1 text-[10.5px] text-[#a1a1aa]">
+                <div className="mt-1 text-caption-1-regular text-text-secondary">
                   Brier {bench.predictiveMetrics.brierScore} · ECE{" "}
                   {bench.predictiveMetrics.ece}
                 </div>
               </div>
 
-              <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-                <div className="flex items-center justify-between text-[11px] text-[#a1a1aa]">
+              <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+                <div className="flex items-center justify-between text-caption-1-medium text-text-secondary">
                   <span>Counterfactual Patch Δ</span>
-                  <Sparkles className="h-3.5 w-3.5 text-[#f97316]" aria-hidden="true" />
+                  <RiSparkling2Line className="h-4 w-4 text-status-orange-text" aria-hidden="true" />
                 </div>
-                <div className="mt-1 font-mono text-xl font-semibold text-[#34d399] tabular-nums">
+                <div className="mt-1 font-mono text-display-4-medium text-status-lime-text tabular-nums">
                   +{bench.counterfactualUplift.meanDeltaCiteScore}
                 </div>
-                <div className="mt-1 text-[10.5px] text-[#a1a1aa]">
+                <div className="mt-1 text-caption-1-regular text-text-secondary">
                   95% CI [{bench.counterfactualUplift.ci95Low},{" "}
                   {bench.counterfactualUplift.ci95High}] · p=
                   {bench.counterfactualUplift.wilcoxonPValue}
@@ -348,60 +362,50 @@ export function TesseraBenchmarkView({ report }: Props) {
               </div>
             </div>
 
-            {/* Signal Ablation + Calibration Curve */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-                <h3 className="text-xs font-semibold text-white">
+              <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+                <h3 className="text-body-medium font-semibold text-text-primary">
                   Leave-One-Signal-Out Ablation
                 </h3>
-                <p className="mb-2 text-[10.5px] text-[#71717a]">
+                <p className="mb-2 text-caption-1-regular text-text-secondary">
                   Spearman ρ sensitivity when omitting each signal from CiteScore
                 </p>
-                <div className="divide-y divide-white/[0.06] text-xs">
+                <div className="space-y-1.5 text-caption-1-regular">
                   {bench.signalAblation.map((ab) => (
                     <div
                       key={ab.signal}
-                      className="flex items-center justify-between py-1.5"
+                      className="flex items-center justify-between rounded-md bg-background-primary-default px-2.5 py-1.5"
                     >
-                      <span className="font-mono text-[#e4e4e7]">
-                        {ab.signal}
-                      </span>
-                      <span className="font-mono text-[11px] text-[#a1a1aa] tabular-nums">
-                        AUROC {ab.ablatedAuroc.toFixed(3)} · ρ{" "}
-                        {ab.ablatedRho.toFixed(3)}
+                      <span className="font-mono text-text-primary">{ab.signal}</span>
+                      <span className="font-mono text-text-secondary tabular-nums">
+                        AUROC {ab.ablatedAuroc.toFixed(3)} · ρ {ab.ablatedRho.toFixed(3)}
                       </span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              <div className="rounded-lg border border-white/[0.07] bg-[#141416] p-3">
-                <h3 className="text-xs font-semibold text-white">
+              <div className="rounded-lg border border-border-primary-default bg-background-secondary-default p-3">
+                <h3 className="text-body-medium font-semibold text-text-primary">
                   Calibration Curve &amp; Intent Breakdown
                 </h3>
-                <p className="mb-2 text-[10.5px] text-[#71717a]">
+                <p className="mb-2 text-caption-1-regular text-text-secondary">
                   Mean AI-Cited vs Uncited CiteScore across 5 search intents
                 </p>
-                <div className="divide-y divide-white/[0.06] text-xs">
+                <div className="space-y-1.5 text-caption-1-regular">
                   {bench.intentBreakdown.map((row) => (
                     <div
                       key={row.intent}
-                      className="flex items-center justify-between py-1.5"
+                      className="flex items-center justify-between rounded-md bg-background-primary-default px-2.5 py-1.5"
                     >
-                      <span className="font-mono text-[#e4e4e7]">
+                      <span className="font-mono text-text-primary">
                         {row.intent} ({row.cases})
                       </span>
-                      <span className="font-mono text-[11px] tabular-nums">
-                        <span className="text-[#34d399]">
-                          {row.meanCitedScore}
-                        </span>{" "}
-                        <span className="text-[#71717a]">vs</span>{" "}
-                        <span className="text-[#fca5a5]">
-                          {row.meanUncitedScore}
-                        </span>{" "}
-                        <span className="text-[#93c5fd]">
-                          (+{row.meanPatchGain})
-                        </span>
+                      <span className="font-mono tabular-nums">
+                        <span className="text-status-lime-text">{row.meanCitedScore}</span>{" "}
+                        <span className="text-text-secondary">vs</span>{" "}
+                        <span className="text-status-rose-text">{row.meanUncitedScore}</span>{" "}
+                        <span className="text-status-blue-text">(+{row.meanPatchGain})</span>
                       </span>
                     </div>
                   ))}

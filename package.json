@@ -16,12 +16,19 @@
     "mcp": "tsx scripts/mcp-server.ts"
   },
   "dependencies": {
+    "@internationalized/date": "^3.12.4",
+    "@remixicon/react": "^4.9.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
+    "@tanstack/react-table": "^8.21.3",
     "lucide-react": "^1.84.0",
+    "motion": "^12.43.0",
     "next": "^16.4.6",
     "react": "^19.3.1",
+    "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
+    "recharts": "^3.11.3",
+    "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
