@@ -116,7 +116,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   if (enforceLiveQuota && auth.actor) {
-    const quotaError = await checkPaidQuotaAvailability(auth.actor, 1);
+    const quotaError = await checkPaidQuotaAvailability(auth.actor, 32);
     if (quotaError) return quotaError;
   }
 
@@ -154,16 +154,12 @@ export async function POST(request: Request) {
     );
   }
 
-  if (
-    parsedInput.data.mode === "live" ||
-    parsedInput.data.persist ||
-    Boolean(auth.actor)
-  ) {
+  if (auth.actor) {
     await saveAuditRun(outcome.report, {
-      userId: auth.actor?.userId ?? null,
-      workspaceId: auth.actor?.workspaceId ?? null,
+      userId: auth.actor.userId ?? null,
+      workspaceId: auth.actor.workspaceId ?? null,
       workspaceKey:
-        auth.actor?.workspaceId ?? parsedInput.data.workspaceKey ?? null,
+        auth.actor.workspaceId ?? parsedInput.data.workspaceKey ?? null,
     });
   }
 

@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { authenticateRequest, enforceRateLimit, extractClientIp } from "@/lib/security";
+import { consumeSubscriberCredits } from "@/lib/db";
+import {
+  authenticateRequest,
+  checkPaidQuotaAvailability,
+  enforceRateLimit,
+  extractClientIp,
+} from "@/lib/security";
 import type { ScrapingdogCallResult } from "./types";
 
 const MediaQuerySchema = z.object({
@@ -60,6 +66,13 @@ export async function handleStudioMediaGet<T>(
     );
   }
 
+  const enforceQuota = process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE === "true";
+  if (enforceQuota && auth.actor) {
+    const needed = options.bucketPrefix === "images" ? 10 : 5;
+    const quotaError = await checkPaidQuotaAvailability(auth.actor, needed);
+    if (quotaError) return quotaError;
+  }
+
   const res = await options.fetcher({
     query: parsed.data.query,
     country: parsed.data.country,
@@ -71,6 +84,10 @@ export async function handleStudioMediaGet<T>(
       { error: res.error ?? options.errorMessage },
       { status: res.status || 502 },
     );
+  }
+
+  if (enforceQuota && auth.actor && !res.cacheHit && res.estimatedCredits > 0) {
+    await consumeSubscriberCredits(auth.actor.subscriberKey, res.estimatedCredits);
   }
 
   return NextResponse.json(

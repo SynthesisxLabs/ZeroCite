@@ -15,8 +15,8 @@ async function checkIsAuthenticated(): Promise<boolean> {
   try {
     const ssr = await createSupabaseSsrServerClient();
     if (!ssr) return false;
-    const { data, error } = await ssr.auth.getClaims();
-    return Boolean(!error && data?.claims?.sub);
+    const { data, error } = await ssr.auth.getUser();
+    return Boolean(!error && data?.user?.id);
   } catch {
     return false;
   }

@@ -12,7 +12,8 @@ export async function GET(request: Request) {
     requestUrl.searchParams.get("next"),
     requestUrl.origin,
   );
-  const nextPath = rawNext === "/" || rawNext === "/login" ? "/audit" : rawNext;
+  const nextPath =
+    rawNext === "/" || rawNext === "/login" ? "/dashboard" : rawNext;
 
   if (!code) {
     return NextResponse.redirect(

@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { isConfiguredValue } from "@/lib/env";
 import type { Database } from "./database.types";
 
@@ -13,7 +14,7 @@ export function getSupabaseBrowserClient(): SupabaseClient<Database> | null {
   }
 
   if (!browserClient) {
-    browserClient = createClient<Database>(url.trim(), anonKey.trim());
+    browserClient = createBrowserClient<Database>(url.trim(), anonKey.trim());
   }
 
   return browserClient;

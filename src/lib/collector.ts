@@ -646,28 +646,62 @@ async function fetchDirectHtmlAsMarkdown(url: string): Promise<{
 }> {
   const started = Date.now();
   try {
-    const safeCheck = await validateSafePublicUrl(url);
-    if (!safeCheck.ok) {
+    let currentUrl = url;
+    let res: Response | null = null;
+    const maxRedirects = 3;
+
+    for (let hop = 0; hop <= maxRedirects; hop += 1) {
+      const safeCheck = await validateSafePublicUrl(currentUrl);
+      if (!safeCheck.ok) {
+        return {
+          ok: false,
+          finalUrl: currentUrl,
+          markdown: "",
+          latencyMs: Date.now() - started,
+          error: safeCheck.reason,
+        };
+      }
+
+      res = await fetch(safeCheck.url.toString(), {
+        method: "GET",
+        redirect: "manual",
+        signal: AbortSignal.timeout(4_500),
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (compatible; ZeroCiteAuditBot/1.0; +https://github.com/SynthesisxLabs/CiteDiff)",
+          Accept: "text/html,application/xhtml+xml",
+        },
+      });
+
+      if (res.status >= 300 && res.status < 400) {
+        const location = res.headers.get("location");
+        if (!location || hop === maxRedirects) {
+          return {
+            ok: false,
+            finalUrl: currentUrl,
+            markdown: "",
+            latencyMs: Date.now() - started,
+            error: `Blocked or excessive HTTP ${res.status} redirect from ${currentUrl}.`,
+          };
+        }
+        currentUrl = new URL(location, safeCheck.url).toString();
+        continue;
+      }
+
+      break;
+    }
+
+    if (!res) {
       return {
         ok: false,
-        finalUrl: url,
+        finalUrl: currentUrl,
         markdown: "",
         latencyMs: Date.now() - started,
-        error: safeCheck.reason,
+        error: `No response received from ${currentUrl}.`,
       };
     }
 
-    const res = await fetch(safeCheck.url.toString(), {
-      method: "GET",
-      redirect: "follow",
-      signal: AbortSignal.timeout(4_500),
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (compatible; ZeroCiteAuditBot/1.0; +https://github.com/SynthesisxLabs/CiteDiff)",
-        Accept: "text/html,application/xhtml+xml",
-      },
-    });
-    const finalUrl = res.url || url;
+    const finalUrl = res.url || currentUrl;
     if (!res.ok) {
       return {
         ok: false,

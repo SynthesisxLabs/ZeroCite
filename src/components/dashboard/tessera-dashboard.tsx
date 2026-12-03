@@ -88,8 +88,9 @@ interface WorkspaceSummary {
 interface SubscriptionSummary {
   plan: string;
   status: string;
-  creditBalance: number;
-  cachedUsed?: number;
+  monthlyCreditQuota: number;
+  creditsUsedThisPeriod: number;
+  cachedAuditsUsed?: number;
 }
 
 interface TesseraDashboardProps {

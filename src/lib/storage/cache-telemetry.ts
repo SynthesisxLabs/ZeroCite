@@ -138,6 +138,7 @@ export async function logCreditCall(
   try {
     await supabase.from("credit_audit_log").insert({
       session_id: entry.session_id,
+      workspace_id: entry.workspace_id ?? null,
       endpoint: entry.endpoint,
       params_summary: entry.params_summary,
       cache_hit: entry.cache_hit === 1,

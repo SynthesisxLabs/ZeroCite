@@ -29,8 +29,8 @@ interface ApiKeyItem {
   id: string;
   name: string;
   keyPrefix: string;
-  createdAt: number;
-  revokedAt: number | null;
+  createdAt: string;
+  revokedAt: string | null;
 }
 
 interface MonitorItem {
@@ -40,7 +40,7 @@ interface MonitorItem {
   competitorDomain: string | null;
   country: string;
   cadence: string;
-  active: boolean;
+  enabled: boolean;
 }
 
 interface AuditRunItem {
@@ -51,23 +51,24 @@ interface AuditRunItem {
   country: string;
   mode: string;
   totalEstimatedCredits: number;
-  createdAt: number;
+  createdAt: string;
 }
 
 interface BillingOrderItem {
   id: string;
   plan: string;
-  amountPaise: number;
+  amount: number;
   status: string;
   shortUrl: string | null;
-  createdAt: number;
+  createdAt: string;
 }
 
 interface SubscriptionInfo {
   plan: string;
   status: string;
-  creditBalance: number;
-  cachedUsed?: number;
+  monthlyCreditQuota: number;
+  creditsUsedThisPeriod: number;
+  cachedAuditsUsed?: number;
 }
 
 interface SessionTelemetrySummary {
@@ -209,6 +210,29 @@ export function TesseraCloudView({
       }
       setWorkspaceName("");
       setStatusMsg(`Saved workspace "${json.workspace?.name}" to Supabase.`);
+      await loadCloudData();
+      onDataChanged?.();
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleSwitchWorkspace(workspaceId: string) {
+    setActionBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/workspaces", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setErrorMsg(json.error ?? "Failed to switch active workspace.");
+        return;
+      }
+      setStatusMsg("Active workspace switched.");
       await loadCloudData();
       onDataChanged?.();
     } finally {
@@ -502,7 +526,13 @@ export function TesseraCloudView({
                     Workspaces ({workspaces.length})
                   </h2>
                   <span className="rounded-full bg-indigo-500/15 px-2.5 py-0.5 font-mono text-[10px] uppercase text-indigo-300">
-                    {subscription?.plan ?? "free"} · {subscription?.creditBalance ?? 0} cr
+                    {subscription?.plan ?? "free"} ·{" "}
+                    {Math.max(
+                      0,
+                      (subscription?.monthlyCreditQuota ?? 0) -
+                        (subscription?.creditsUsedThisPeriod ?? 0),
+                    )}{" "}
+                    cr
                   </span>
                 </div>
 
@@ -516,9 +546,19 @@ export function TesseraCloudView({
                         <div className="font-semibold text-[#f4f4f5]">{ws.name}</div>
                         <div className="font-mono text-[10.5px] text-[#71717a]">{ws.slug}</div>
                       </div>
-                      <span className="rounded bg-[#222226] px-2 py-0.5 font-mono text-[10px] uppercase text-[#a1a1aa]">
-                        {ws.role}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded bg-[#222226] px-2 py-0.5 font-mono text-[10px] uppercase text-[#a1a1aa]">
+                          {ws.role}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={actionBusy}
+                          onClick={() => void handleSwitchWorkspace(ws.id)}
+                          className="rounded border border-white/10 bg-[#222226] px-2 py-0.5 text-[10px] font-medium text-[#d4d4d8] hover:bg-[#2c2c32] disabled:opacity-50"
+                        >
+                          Use
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -789,7 +829,7 @@ export function TesseraCloudView({
                         className="flex items-center justify-between font-mono text-[11px] text-[#a1a1aa]"
                       >
                         <span>
-                          {o.plan.toUpperCase()} · ₹{(o.amountPaise / 100).toLocaleString()}
+                          {o.plan.toUpperCase()} · ₹{(o.amount / 100).toLocaleString()}
                         </span>
                         <span className="uppercase">{o.status}</span>
                       </div>

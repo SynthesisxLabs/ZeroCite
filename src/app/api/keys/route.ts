@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  getWorkspaceMemberRole,
   issueWorkspaceApiKey,
   listWorkspaceApiKeys,
   revokeWorkspaceApiKey,
 } from "@/lib/db";
-import { authenticateRequest } from "@/lib/security";
+import { authenticateRequest, enforceRouteRateLimit } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +20,9 @@ const DeleteKeySchema = z.object({
 });
 
 async function resolveWorkspaceContext(request: Request) {
+  const rateError = await enforceRouteRateLimit(request, "keys", 30, 60_000);
+  if (rateError) return { ok: false as const, response: rateError };
+
   const auth = await authenticateRequest(request, {
     requireAuth: true,
     strictUserCheck: true,
@@ -57,6 +61,16 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const ctx = await resolveWorkspaceContext(request);
   if (!ctx.ok) return ctx.response;
+
+  if (ctx.userId) {
+    const role = await getWorkspaceMemberRole(ctx.workspaceId, ctx.userId);
+    if (role !== "owner" && role !== "admin") {
+      return NextResponse.json(
+        { error: "Forbidden: only workspace owners or admins can issue API keys." },
+        { status: 403 },
+      );
+    }
+  }
 
   let body: unknown;
   try {
@@ -100,6 +114,16 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const ctx = await resolveWorkspaceContext(request);
   if (!ctx.ok) return ctx.response;
+
+  if (ctx.userId) {
+    const role = await getWorkspaceMemberRole(ctx.workspaceId, ctx.userId);
+    if (role !== "owner" && role !== "admin") {
+      return NextResponse.json(
+        { error: "Forbidden: only workspace owners or admins can revoke API keys." },
+        { status: 403 },
+      );
+    }
+  }
 
   let body: unknown;
   try {

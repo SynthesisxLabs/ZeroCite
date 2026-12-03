@@ -10,12 +10,11 @@ export async function middleware(request: NextRequest) {
   const isDashboardRequest =
     request.nextUrl.pathname === "/dashboard" ||
     request.nextUrl.pathname.startsWith("/dashboard/");
-  const isDemoQuery = request.nextUrl.searchParams.get("demo") === "1";
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!isConfiguredValue(url) || !isConfiguredValue(anonKey)) {
-    if (isDashboardRequest && !isDemoQuery) {
+    if (isDashboardRequest) {
       return NextResponse.redirect(
         new URL("/login?next=%2Fdashboard", request.url),
       );
@@ -44,13 +43,13 @@ export async function middleware(request: NextRequest) {
 
   let isAuthenticated = false;
   try {
-    const { data, error } = await supabase.auth.getClaims();
-    isAuthenticated = Boolean(!error && data?.claims?.sub);
+    const { data, error } = await supabase.auth.getUser();
+    isAuthenticated = Boolean(!error && data?.user?.id);
   } catch {
     isAuthenticated = false;
   }
 
-  if (isDashboardRequest && !isDemoQuery && !isAuthenticated) {
+  if (isDashboardRequest && !isAuthenticated) {
     const redirectUrl = new URL("/login?next=%2Fdashboard", request.url);
     const redirectResponse = NextResponse.redirect(redirectUrl);
     for (const cookie of response.cookies.getAll()) {

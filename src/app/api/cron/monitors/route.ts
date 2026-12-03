@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import {
   cleanupExpiredCache,
+  consumeSubscriberCredits,
+  getSubscriptionByKey,
   listScheduledMonitors,
   markMonitorExecuted,
   saveAuditRun,
@@ -66,6 +68,24 @@ async function runMonitorsWorker(request: Request) {
         ? monitor.country
         : "in";
 
+    if (mode === "live") {
+      const sub = await getSubscriptionByKey(monitor.subscriberKey);
+      const remaining = Math.max(
+        0,
+        (sub?.monthlyCreditQuota ?? 0) - (sub?.creditsUsedThisPeriod ?? 0),
+      );
+      if (!sub || sub.status !== "active" || remaining < 32) {
+        results.push({
+          monitorId: monitor.id,
+          query: monitor.query,
+          ok: false,
+          signalScore: null,
+          error: "Insufficient paid workspace credits for live cron monitor.",
+        });
+        continue;
+      }
+    }
+
     const outcome = await executeAuditPipeline({
       query: monitor.query,
       targetDomain: monitor.targetDomain ?? undefined,
@@ -83,6 +103,13 @@ async function runMonitorsWorker(request: Request) {
         error: outcome.error,
       });
       continue;
+    }
+
+    if (mode === "live" && outcome.report.totalEstimatedCredits > 0) {
+      await consumeSubscriberCredits(
+        monitor.subscriberKey,
+        outcome.report.totalEstimatedCredits,
+      );
     }
 
     const score = outcome.report.passageDiff.targetPage?.totalScore ?? null;

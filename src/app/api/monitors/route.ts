@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createScheduledMonitor, listScheduledMonitors } from "@/lib/db";
-import { authenticateRequest } from "@/lib/security";
+import { authenticateRequest, enforceRouteRateLimit } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +15,9 @@ const CreateMonitorSchema = z.object({
 });
 
 export async function GET(request: Request) {
+  const rateError = await enforceRouteRateLimit(request, "monitors", 60, 60_000);
+  if (rateError) return rateError;
+
   const auth = await authenticateRequest(request, { requireAuth: true });
   if (!auth.ok) return auth.response;
 
@@ -32,6 +35,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rateError = await enforceRouteRateLimit(request, "monitors", 30, 60_000);
+  if (rateError) return rateError;
+
   const auth = await authenticateRequest(request, {
     requireAuth: true,
     strictUserCheck: true,

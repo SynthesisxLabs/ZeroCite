@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createRazorpayPaymentLink, ZEROCITE_PLANS } from "@/lib/billing";
-import { getSubscriptionByKey } from "@/lib/db";
-import { authenticateRequest } from "@/lib/security";
+import { getSubscriptionByKey, getWorkspaceMemberRole } from "@/lib/db";
+import { authenticateRequest, enforceRouteRateLimit } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +16,9 @@ const CreateLinkSchema = z.object({
 });
 
 export async function GET(request: Request) {
+  const rateError = await enforceRouteRateLimit(request, "billing", 30, 60_000);
+  if (rateError) return rateError;
+
   const auth = await authenticateRequest(request, { requireAuth: true });
   if (!auth.ok) return auth.response;
 
@@ -31,6 +34,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rateError = await enforceRouteRateLimit(request, "billing", 15, 60_000);
+  if (rateError) return rateError;
+
   const auth = await authenticateRequest(request, {
     requireAuth: true,
     strictUserCheck: true,
@@ -38,6 +44,15 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
 
   const actor = auth.actor!;
+  if (actor.workspaceId && actor.userId) {
+    const role = await getWorkspaceMemberRole(actor.workspaceId, actor.userId);
+    if (role !== "owner" && role !== "admin") {
+      return NextResponse.json(
+        { error: "Forbidden: only workspace owners or admins can manage billing." },
+        { status: 403 },
+      );
+    }
+  }
 
   let body: unknown;
   try {
@@ -61,6 +76,17 @@ export async function POST(request: Request) {
       },
       { status: 400 },
     );
+  }
+
+  if (parsed.data.callbackUrl) {
+    const requestOrigin = new URL(request.url).origin;
+    const cbOrigin = new URL(parsed.data.callbackUrl).origin;
+    if (cbOrigin !== requestOrigin) {
+      return NextResponse.json(
+        { error: "callbackUrl must match the application origin." },
+        { status: 400 },
+      );
+    }
   }
 
   const result = await createRazorpayPaymentLink({

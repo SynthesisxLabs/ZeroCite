@@ -41,11 +41,13 @@ export {
 export {
   createWorkspaceForUser,
   getUserDefaultWorkspaceId,
+  getWorkspaceMemberRole,
   hashApiKeyToken,
   issueWorkspaceApiKey,
   listUserWorkspaces,
   listWorkspaceApiKeys,
   revokeWorkspaceApiKey,
+  switchActiveWorkspaceForUser,
   verifyApiKeyToken,
   type IssuedApiKey,
 } from "./storage/keys-workspaces";

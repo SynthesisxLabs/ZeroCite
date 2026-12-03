@@ -72,9 +72,35 @@ export async function enforceRateLimit(
 }
 
 export function extractClientIp(request: Request): string {
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
+    const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
+    return parts[parts.length - 1] || "unknown";
   }
-  return request.headers.get("x-real-ip")?.trim() || "local";
+  return "local";
+}
+
+export async function enforceRouteRateLimit(
+  request: Request,
+  bucketPrefix: string,
+  limit = 60,
+  windowMs = 60_000,
+): Promise<Response | null> {
+  const ip = extractClientIp(request);
+  const rate = await enforceRateLimit(`${bucketPrefix}:${ip}`, limit, windowMs);
+  if (!rate.allowed) {
+    return new Response(
+      JSON.stringify({ error: "Rate limit exceeded. Please retry shortly." }),
+      {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "Retry-After": String(rate.retryAfterSeconds),
+        },
+      },
+    );
+  }
+  return null;
 }

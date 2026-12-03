@@ -7,6 +7,7 @@ export {
 } from "./auth";
 export {
   enforceRateLimit,
+  enforceRouteRateLimit,
   extractClientIp,
   type RateLimitResult,
 } from "./rate-limit";

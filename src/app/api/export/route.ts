@@ -3,6 +3,7 @@ import { z } from "zod";
 import { exportAuditReport, type AuditExportFormat } from "@/lib/export";
 import {
   authenticateRequest,
+  enforceRouteRateLimit,
   resolveAuditReportForActor,
 } from "@/lib/security";
 
@@ -31,6 +32,9 @@ function buildDownloadResponse(
 }
 
 export async function GET(request: Request) {
+  const rateError = await enforceRouteRateLimit(request, "export", 60, 60_000);
+  if (rateError) return rateError;
+
   const { searchParams } = new URL(request.url);
   const auditId = searchParams.get("auditId")?.trim();
   const format = (searchParams.get("format")?.trim() ||
@@ -62,6 +66,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rateError = await enforceRouteRateLimit(request, "export", 60, 60_000);
+  if (rateError) return rateError;
+
   let body: unknown;
   try {
     body = await request.json();

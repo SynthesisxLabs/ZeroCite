@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { consumeSubscriberCredits } from "@/lib/db";
 import { fetchStudioMultiFormatScrape } from "@/lib/scrapingdog";
 import {
   authenticateRequest,
+  checkPaidQuotaAvailability,
   enforceRateLimit,
   extractClientIp,
   validateSafePublicUrl,
@@ -61,6 +63,13 @@ export async function GET(request: Request) {
     );
   }
 
+  const enforceQuota = process.env.ZEROCITE_ENFORCE_AUTH_FOR_LIVE === "true";
+  if (enforceQuota && auth.actor) {
+    const needed = parsed.data.dynamic ? 5 : 1;
+    const quotaError = await checkPaidQuotaAvailability(auth.actor, needed);
+    if (quotaError) return quotaError;
+  }
+
   const res = await fetchStudioMultiFormatScrape({
     url: urlCheck.url.toString(),
     dynamic: parsed.data.dynamic,
@@ -72,6 +81,10 @@ export async function GET(request: Request) {
       { error: res.error ?? "Failed to execute Scrapingdog Studio scrape." },
       { status: res.status || 502 },
     );
+  }
+
+  if (enforceQuota && auth.actor && !res.cacheHit && res.estimatedCredits > 0) {
+    await consumeSubscriberCredits(auth.actor.subscriberKey, res.estimatedCredits);
   }
 
   return NextResponse.json(

@@ -363,7 +363,7 @@ describe("Production Supabase backend: Auth, RBAC/IDOR, SSRF, Quotas, Cron, Expo
         body: JSON.stringify({
           plan: "pro",
           customerEmail: "founder@acme.in",
-          callbackUrl: "https://zerocite.app/billing/success",
+          callbackUrl: "http://localhost:3000/billing/success",
         }),
       }),
     );

@@ -23,8 +23,8 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     const ssr = await createSupabaseSsrServerClient();
     if (ssr) {
       supabaseConfigured = true;
-      const { data, error } = await ssr.auth.getClaims();
-      if (!error && data?.claims?.sub) {
+      const { data, error } = await ssr.auth.getUser();
+      if (!error && data?.user?.id) {
         redirect(nextPath);
       }
     }

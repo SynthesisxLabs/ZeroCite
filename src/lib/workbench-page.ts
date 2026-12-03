@@ -20,19 +20,19 @@ export async function loadWorkbenchPageData(options: {
   try {
     const ssr = await createSupabaseSsrServerClient();
     if (ssr) {
-      const { data, error } = await ssr.auth.getClaims();
-      const claims = data?.claims;
-      if (!error && claims?.sub) {
+      const { data, error } = await ssr.auth.getUser();
+      const user = data?.user;
+      if (!error && user?.id) {
         authenticated = true;
-        userEmail = typeof claims.email === "string" ? claims.email : "Member";
-        workspaceId = await getUserDefaultWorkspaceId(claims.sub);
+        userEmail = typeof user.email === "string" ? user.email : "Member";
+        workspaceId = await getUserDefaultWorkspaceId(user.id);
       }
     }
   } catch {
     authenticated = false;
   }
 
-  if (options.requireAuth && !authenticated && !options.isDemoMode) {
+  if (options.requireAuth && !authenticated) {
     redirect(`/login?next=${encodeURIComponent(options.routePath)}`);
   }
 
@@ -44,7 +44,9 @@ export async function loadWorkbenchPageData(options: {
       country: "in",
       mode: "cached",
     }),
-    fetchAccountTelemetry(),
+    authenticated
+      ? fetchAccountTelemetry()
+      : Promise.resolve(null),
   ]);
 
   let initialLogs: Array<{
@@ -58,12 +60,14 @@ export async function loadWorkbenchPageData(options: {
   }> = [];
   let initialSavedCredits = 0;
 
-  try {
-    const telemetry = await getRecentTelemetry(30, workspaceId);
-    initialLogs = telemetry.logs;
-    initialSavedCredits = telemetry.totalCreditsSavedByCache;
-  } catch {
-    initialLogs = [];
+  if (authenticated && workspaceId) {
+    try {
+      const telemetry = await getRecentTelemetry(30, workspaceId);
+      initialLogs = telemetry.logs;
+      initialSavedCredits = telemetry.totalCreditsSavedByCache;
+    } catch {
+      initialLogs = [];
+    }
   }
 
   return {

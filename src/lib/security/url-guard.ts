@@ -30,13 +30,40 @@ function isPrivateIpv4(ip: string): boolean {
 
 function isPrivateIpv6(ip: string): boolean {
   const normalized = ip.toLowerCase();
-  if (normalized === "::" || normalized === "::1") return true;
-  if (normalized.startsWith("fe80:") || normalized.startsWith("fec0:")) {
+  if (
+    normalized === "::" ||
+    normalized === "::1" ||
+    normalized === "0:0:0:0:0:0:0:0" ||
+    normalized === "0:0:0:0:0:0:0:1"
+  ) {
+    return true;
+  }
+  if (
+    normalized.startsWith("fe80:") ||
+    normalized.startsWith("fec0:") ||
+    normalized.startsWith("ff")
+  ) {
     return true;
   }
   if (normalized.startsWith("fc") || normalized.startsWith("fd")) return true;
   if (normalized.startsWith("::ffff:")) {
-    return isPrivateIpv4(normalized.replace("::ffff:", ""));
+    const mapped = normalized.slice("::ffff:".length);
+    if (net.isIP(mapped) === 4) {
+      return isPrivateIpv4(mapped);
+    }
+    const hexParts = mapped.split(":");
+    if (hexParts.length === 2) {
+      const hi = Number.parseInt(hexParts[0], 16);
+      const lo = Number.parseInt(hexParts[1], 16);
+      if (!Number.isNaN(hi) && !Number.isNaN(lo)) {
+        const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+        return isPrivateIpv4(ipv4);
+      }
+    }
+    return true;
+  }
+  if (normalized.startsWith("::") && net.isIP(normalized.slice(2)) === 4) {
+    return isPrivateIpv4(normalized.slice(2));
   }
   return false;
 }
@@ -110,7 +137,13 @@ export async function validateSafePublicUrl(
         };
       }
     } catch {
-      // Allow domain validation to pass in offline unit-test/sandbox environments.
+      // Fail closed in runtime; only allow offline domain checks under Vitest unit tests.
+      if (process.env.VITEST !== "true") {
+        return {
+          ok: false,
+          reason: "DNS resolution failed for target hostname.",
+        };
+      }
     }
   }
 

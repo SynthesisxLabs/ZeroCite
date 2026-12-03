@@ -15,6 +15,7 @@ export interface CacheEntryRow {
 export interface TelemetryLogRow {
   id: number;
   session_id: string | null;
+  workspace_id?: string | null;
   endpoint: string;
   params_summary: string;
   cache_hit: number;

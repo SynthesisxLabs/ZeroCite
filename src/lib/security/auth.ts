@@ -93,38 +93,18 @@ export async function authenticateRequest(
     try {
       const ssr = await createSupabaseSsrServerClient();
       if (ssr) {
-        if (options.strictUserCheck) {
-          const { data, error } = await ssr.auth.getUser();
-          if (!error && data.user) {
-            const workspaceId = await getUserDefaultWorkspaceId(data.user.id);
-            actor = {
-              kind: "session",
-              userId: data.user.id,
-              workspaceId,
-              email: data.user.email ?? null,
-              subscriberKey: workspaceId
-                ? buildWorkspaceSubscriberKey(workspaceId)
-                : buildUserSubscriberKey(data.user.id),
-            };
-          }
-        } else {
-          const { data, error } = await ssr.auth.getClaims();
-          const claims = data?.claims;
-          const sub = claims?.sub;
-          if (!error && claims && typeof sub === "string" && sub.length > 0) {
-            const workspaceId = await getUserDefaultWorkspaceId(sub);
-            const claimEmail =
-              typeof claims.email === "string" ? claims.email : null;
-            actor = {
-              kind: "session",
-              userId: sub,
-              workspaceId,
-              email: claimEmail,
-              subscriberKey: workspaceId
-                ? buildWorkspaceSubscriberKey(workspaceId)
-                : buildUserSubscriberKey(sub),
-            };
-          }
+        const { data, error } = await ssr.auth.getUser();
+        if (!error && data.user) {
+          const workspaceId = await getUserDefaultWorkspaceId(data.user.id);
+          actor = {
+            kind: "session",
+            userId: data.user.id,
+            workspaceId,
+            email: data.user.email ?? null,
+            subscriberKey: workspaceId
+              ? buildWorkspaceSubscriberKey(workspaceId)
+              : buildUserSubscriberKey(data.user.id),
+          };
         }
       }
     } catch {

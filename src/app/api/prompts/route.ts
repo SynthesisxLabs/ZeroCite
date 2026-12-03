@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildAgentHandoffBundle } from "@/lib/prompts";
 import {
   authenticateRequest,
+  enforceRouteRateLimit,
   resolveAuditReportForActor,
 } from "@/lib/security";
 
@@ -15,6 +16,9 @@ const PromptsRequestSchema = z.object({
 });
 
 export async function GET(request: Request) {
+  const rateError = await enforceRouteRateLimit(request, "prompts", 60, 60_000);
+  if (rateError) return rateError;
+
   const { searchParams } = new URL(request.url);
   const auditId = searchParams.get("auditId")?.trim();
 
@@ -40,6 +44,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const rateError = await enforceRouteRateLimit(request, "prompts", 60, 60_000);
+  if (rateError) return rateError;
+
   let body: unknown;
   try {
     body = await request.json();

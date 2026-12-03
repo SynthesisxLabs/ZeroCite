@@ -238,7 +238,9 @@ export async function createScheduledMonitor(input: {
 }
 
 export async function listScheduledMonitors(
-  filter: { subscriberKey?: string; workspaceId?: string; onlyEnabled?: boolean } | string = {},
+  filter:
+    | { subscriberKey?: string; workspaceId?: string; onlyEnabled?: boolean; limit?: number }
+    | string = {},
 ): Promise<ScheduledMonitorRecord[]> {
   const normalizedFilter =
     typeof filter === "string" ? { subscriberKey: filter } : filter;
@@ -249,7 +251,7 @@ export async function listScheduledMonitors(
       .from("scheduled_monitors")
       .select("*")
       .order("created_at", { ascending: false })
-      .limit(50);
+      .limit(normalizedFilter.limit ?? 200);
 
     if (normalizedFilter.workspaceId) {
       query = query.eq("workspace_id", normalizedFilter.workspaceId);

@@ -313,7 +313,64 @@ export async function createWorkspaceForUser(input: {
       },
       { onConflict: "subscriber_key" },
     );
+
+    await supabase
+      .from("profiles")
+      .update({ default_workspace_id: id })
+      .eq("id", input.ownerId);
   }
 
   return record;
+}
+
+export async function switchActiveWorkspaceForUser(
+  userId: string,
+  workspaceId: string,
+): Promise<boolean> {
+  const supabase = getSupabaseAdminClient();
+  if (supabase) {
+    const { data: membership, error: memErr } = await supabase
+      .from("workspace_members")
+      .select("role")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (memErr || !membership) return false;
+
+    const { error: updateErr } = await supabase
+      .from("profiles")
+      .update({ default_workspace_id: workspaceId })
+      .eq("id", userId);
+
+    return !updateErr;
+  }
+
+  const ws = getMemoryStore().workspaces.get(workspaceId);
+  return Boolean(ws && ws.ownerId === userId);
+}
+
+export async function getWorkspaceMemberRole(
+  workspaceId: string,
+  userId: string,
+): Promise<"owner" | "admin" | "member" | null> {
+  const supabase = getSupabaseAdminClient();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("workspace_members")
+      .select("role")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (error || !data) return null;
+    if (data.role === "owner" || data.role === "admin" || data.role === "member") {
+      return data.role;
+    }
+    return null;
+  }
+
+  const ws = getMemoryStore().workspaces.get(workspaceId);
+  if (!ws) return null;
+  return ws.ownerId === userId ? "owner" : null;
 }
